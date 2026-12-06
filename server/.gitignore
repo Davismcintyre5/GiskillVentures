@@ -1,0 +1,69 @@
+# ─── OS ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Editors / IDEs ───────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.idea/
+*.swp
+*.swo
+*~
+
+# ─── Logs ─────────────────────────────────────────────────────────────
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ─── Node ─────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+.npm
+.yarn/
+.yarnrc.yml
+
+# ─── Environment / secrets ────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.cert
+secrets/
+
+# ─── Build output ─────────────────────────────────────────────────────
+dist/
+dist-ssr/
+build/
+.vite/
+*.tsbuildinfo
+
+# ─── Test / coverage ──────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ─── Server-specific ──────────────────────────────────────────────────
+server/backups/
+server/uploads/
+server/logs/
+*.dump
+*.archive
+
+# ─── Client-specific ──────────────────────────────────────────────────
+client/public/assets/source-icon.png.bak
+client/public/assets/generated/
+*.local
+
+# ─── Misc ─────────────────────────────────────────────────────────────
+.tmp/
+.cache/
+.eslintcache
+.stylelintcache
