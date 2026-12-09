@@ -10,7 +10,7 @@ export const fromCents = (cents) => {
   return cents / 100;
 };
 
-export const formatKES = (cents, currency = 'KES') => {
+export const formatMoney = (cents, currency = 'KES') => {
   const value = fromCents(cents);
   return new Intl.NumberFormat('en-KE', {
     style: 'currency',
@@ -20,4 +20,33 @@ export const formatKES = (cents, currency = 'KES') => {
   }).format(value);
 };
 
-export const formatMoney = formatKES;
+export const deriveUsdCents = (kesCents, exchangeRateUsdToKes) => {
+  if (!exchangeRateUsdToKes || exchangeRateUsdToKes <= 0) return 0;
+  return Math.round((kesCents / exchangeRateUsdToKes));
+};
+
+export const formatDualMoney = (
+  kesCents,
+  usdCents,
+  { showUsd = false, exchangeRateUsdToKes = 0, currency = 'KES' } = {},
+) => {
+  const kes = formatMoney(kesCents, currency);
+  if (!showUsd) return kes;
+
+  let usd = usdCents;
+  if (!usd && exchangeRateUsdToKes > 0) {
+    usd = deriveUsdCents(kesCents, exchangeRateUsdToKes);
+  }
+  if (!usd) return kes;
+
+  const usdStr = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(fromCents(usd));
+
+  return `${kes} (≈ ${usdStr})`;
+};
+
+export const formatKES = (cents) => formatMoney(cents, 'KES');

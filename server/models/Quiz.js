@@ -2,11 +2,7 @@ import mongoose from 'mongoose';
 import { QUESTION_TYPES } from '../utils/constants.js';
 
 const optionSchema = new mongoose.Schema(
-  {
-    label: { type: String, required: true },
-    text: { type: String, required: true },
-    isCorrect: { type: Boolean, default: false },
-  },
+  { label: { type: String, required: true }, text: { type: String, required: true }, isCorrect: { type: Boolean, default: false } },
   { _id: false },
 );
 
@@ -23,12 +19,7 @@ const questionSchema = new mongoose.Schema(
 
 const quizSchema = new mongoose.Schema(
   {
-    course: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Course',
-      required: true,
-      index: true,
-    },
+    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
     module: { type: mongoose.Schema.Types.ObjectId, ref: 'Module', default: null },
     lesson: { type: mongoose.Schema.Types.ObjectId, ref: 'Lesson', default: null },
     title: { type: String, required: true, trim: true },

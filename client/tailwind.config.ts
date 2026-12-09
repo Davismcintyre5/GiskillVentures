@@ -10,6 +10,13 @@ export default {
           DEFAULT: 'rgb(var(--color-primary) / <alpha-value>)',
           fg: 'rgb(var(--color-primary-fg) / <alpha-value>)',
         },
+        secondary: {
+          DEFAULT: 'rgb(var(--color-secondary) / <alpha-value>)',
+        },
+        accent: {
+          DEFAULT: 'rgb(var(--color-accent) / <alpha-value>)',
+          fg: 'rgb(var(--color-accent-fg) / <alpha-value>)',
+        },
         surface: 'rgb(var(--color-surface) / <alpha-value>)',
         'surface-muted': 'rgb(var(--color-surface-muted) / <alpha-value>)',
         border: 'rgb(var(--color-border) / <alpha-value>)',

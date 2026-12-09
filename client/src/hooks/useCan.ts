@@ -8,7 +8,7 @@ type Permission =
   | 'school.manageAdmins'
   | 'school.crud.courses'
   | 'school.crud.staff'
-  | 'school.crud.students'
+  | 'school.crud.trainees'
   | 'school.enroll'
   | 'money.record'
   | 'money.viewBalances'
@@ -27,7 +27,7 @@ const MATRIX: Record<Permission, Role[]> = {
   'school.manageAdmins': [ROLES.SUPER_ADMIN],
   'school.crud.courses': [ROLES.SUPER_ADMIN, ROLES.ADMIN],
   'school.crud.staff': [ROLES.SUPER_ADMIN, ROLES.ADMIN],
-  'school.crud.students': [ROLES.SUPER_ADMIN, ROLES.ADMIN],
+  'school.crud.trainees': [ROLES.SUPER_ADMIN, ROLES.ADMIN],
   'school.enroll': [ROLES.SUPER_ADMIN, ROLES.ADMIN],
   'money.record': [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT],
   'money.viewBalances': [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT],
@@ -35,7 +35,7 @@ const MATRIX: Record<Permission, Role[]> = {
   'content.lessons': [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TRAINER],
   'content.grade': [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TRAINER],
   'live.schedule': [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TRAINER],
-  'live.join': [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TRAINER, ROLES.STUDENT],
+  'live.join': [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TRAINER, ROLES.TRAINEE],
   'certificates.issue': [ROLES.SUPER_ADMIN, ROLES.ADMIN],
   'maintenance.toggle': [ROLES.SUPER_ADMIN],
   'legal.manage': [ROLES.SUPER_ADMIN, ROLES.ADMIN],

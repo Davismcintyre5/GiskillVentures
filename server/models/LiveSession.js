@@ -10,12 +10,7 @@ const liveSessionSchema = new mongoose.Schema(
     roomName: { type: String, required: true, unique: true, trim: true },
     scheduledAt: { type: Date, required: true, index: true },
     durationMinutes: { type: Number, default: 60, min: 1 },
-    status: {
-      type: String,
-      enum: Object.values(LIVE_SESSION_STATUS),
-      default: LIVE_SESSION_STATUS.SCHEDULED,
-      index: true,
-    },
+    status: { type: String, enum: Object.values(LIVE_SESSION_STATUS), default: LIVE_SESSION_STATUS.SCHEDULED, index: true },
     startedAt: { type: Date, default: null },
     endedAt: { type: Date, default: null },
     cancelledReason: { type: String, default: '' },

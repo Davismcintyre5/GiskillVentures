@@ -6,24 +6,16 @@ export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const ALLOWED_DOC_TYPES = ['application/pdf'];
 export const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm'];
 
-type ValidateOpts = {
-  maxMb?: number;
-  allowedTypes?: string[];
-};
-
+type ValidateOpts = { maxMb?: number; allowedTypes?: string[] };
 type ValidateResult = { ok: true } | { ok: false; reason: string };
 
 export const validateFile = (file: File, opts: ValidateOpts = {}): ValidateResult => {
   const maxMb = opts.maxMb ?? MAX_IMAGE_MB;
   const allowed = opts.allowedTypes ?? ALLOWED_IMAGE_TYPES;
 
-  if (file.size > maxMb * 1024 * 1024) {
-    return { ok: false, reason: `File exceeds ${maxMb} MB` };
-  }
-
-  if (!allowed.includes(file.type)) {
+  if (file.size > maxMb * 1024 * 1024) return { ok: false, reason: `File exceeds ${maxMb} MB` };
+  if (!allowed.includes(file.type))
     return { ok: false, reason: `Unsupported file type: ${file.type || 'unknown'}` };
-  }
 
   return { ok: true };
 };

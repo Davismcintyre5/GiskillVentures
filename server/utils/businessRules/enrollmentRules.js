@@ -1,12 +1,12 @@
-export const canEnroll = ({ student, course, existingEnrollment }) => {
-  if (!student || !student.isActive) {
-    return { ok: false, reason: 'Student is not active' };
+export const canEnroll = ({ trainee, course, existingEnrollment }) => {
+  if (!trainee || !trainee.isActive) {
+    return { ok: false, reason: 'Trainee is not active' };
   }
   if (!course || !course.isPublished) {
     return { ok: false, reason: 'Course is not published' };
   }
   if (existingEnrollment && existingEnrollment.status === 'active') {
-    return { ok: false, reason: 'Student is already enrolled' };
+    return { ok: false, reason: 'Trainee is already enrolled' };
   }
   return { ok: true };
 };

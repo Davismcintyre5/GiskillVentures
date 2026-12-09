@@ -25,7 +25,7 @@ const authenticate = async (req, res, next) => {
     if (!payload?.sub) throw ApiError.unauthorized('Invalid token payload');
 
     const user = await User.findById(payload.sub).select(
-      '_id email role isActive trainerRef studentRef',
+      '_id email role isActive trainerRef traineeRef',
     );
 
     if (!user || !user.isActive) {
@@ -37,7 +37,7 @@ const authenticate = async (req, res, next) => {
       email: user.email,
       role: user.role,
       trainerRef: user.trainerRef || null,
-      studentRef: user.studentRef || null,
+      traineeRef: user.traineeRef || null,
     };
 
     next();

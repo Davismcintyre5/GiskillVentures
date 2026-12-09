@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: 22 42 69;        /* #162A45 Deep Navy */
+  --color-primary-fg: 255 255 255;
+  --color-secondary: 43 76 126;     /* #2B4C7E Slate Blue */
+  --color-accent: 217 119 6;        /* #D97706 Gold/Amber */
+  --color-accent-fg: 255 255 255;
+
+  --color-surface: 255 255 255;
+  --color-surface-muted: 248 250 252;
+  --color-border: 226 232 240;
+  --color-text: 15 23 42;
+  --color-text-muted: 100 116 139;
+
+  --color-danger: 220 38 38;
+  --color-success: 22 163 74;
+  --color-warning: 234 179 8;
+}
+
+.dark {
+  --color-primary: 43 76 126;
+  --color-primary-fg: 255 255 255;
+  --color-secondary: 22 42 69;
+  --color-accent: 245 158 11;
+  --color-accent-fg: 255 255 255;
+
+  --color-surface: 15 23 42;
+  --color-surface-muted: 30 41 59;
+  --color-border: 51 65 85;
+  --color-text: 241 245 249;
+  --color-text-muted: 148 163 184;
+
+  --color-danger: 248 113 113;
+  --color-success: 74 222 128;
+  --color-warning: 250 204 21;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: rgb(var(--color-surface));
+  color: rgb(var(--color-text));
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}

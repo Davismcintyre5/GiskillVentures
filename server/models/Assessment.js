@@ -3,12 +3,7 @@ import mongoose from 'mongoose';
 const assessmentSchema = new mongoose.Schema(
   {
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
-    student: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Student',
-      required: true,
-      index: true,
-    },
+    trainee: { type: mongoose.Schema.Types.ObjectId, ref: 'Trainee', required: true, index: true },
     type: { type: String, enum: ['practical', 'theory'], required: true },
     title: { type: String, required: true, trim: true },
     score: { type: Number, default: null },
@@ -21,6 +16,6 @@ const assessmentSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-assessmentSchema.index({ student: 1, course: 1 });
+assessmentSchema.index({ trainee: 1, course: 1 });
 
 export default mongoose.model('Assessment', assessmentSchema);

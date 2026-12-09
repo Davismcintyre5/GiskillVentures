@@ -14,6 +14,7 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 import User from '../models/User.js';
 import AuditLog from '../models/AuditLog.js';
 import { loadAdminConfig } from '../config/adminConfig.js';
+import { getBrand } from '../config/brand.js';
 import { dispatch } from '../utils/dispatcher.js';
 import emailService from '../services/emailService.js';
 
@@ -28,6 +29,10 @@ const C = {
 
 const APP_NAME = process.env.APP_NAME || 'School System';
 const ADMIN_ROLES = ['super_admin', 'admin'];
+
+const flags = {
+  force: process.argv.includes('--force'),
+};
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const ask = (q) => new Promise((r) => rl.question(q, r));
@@ -66,9 +71,6 @@ const connectDB = async () => {
 const activeSuperAdmins = async () =>
   User.countDocuments({ role: 'super_admin', isActive: true });
 
-// ───────────────────────────────────────────────────────────────────
-// 1. List admins
-// ───────────────────────────────────────────────────────────────────
 const listAdmins = async () => {
   const admins = await User.find({ role: { $in: ADMIN_ROLES } }).select('-password');
   if (admins.length === 0) {
@@ -78,25 +80,20 @@ const listAdmins = async () => {
   console.log(`\n${C.b}Admins (${admins.length}):${C.x}\n`);
   admins.forEach((a, i) => {
     const status = a.isActive ? `${C.g}active${C.x}` : `${C.r}inactive${C.x}`;
-    console.log(
-      `  ${i + 1}. ${a.name} | ${a.email} | ${a.role} | ${status}`,
-    );
+    console.log(`  ${i + 1}. ${a.name} | ${a.email} | ${a.role} | ${status}`);
   });
   console.log('');
 };
 
-// ───────────────────────────────────────────────────────────────────
-// 2. Create admin (super_admin or admin)
-// ───────────────────────────────────────────────────────────────────
 const createAdmin = async () => {
   console.log(`\n${C.b}Create New Admin${C.x}\n`);
 
   const name = (await ask('  Full name: ')).trim();
   const email = (await ask('  Email: ')).toLowerCase().trim();
   const phone = (await ask('  Phone (optional): ')).trim();
-  const roleInput = (await ask('  Role [super_admin/admin] (default admin): '))
-    .trim()
-    .toLowerCase() || 'admin';
+  const roleInput =
+    (await ask('  Role [super_admin/admin] (default admin): ')).trim().toLowerCase() ||
+    'admin';
   const password = await ask('  Password (min 12): ');
   const confirm = await ask('  Confirm password: ');
 
@@ -153,37 +150,33 @@ const createAdmin = async () => {
 
   console.log(`\n${C.g}${roleInput} "${name}" created (${email}).${C.x}`);
 
-  const sendWelcome = (await ask('  Send welcome email? [y/N]: '))
-    .trim()
-    .toLowerCase();
-
-  if (sendWelcome === 'y' || sendWelcome === 'yes') {
-    if (!process.env.APP_URL) {
-      console.log(`${C.y}APP_URL missing — cannot build login link. Skipping.${C.x}`);
-    } else {
-      dispatch(
-        () =>
-          emailService.welcomeNewUser({
-            to: user.email,
-            name: user.name,
-            tempPassword: password,
-            loginUrl: `${process.env.APP_URL}/school/auth/login`,
-            mustReset: true,
-          }),
-        { occasion: 'welcomeNewUser', userId: String(user._id), source: 'scripts/admin.js' },
-      );
-      console.log(`${C.g}welcomeNewUser queued (fire-and-forget).${C.x}`);
-    }
+  if (!process.env.APP_URL) {
+    console.log(`${C.y}APP_URL missing — welcome email not dispatched.${C.x}`);
   } else {
-    console.log(`${C.y}Welcome email skipped.${C.x}`);
+    const brand = await getBrand();
+    dispatch(
+      async () => {
+        const result = await emailService.welcomeNewUser({
+          to: user.email,
+          brand,
+          name: user.name,
+          email: user.email,
+          tempPassword: password,
+          loginUrl: `${process.env.APP_URL}/school/auth/login`,
+          mustReset: true,
+        });
+        if (result?.success === false) {
+          console.log(`${C.y}welcomeNewUser failed: ${result.error || result.code || 'unknown'}${C.x}`);
+        }
+      },
+      { occasion: 'welcomeNewUser', userId: String(user._id), source: 'scripts/admin.js' },
+    );
+    console.log(`${C.g}welcomeNewUser queued.${C.x}`);
   }
 
   console.log(`${C.y}Password shown only in this session. Clear your terminal.${C.x}\n`);
 };
 
-// ───────────────────────────────────────────────────────────────────
-// 3. Manage admin
-// ───────────────────────────────────────────────────────────────────
 const manageAdmin = async () => {
   const admins = await User.find({ role: { $in: ADMIN_ROLES } }).select('-password');
   if (admins.length === 0) {
@@ -310,9 +303,6 @@ const manageAdmin = async () => {
   }
 };
 
-// ───────────────────────────────────────────────────────────────────
-// 4. List DB collections
-// ───────────────────────────────────────────────────────────────────
 const listCollections = async () => {
   const collections = await mongoose.connection.db.listCollections().toArray();
   console.log(`\n${C.b}Database Collections:${C.x}\n`);
@@ -325,9 +315,6 @@ const listCollections = async () => {
   console.log(`\n  Total: ${collections.length} collections, ${total} documents\n`);
 };
 
-// ───────────────────────────────────────────────────────────────────
-// 5. Drop collection
-// ───────────────────────────────────────────────────────────────────
 const dropCollection = async () => {
   if (process.env.NODE_ENV === 'production') {
     const confirmProd = await ask(
@@ -360,9 +347,6 @@ const dropCollection = async () => {
   }
 };
 
-// ───────────────────────────────────────────────────────────────────
-// 6. Drop database
-// ───────────────────────────────────────────────────────────────────
 const dropDatabase = async () => {
   if (process.env.NODE_ENV === 'production') {
     const confirmProd = await ask(
@@ -390,9 +374,6 @@ const dropDatabase = async () => {
   console.log(`\n${C.g}Database "${dbName}" dropped.${C.x}\n`);
 };
 
-// ───────────────────────────────────────────────────────────────────
-// Main menu
-// ───────────────────────────────────────────────────────────────────
 const mainMenu = async () => {
   while (true) {
     console.log(`${C.b}${C.c}   ┌──────────────────────────────┐${C.x}`);
@@ -424,9 +405,6 @@ const mainMenu = async () => {
   }
 };
 
-// ───────────────────────────────────────────────────────────────────
-// Entry
-// ───────────────────────────────────────────────────────────────────
 (async () => {
   banner();
   const ok = await connectDB();

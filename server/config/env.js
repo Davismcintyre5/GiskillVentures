@@ -1,6 +1,14 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+// Custom transformer to safely parse booleans from strings
+const booleanFromString = z.preprocess((val) => {
+  if (typeof val === 'string') {
+    return val.toLowerCase() === 'true';
+  }
+  return Boolean(val);
+}, z.boolean());
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
@@ -8,18 +16,20 @@ const schema = z.object({
   API_URL: z.string().url(),
   APP_URL: z.string().url(),
 
+  APP_NAME: z.string().min(1).max(120),
+  APP_SHORT_NAME: z.string().min(1).max(16),
   APP_SLUG: z.string().min(2).max(32).regex(/^[a-z0-9-]+$/),
   APP_DOMAIN: z.string().min(3),
   APP_VERSION: z.string().default('1.0.0'),
 
   CORS_ORIGINS: z.string().default(''),
   TIMEZONE: z.string().default('Africa/Nairobi'),
-  KEEP_ALIVE_ENABLED: z.coerce.boolean().default(false),
-  KEEP_ALIVE_VERBOSE: z.coerce.boolean().default(false),
+  KEEP_ALIVE_ENABLED: booleanFromString.default(false),
+  KEEP_ALIVE_VERBOSE: booleanFromString.default(false),
 
   MONGODB_URI: z.string().min(1),
 
-  REDIS_ENABLED: z.coerce.boolean().default(true),
+  REDIS_ENABLED: booleanFromString.default(true),
   REDIS_URL: z.string().min(1),
 
   JWT_SECRET: z.string().min(32),
@@ -38,8 +48,19 @@ const schema = z.object({
   HDM_FROM_EMAIL: z.string().email(),
   HDM_FROM_NAME: z.string().min(1),
   HDM_SMS_SENDER_ID: z.string().max(11).default(''),
-  HDM_EMAIL_ENABLED: z.coerce.boolean().default(false),
-  HDM_SMS_ENABLED: z.coerce.boolean().default(false),
+  HDM_EMAIL_ENABLED: booleanFromString.default(false),
+  HDM_SMS_ENABLED: booleanFromString.default(false),
+
+  FLUTTERWAVE_MODE: z.enum(['test', 'live']).default('test'),
+  FLUTTERWAVE_PUBLIC_KEY: z.string().default(''),
+  FLUTTERWAVE_SECRET_KEY: z.string().default(''),
+  FLUTTERWAVE_ENCRYPTION_KEY: z.string().default(''),
+  FLUTTERWAVE_WEBHOOK_HASH: z.string().default(''),
+
+  PAYSTACK_MODE: z.enum(['test', 'live']).default('test'),
+  PAYSTACK_PUBLIC_KEY: z.string().default(''),
+  PAYSTACK_SECRET_KEY: z.string().default(''),
+  PAYSTACK_WEBHOOK_SECRET: z.string().default(''),
 
   MPESA_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
   MPESA_CONSUMER_KEY: z.string().default(''),

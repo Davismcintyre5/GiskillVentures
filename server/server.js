@@ -28,7 +28,7 @@ let shuttingDown = false;
 
 const buildRootPayload = () => ({
   success: true,
-  message: 'School System API',
+  message: 'API',
   version: env.APP_VERSION,
   environment: env.NODE_ENV,
   docs: `${env.API_URL}/api`,
@@ -37,7 +37,7 @@ const buildRootPayload = () => ({
 
 const buildApiPayload = () => ({
   success: true,
-  message: 'School System API',
+  message: 'API',
   version: env.APP_VERSION,
   endpoints: {
     auth: '/api/auth',

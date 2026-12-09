@@ -32,3 +32,5 @@ export const TH = ({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement
 export const TD = ({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) => (
   <td className={cn('px-3 py-2 text-text', className)} {...rest} />
 );
+
+export default Table;

@@ -19,7 +19,9 @@ export const useShortcuts = (): void => {
         e.preventDefault();
         const hash = window.prompt('Health access hash:');
         if (hash && hash.trim().length > 0) {
-          navigate(`${ROUTES.SCHOOL_HEALTH}?${HEALTH_ACCESS_QUERY_PARAM}=${encodeURIComponent(hash.trim())}`);
+          navigate(
+            `${ROUTES.SCHOOL_HEALTH}?${HEALTH_ACCESS_QUERY_PARAM}=${encodeURIComponent(hash.trim())}`,
+          );
         }
       }
     };

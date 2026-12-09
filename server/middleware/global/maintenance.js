@@ -1,13 +1,6 @@
 import ApiError from '../../utils/apiError.js';
 import { getSettingsConfig } from '../../config/adminConfig.js';
 
-const SURFACE_BY_PREFIX = [
-  { prefix: '/api/public', surface: 'web' },
-  { prefix: '/api/school', surface: 'staff' },
-  { prefix: '/api/teacher', surface: 'staff' },
-  { prefix: '/api/student', surface: 'student' },
-];
-
 const ALWAYS_ALLOWED = [
   '/api/health',
   '/api/auth',
@@ -15,28 +8,37 @@ const ALWAYS_ALLOWED = [
   '/api/school/health',
 ];
 
-const resolveSurface = (path) => {
-  for (const entry of SURFACE_BY_PREFIX) {
-    if (path.startsWith(entry.prefix)) return entry.surface;
-  }
-  return null;
-};
-
 export const maintenance = (surfaceOverride = null) => async (req, res, next) => {
   try {
-    if (req.user && req.user.role === 'super_admin') return next();
+    // 1. Super admin bypass
+    if (req.user && req.user.role === 'super_admin') {
+      return next();
+    }
 
-    if (ALWAYS_ALLOWED.some((p) => req.path.startsWith(p))) return next();
+    const path = req.originalUrl || req.path;
+    
+    // 2. Always allowed paths
+    if (ALWAYS_ALLOWED.some((p) => path.startsWith(p))) {
+      return next();
+    }
 
-    const surface = surfaceOverride || resolveSurface(req.originalUrl || req.path);
+    // 3. Resolve surface based on path
+    let surface = surfaceOverride;
+    if (!surface) {
+      if (path.startsWith('/api/public')) surface = 'web';
+      else if (path.startsWith('/api/school') || path.startsWith('/api/teacher')) surface = 'staff';
+      else if (path.startsWith('/api/trainee')) surface = 'trainee';
+    }
+
     if (!surface) return next();
 
+    // 4. Check the current flags
     const settings = await getSettingsConfig();
     const flag = settings.maintenance?.[surface];
 
     if (flag === 'on') {
       throw ApiError.serviceUnavailable(
-        settings.maintenance?.message || 'Service temporarily unavailable',
+        settings.maintenance?.message || 'Service temporarily unavailable'
       );
     }
 

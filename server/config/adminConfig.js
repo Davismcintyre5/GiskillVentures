@@ -2,6 +2,7 @@ import School from '../models/School.js';
 import SystemSettings from '../models/SystemSettings.js';
 import env from './env.js';
 import logger from '../utils/logger.js';
+import { DEFAULT_SCHOOL_CONTENT } from '../utils/defaultSchoolContent.js';
 
 let schoolCache = null;
 let settingsCache = null;
@@ -10,21 +11,35 @@ let lastLoadedAt = 0;
 const TTL_MS = 5 * 60 * 1000;
 
 const bootstrapDefaults = () => ({
-  name: process.env.APP_NAME || 'Placeholder School',
-  shortName: process.env.APP_SHORT_NAME || 'PS',
+  name: env.APP_NAME,
+  shortName: env.APP_SHORT_NAME,
+  tagline: '',
+  description: '',
   logoUrl: '',
-  primaryColor: '#2563eb',
-  admissionPrefix: process.env.APP_SHORT_NAME || 'PS',
-  receiptPrefix: process.env.APP_SHORT_NAME || 'PS',
-  currency: 'KES',
-  fromEmail: env.HDM_FROM_EMAIL,
-  fromName: env.HDM_FROM_NAME,
-  smsSenderId: env.HDM_SMS_SENDER_ID,
-  domain: env.APP_DOMAIN,
+  logoDarkUrl: '',
+  logoLightUrl: '',
+  faviconUrl: '',
+  stampUrl: '',
+  letterheadUrl: '',
+  primaryColor: '#162A45',
+  secondaryColor: '#2B4C7E',
+  accentColor: '#D97706',
   email: '',
   phone: '',
   address: '',
   socials: {},
+  hubs: [],
+  admissionPrefix: env.APP_SHORT_NAME,
+  receiptPrefix: env.APP_SHORT_NAME,
+  currency: 'KES',
+  showUsd: false,
+  exchangeRateUsdToKes: 0,
+  fromEmail: env.HDM_FROM_EMAIL,
+  fromName: env.HDM_FROM_NAME,
+  smsSenderId: env.HDM_SMS_SENDER_ID,
+  domain: env.APP_DOMAIN,
+  timezone: env.TIMEZONE,
+  ...DEFAULT_SCHOOL_CONTENT,
 });
 
 export const loadAdminConfig = async (force = false) => {
@@ -36,7 +51,7 @@ export const loadAdminConfig = async (force = false) => {
   let school = await School.findOne();
   if (!school) {
     school = await School.create(bootstrapDefaults());
-    logger.info('School singleton bootstrapped from defaults');
+    logger.info('School singleton bootstrapped from env defaults');
   }
 
   let settings = await SystemSettings.findOne();
@@ -45,7 +60,7 @@ export const loadAdminConfig = async (force = false) => {
       maintenance: {
         web: 'off',
         staff: 'off',
-        student: 'off',
+        trainee: 'off',
         message: '',
         updatedAt: new Date(),
         updatedBy: null,
@@ -53,7 +68,7 @@ export const loadAdminConfig = async (force = false) => {
       emailEnabled: env.HDM_EMAIL_ENABLED,
       smsEnabled: env.HDM_SMS_ENABLED,
     });
-    logger.info('SystemSettings singleton bootstrapped from defaults');
+    logger.info('SystemSettings singleton bootstrapped from env defaults');
   }
 
   schoolCache = school;
@@ -69,7 +84,9 @@ export const getSchoolConfig = async () => {
 };
 
 export const getSchoolConfigSync = () => {
-  if (!schoolCache) throw new Error('adminConfig not loaded — call loadAdminConfig() first');
+  if (!schoolCache) {
+    throw new Error('adminConfig not loaded — call loadAdminConfig() first');
+  }
   return schoolCache;
 };
 
@@ -79,7 +96,9 @@ export const getSettingsConfig = async () => {
 };
 
 export const getSettingsConfigSync = () => {
-  if (!settingsCache) throw new Error('adminConfig not loaded — call loadAdminConfig() first');
+  if (!settingsCache) {
+    throw new Error('adminConfig not loaded — call loadAdminConfig() first');
+  }
   return settingsCache;
 };
 

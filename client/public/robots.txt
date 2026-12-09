@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /school/
+Disallow: /teacher/
+Disallow: /student/
+Disallow: /unauthorized
+
+Sitemap: https://giskillventures.com/sitemap.xml

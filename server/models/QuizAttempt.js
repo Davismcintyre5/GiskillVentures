@@ -13,12 +13,7 @@ const answerSchema = new mongoose.Schema(
 const quizAttemptSchema = new mongoose.Schema(
   {
     quiz: { type: mongoose.Schema.Types.ObjectId, ref: 'Quiz', required: true, index: true },
-    student: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Student',
-      required: true,
-      index: true,
-    },
+    trainee: { type: mongoose.Schema.Types.ObjectId, ref: 'Trainee', required: true, index: true },
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
     attemptNumber: { type: Number, required: true, min: 1 },
     answers: { type: [answerSchema], default: [] },
@@ -32,7 +27,7 @@ const quizAttemptSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-quizAttemptSchema.index({ quiz: 1, student: 1, attemptNumber: 1 }, { unique: true });
-quizAttemptSchema.index({ student: 1, course: 1 });
+quizAttemptSchema.index({ quiz: 1, trainee: 1, attemptNumber: 1 }, { unique: true });
+quizAttemptSchema.index({ trainee: 1, course: 1 });
 
 export default mongoose.model('QuizAttempt', quizAttemptSchema);

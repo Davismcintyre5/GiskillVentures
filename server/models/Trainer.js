@@ -7,6 +7,7 @@ const trainerSchema = new mongoose.Schema(
     phone: { type: String, trim: true, default: '' },
     bio: { type: String, default: '' },
     photoUrl: { type: String, default: '' },
+    introVideoUrl: { type: String, default: '' },
     specialties: { type: [String], default: [] },
     isActive: { type: Boolean, default: true, index: true },
   },

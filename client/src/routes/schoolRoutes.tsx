@@ -1,0 +1,76 @@
+import { Route, Navigate } from 'react-router-dom';
+import ProtectedRoute from './ProtectedRoute';
+import AppLayout from '@/layouts/app/appLayout';
+
+import SchoolLoginPage from '@/pages/school/auth/SchoolLoginPage';
+import SchoolForgotPasswordPage from '@/pages/school/auth/SchoolForgotPasswordPage';
+import SchoolResetPasswordPage from '@/pages/school/auth/SchoolResetPasswordPage';
+import SchoolChangePasswordPage from '@/pages/school/auth/SchoolChangePasswordPage';
+
+import DashboardPage from '@/pages/school/dashboard/DashboardPage';
+import AnalyticsPage from '@/pages/school/analytics/AnalyticsPage';
+import CoursesManagementPage from '@/pages/school/courses/CoursesManagementPage';
+import PaymentMethodsPage from '@/pages/school/payments/PaymentMethodsPage';
+import WebsiteContentPage from '@/pages/school/website/WebsiteContentPage';
+import SettingsPage from '@/pages/school/settings/SettingsPage';
+import ProfilePage from '@/pages/school/profile/ProfilePage';
+import StaffPage from '@/pages/school/staff/StaffPage';
+import BackupPage from '@/pages/school/system/backup/BackupPage';
+import LegalPage from '@/pages/school/system/legal/LegalPage';
+import HealthPage from '@/pages/school/system/health/HealthPage';
+
+import TraineesPage from '@/pages/school/trainees/TraineesPage';
+import CreateTraineePage from '@/pages/school/trainees/CreateTraineePage';
+import TraineeDetailPage from '@/pages/school/trainees/TraineeDetailPage';
+import EditTraineePage from '@/pages/school/trainees/EditTraineePage';
+
+import ApplicantsPage from '@/pages/school/applicants/ApplicantsPage';
+
+import ComingSoon from './comingSoon';
+
+export const schoolRoutes = (
+  <>
+    <Route path="/school/auth/login" element={<SchoolLoginPage />} />
+    <Route path="/school/auth/forgot-password" element={<SchoolForgotPasswordPage />} />
+    <Route path="/school/auth/reset-password/:token" element={<SchoolResetPasswordPage />} />
+    <Route path="/school/auth/change-password" element={<SchoolChangePasswordPage />} />
+
+    <Route
+      path="/school"
+      element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'accountant']} />}
+    >
+      <Route element={<AppLayout />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        
+        <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="staff" element={<StaffPage />} />
+        
+        {/* System Routes */}
+        <Route path="health" element={<HealthPage />} />
+        <Route path="backup" element={<BackupPage />} />
+        <Route path="legal" element={<LegalPage />} />
+
+        <Route path="payment-methods" element={<PaymentMethodsPage />} />
+        
+        {/* Trainee Routes */}
+        <Route path="trainees" element={<TraineesPage />} />
+        <Route path="trainees/new" element={<CreateTraineePage />} />
+        <Route path="trainees/:id" element={<TraineeDetailPage />} />
+        <Route path="trainees/:id/edit" element={<EditTraineePage />} />
+
+        <Route path="applicants" element={<ApplicantsPage />} />
+        <Route path="fees" element={<ComingSoon title="Fees & Payments" />} />
+        <Route path="assessments" element={<ComingSoon title="Assessments" />} />
+        <Route path="certificates" element={<ComingSoon title="Certificates" />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+        
+        <Route element={<ProtectedRoute allowedRoles={['super_admin', 'admin']} />}>
+          <Route path="courses" element={<CoursesManagementPage />} />
+          <Route path="website-content" element={<WebsiteContentPage />} />
+        </Route>
+      </Route>
+    </Route>
+  </>
+);

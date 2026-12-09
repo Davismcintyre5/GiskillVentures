@@ -1,7 +1,7 @@
 import { type HTMLAttributes } from 'react';
 import { cn } from '@/utils/cn';
 
-export type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info';
+export type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'accent';
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
@@ -12,7 +12,8 @@ const variantClasses: Record<BadgeVariant, string> = {
   success: 'bg-success/10 text-success',
   warning: 'bg-warning/10 text-warning',
   danger: 'bg-danger/10 text-danger',
-  info: 'bg-primary/10 text-primary',
+  info: 'bg-primary/10 text-primary dark:bg-sky-950/50 dark:text-sky-300',
+  accent: 'bg-accent/10 text-accent',
 };
 
 export const Badge = ({ variant = 'default', className, children, ...rest }: BadgeProps) => (

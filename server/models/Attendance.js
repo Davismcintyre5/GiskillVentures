@@ -2,18 +2,8 @@ import mongoose from 'mongoose';
 
 const attendanceSchema = new mongoose.Schema(
   {
-    session: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'LiveSession',
-      required: true,
-      index: true,
-    },
-    student: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Student',
-      required: true,
-      index: true,
-    },
+    session: { type: mongoose.Schema.Types.ObjectId, ref: 'LiveSession', required: true, index: true },
+    trainee: { type: mongoose.Schema.Types.ObjectId, ref: 'Trainee', required: true, index: true },
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
     joinedAt: { type: Date, default: null },
     leftAt: { type: Date, default: null },
@@ -22,7 +12,7 @@ const attendanceSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-attendanceSchema.index({ session: 1, student: 1 }, { unique: true });
-attendanceSchema.index({ student: 1, course: 1 });
+attendanceSchema.index({ session: 1, trainee: 1 }, { unique: true });
+attendanceSchema.index({ trainee: 1, course: 1 });
 
 export default mongoose.model('Attendance', attendanceSchema);

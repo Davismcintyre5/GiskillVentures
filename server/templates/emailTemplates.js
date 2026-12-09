@@ -1,0 +1,641 @@
+const escapeHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+
+const stripHtml = (html = '') =>
+  html
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const fontStack = `'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
+
+const renderShell = ({
+  brand,
+  title,
+  preheader = '',
+  bodyHtml,
+  ctaLabel,
+  ctaUrl,
+  infoBox = '',
+  footNote = '',
+}) => {
+  const primary = brand.primaryColor || '#162A45';
+  const secondary = brand.secondaryColor || '#2B4C7E';
+  const accent = brand.accentColor || '#D97706';
+  const logo = brand.logoUrl || '';
+  const brandName = brand.name || '';
+  const contactEmail = brand.email || brand.fromEmail || '';
+  const contactPhone = brand.phone || '';
+  const domain = brand.domain || '';
+  const year = new Date().getFullYear();
+
+  return `<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="light only" />
+    <title>${escapeHtml(title)}</title>
+    <style>
+      @media (max-width: 620px) {
+        .container { width: 100% !important; }
+        .px { padding-left: 20px !important; padding-right: 20px !important; }
+        .h1 { font-size: 20px !important; line-height: 1.3 !important; }
+        .btn a { display: block !important; width: 100% !important; text-align: center !important; }
+      }
+    </style>
+  </head>
+  <body style="margin:0;padding:0;background:#eef2f7;font-family:${fontStack};color:#0f172a;-webkit-font-smoothing:antialiased;">
+    <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+      ${escapeHtml(preheader)}
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef2f7;padding:28px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(15,23,42,0.08);">
+            <tr>
+              <td style="background:${primary};padding:22px 28px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="left" valign="middle">
+                      ${
+                        logo
+                          ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(brandName)}" height="36" style="display:block;height:36px;border:0;outline:none;text-decoration:none;" />`
+                          : `<span style="display:inline-block;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:0.3px;">${escapeHtml(brandName)}</span>`
+                      }
+                    </td>
+                    <td align="right" valign="middle">
+                      <span style="display:inline-block;font-size:12px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${accent};">${escapeHtml(brand.shortName || '')}</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding:32px 28px 8px 28px;">
+                <h1 class="h1" style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:${primary};">
+                  ${escapeHtml(title)}
+                </h1>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding:8px 28px 8px 28px;font-size:15px;line-height:1.65;color:#1e293b;">
+                ${bodyHtml}
+              </td>
+            </tr>
+            ${
+              infoBox
+                ? `<tr>
+                    <td class="px" style="padding:8px 28px 8px 28px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border-left:4px solid ${accent};border-radius:6px;">
+                        <tr>
+                          <td style="padding:14px 16px;font-size:14px;line-height:1.6;color:#334155;">
+                            ${infoBox}
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>`
+                : ''
+            }
+            ${
+              ctaLabel && ctaUrl
+                ? `<tr>
+                    <td class="px btn" style="padding:18px 28px 28px 28px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td align="center" style="background:${accent};border-radius:8px;">
+                            <a href="${escapeHtml(ctaUrl)}" target="_blank"
+                               style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">
+                              ${escapeHtml(ctaLabel)}
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>`
+                : '<tr><td style="padding:0 0 24px 0;"></td></tr>'
+            }
+            ${footNote ? `<tr><td class="px" style="padding:0 28px 24px 28px;font-size:13px;line-height:1.6;color:#64748b;">${footNote}</td></tr>` : ''}
+            <tr>
+              <td style="background:${secondary};padding:22px 28px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="font-size:14px;font-weight:600;color:#ffffff;padding-bottom:6px;">
+                      ${escapeHtml(brandName)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size:13px;line-height:1.6;color:#cbd5e1;">
+                      ${contactEmail ? `<a href="mailto:${escapeHtml(contactEmail)}" style="color:#cbd5e1;text-decoration:none;">${escapeHtml(contactEmail)}</a>` : ''}
+                      ${contactEmail && contactPhone ? ' &nbsp;·&nbsp; ' : ''}
+                      ${contactPhone ? `<a href="tel:${escapeHtml(contactPhone.replace(/\s+/g, ''))}" style="color:#cbd5e1;text-decoration:none;">${escapeHtml(contactPhone)}</a>` : ''}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size:12px;line-height:1.6;color:#94a3b8;padding-top:8px;">
+                      © ${year} ${escapeHtml(brandName)}${domain ? ` · <a href="https://${escapeHtml(domain)}" style="color:#94a3b8;text-decoration:none;">${escapeHtml(domain)}</a>` : ''}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+};
+
+const build = ({ brand, title, preheader, bodyHtml, ctaLabel, ctaUrl, infoBox, footNote }) => ({
+  subject: title,
+  htmlBody: renderShell({ brand, title, preheader, bodyHtml, ctaLabel, ctaUrl, infoBox, footNote }),
+  textBody: stripHtml(`${title}. ${bodyHtml} ${infoBox || ''} ${footNote || ''}`),
+});
+
+const p = (text, style = '') => `<p style="margin:0 0 14px 0;${style}">${text}</p>`;
+const strong = (t) => `<strong style="color:#0f172a;">${escapeHtml(t)}</strong>`;
+const kv = (label, value) => `<div style="margin:0 0 6px 0;"><span style="color:#64748b;">${escapeHtml(label)}:</span> <strong style="color:#0f172a;">${escapeHtml(value)}</strong></div>`;
+
+/* ─── APPLICANT / ADMISSION (7) ─────────────────────────────────── */
+
+export const applicationReceived = ({ brand, name, courseName }) =>
+  build({
+    brand,
+    title: 'Application received',
+    preheader: 'We received your application.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`We received your application${courseName ? ` for ${strong(courseName)}` : ''}. Our team will review it and get back to you shortly.`) +
+      p(`You don't need to do anything right now.`),
+    ctaLabel: 'Visit our website',
+    ctaUrl: `https://${brand.domain}`,
+  });
+
+export const applicationAccepted = ({ brand, name, courseName }) =>
+  build({
+    brand,
+    title: 'Application accepted',
+    preheader: 'Good news about your application.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Great news — your application${courseName ? ` for ${strong(courseName)}` : ''} was accepted.`) +
+      p(`Check your email for admission details and next steps.`),
+  });
+
+export const applicationRejected = ({ brand, name }) =>
+  build({
+    brand,
+    title: 'Application update',
+    preheader: 'An update on your application.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Thank you for applying to ${strong(brand.name)}. Unfortunately, we're unable to offer you a place at this time.`) +
+      p(`We wish you the best in your next steps.`),
+  });
+
+export const offerLetter = ({ brand, name, courseName, referenceNumber, downloadUrl }) =>
+  build({
+    brand,
+    title: 'Letter of Offer',
+    preheader: `Your offer for ${courseName} is ready.`,
+    bodyHtml:
+      p(`Dear ${escapeHtml(name)},`) +
+      p(`Following your application, we are pleased to offer you provisional admission to ${strong(courseName)}.`) +
+      p(`Your official Letter of Offer is now available for download. You will need the Reference Number below to access it.`) +
+      p(`Please review the offer details and contact our admissions office if you wish to accept.`),
+    infoBox: kv('Reference Number', referenceNumber),
+    ctaLabel: 'Download Offer Letter',
+    ctaUrl: downloadUrl,
+    footNote: `If you have any questions, please reply to this email.`,
+  });
+
+export const admissionLetter = ({ brand, name, admissionNumber, courseName, pdfUrl }) =>
+  build({
+    brand,
+    title: 'Your admission letter',
+    preheader: `Your admission number is ${admissionNumber}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`You have been admitted to ${strong(courseName)}.`) +
+      p(`Keep your admission number safe — you'll need it to register on the trainee portal.`),
+    infoBox: kv('Admission number', admissionNumber),
+    ctaLabel: 'Download admission letter',
+    ctaUrl: pdfUrl,
+  });
+
+export const portalRegistrationReminder = ({ brand, name, admissionNumber, registerUrl }) =>
+  build({
+    brand,
+    title: 'Complete your portal registration',
+    preheader: 'Use your admission number to create your portal account.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your admission number is ready. Use it to create your trainee portal account and start learning.`),
+    infoBox: kv('Admission number', admissionNumber),
+    ctaLabel: 'Register now',
+    ctaUrl: registerUrl,
+  });
+
+export const welcomeToPortal = ({ brand, name, loginUrl }) =>
+  build({
+    brand,
+    title: 'Welcome to the portal',
+    preheader: 'Your portal account is ready.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your trainee portal account is ready. Log in to view your courses and start learning.`),
+    ctaLabel: 'Log in',
+    ctaUrl: loginUrl,
+  });
+
+/* ─── PAYMENT (6) ───────────────────────────────────────────────── */
+
+export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo, balanceFormatted, pdfUrl }) =>
+  build({
+    brand,
+    title: 'Payment receipt',
+    preheader: `Payment of ${amountFormatted} received.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`We received your payment of ${strong(amountFormatted)}. Thank you.`),
+    infoBox:
+      kv('Receipt', receiptNo) +
+      kv('Amount', amountFormatted) +
+      kv('Balance', balanceFormatted),
+    ctaLabel: 'Download receipt',
+    ctaUrl: pdfUrl,
+  });
+
+export const paymentOverdue = ({ brand, name, balanceFormatted, dueDateFormatted }) =>
+  build({
+    brand,
+    title: 'Payment overdue',
+    preheader: `Your balance of ${balanceFormatted} is overdue.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your balance of ${strong(balanceFormatted)} was due on ${strong(dueDateFormatted)}.`) +
+      p(`Please settle it to avoid interruption to your learning.`),
+    infoBox: kv('Amount due', balanceFormatted) + kv('Due date', dueDateFormatted),
+  });
+
+export const instalmentDueSoon = ({ brand, name, amountFormatted, dueDateFormatted }) =>
+  build({
+    brand,
+    title: 'Instalment due soon',
+    preheader: `Instalment of ${amountFormatted} due on ${dueDateFormatted}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your next instalment is due soon.`),
+    infoBox: kv('Amount', amountFormatted) + kv('Due date', dueDateFormatted),
+  });
+
+export const paymentVoided = ({ brand, name, amountFormatted, receiptNo, reason }) =>
+  build({
+    brand,
+    title: 'Payment voided',
+    preheader: `Receipt ${receiptNo} has been voided.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Payment ${strong(receiptNo)} (${strong(amountFormatted)}) has been voided.`) +
+      (reason ? p(`Reason: ${escapeHtml(reason)}`) : ''),
+  });
+
+export const feeStructureUpdated = ({ brand, name, pdfUrl }) =>
+  build({
+    brand,
+    title: 'Fee structure updated',
+    preheader: 'The latest fee structure is available.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`The fee structure has been updated. Download the latest version below.`),
+    ctaLabel: 'Download fee structure',
+    ctaUrl: pdfUrl,
+  });
+
+export const balanceCleared = ({ brand, name }) =>
+  build({
+    brand,
+    title: 'Balance cleared',
+    preheader: 'Your account balance is now fully cleared.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your account balance is now fully cleared. Thank you for staying current!`),
+  });
+
+/* ─── ACADEMIC (5) ──────────────────────────────────────────────── */
+
+export const enrollmentConfirmed = ({ brand, name, courseName, loginUrl }) =>
+  build({
+    brand,
+    title: 'Enrollment confirmed',
+    preheader: `You are now enrolled in ${courseName}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`You are now enrolled in ${strong(courseName)}.`) +
+      p(`Log in to start learning.`),
+    ctaLabel: 'Go to course',
+    ctaUrl: loginUrl,
+  });
+
+export const assessmentResult = ({ brand, name, courseName, score, maxScore, passed, feedback }) =>
+  build({
+    brand,
+    title: 'Assessment result',
+    preheader: `Your assessment for ${courseName} is complete.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your assessment for ${strong(courseName)} is complete.`) +
+      p(`Score: ${strong(`${score} / ${maxScore}`)} — ${strong(passed ? 'Passed' : 'Not yet competent')}`),
+    infoBox: feedback
+      ? `<div style="color:#334155;"><span style="color:#64748b;">Feedback:</span> ${escapeHtml(feedback)}</div>`
+      : '',
+  });
+
+export const courseCompleted = ({ brand, name, courseName }) =>
+  build({
+    brand,
+    title: 'Course completed',
+    preheader: `You completed ${courseName}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Congratulations — you completed ${strong(courseName)}!`) +
+      p(`Your certificate is being prepared and will be available shortly.`),
+  });
+
+export const certificateIssued = ({ brand, name, courseName, certificateNo, pdfUrl }) =>
+  build({
+    brand,
+    title: 'Certificate issued',
+    preheader: `Your certificate for ${courseName} is ready.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your certificate for ${strong(courseName)} is ready.`) +
+      p(`Share it with clients and employers — each certificate has a verifiable ID.`),
+    infoBox: kv('Certificate number', certificateNo),
+    ctaLabel: 'Download certificate',
+    ctaUrl: pdfUrl,
+  });
+
+export const transcript = ({ brand, name, pdfUrl }) =>
+  build({
+    brand,
+    title: 'Your transcript',
+    preheader: 'Your transcript is available for download.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your transcript is available for download below.`),
+    ctaLabel: 'Download transcript',
+    ctaUrl: pdfUrl,
+  });
+
+/* ─── ONLINE TRAINING (6) ───────────────────────────────────────── */
+
+export const liveSessionScheduled = ({ brand, name, courseName, scheduledAtFormatted, icsUrl }) =>
+  build({
+    brand,
+    title: 'Live session scheduled',
+    preheader: `Live session on ${scheduledAtFormatted}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`A live session for ${strong(courseName)} is scheduled for ${strong(scheduledAtFormatted)}.`),
+    ctaLabel: 'Add to calendar',
+    ctaUrl: icsUrl,
+  });
+
+export const liveSessionReminder = ({ brand, name, courseName, scheduledAtFormatted, joinUrl }) =>
+  build({
+    brand,
+    title: 'Live session reminder',
+    preheader: `Your live session starts at ${scheduledAtFormatted}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your live session for ${strong(courseName)} starts at ${strong(scheduledAtFormatted)}.`),
+    ctaLabel: 'Join session',
+    ctaUrl: joinUrl,
+  });
+
+export const liveSessionCancelled = ({ brand, name, courseName, scheduledAtFormatted, reason }) =>
+  build({
+    brand,
+    title: 'Live session cancelled',
+    preheader: `Live session on ${scheduledAtFormatted} was cancelled.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`The live session for ${strong(courseName)} on ${strong(scheduledAtFormatted)} has been cancelled.`) +
+      (reason ? p(`Reason: ${escapeHtml(reason)}`) : ''),
+  });
+
+export const newMaterialUploaded = ({ brand, name, courseName, lessonTitle, loginUrl }) =>
+  build({
+    brand,
+    title: 'New material uploaded',
+    preheader: `New lesson: ${lessonTitle}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`New material ${strong(lessonTitle)} was added to ${strong(courseName)}.`),
+    ctaLabel: 'View lesson',
+    ctaUrl: loginUrl,
+  });
+
+export const assignmentDueSoon = ({ brand, name, courseName, assignmentTitle, dueAtFormatted }) =>
+  build({
+    brand,
+    title: 'Assignment due soon',
+    preheader: `Assignment ${assignmentTitle} due ${dueAtFormatted}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Assignment ${strong(assignmentTitle)} for ${strong(courseName)} is due on ${strong(dueAtFormatted)}.`),
+    infoBox: kv('Due', dueAtFormatted),
+  });
+
+export const submissionGraded = ({ brand, name, courseName, assignmentTitle, grade, feedback }) =>
+  build({
+    brand,
+    title: 'Submission graded',
+    preheader: `Your submission for ${assignmentTitle} was graded.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your submission for ${strong(assignmentTitle)} (${strong(courseName)}) has been graded.`) +
+      p(`Grade: ${strong(String(grade))}`),
+    infoBox: feedback
+      ? `<div style="color:#334155;"><span style="color:#64748b;">Feedback:</span> ${escapeHtml(feedback)}</div>`
+      : '',
+  });
+
+/* ─── ACCOUNT & SECURITY (5) ────────────────────────────────────── */
+
+export const welcomeNewUser = ({ brand, name, email, tempPassword, loginUrl, mustReset }) =>
+  build({
+    brand,
+    title: 'Welcome',
+    preheader: 'Your account is ready.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your account has been created.`) +
+      p(`Use the credentials below to log in.${mustReset ? ' You will be asked to change your password on first login.' : ''}`),
+    infoBox: kv('Email', email) + kv('Temporary password', tempPassword),
+    ctaLabel: 'Log in',
+    ctaUrl: loginUrl,
+    footNote: `<span style="color:#b91c1c;">For your security, change this password immediately after logging in.</span>`,
+  });
+
+export const passwordResetLink = ({ brand, name, resetUrl, expiresMinutes }) =>
+  build({
+    brand,
+    title: 'Reset your password',
+    preheader: 'Use the link to reset your password.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Click the button below to reset your password.`) +
+      p(`This link expires in ${strong(`${expiresMinutes} minutes`)}.`),
+    ctaLabel: 'Reset password',
+    ctaUrl: resetUrl,
+    footNote: `If you didn't request this, you can safely ignore this email.`,
+  });
+
+export const passwordChanged = ({ brand, name }) =>
+  build({
+    brand,
+    title: 'Password changed',
+    preheader: 'Your password was changed successfully.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your password was changed successfully.`) +
+      p(`If this wasn't you, contact support immediately.`),
+    footNote: `<span style="color:#b91c1c;">If you did not make this change, reset your password and contact support.</span>`,
+  });
+
+export const newDeviceLogin = ({ brand, name, device, ip, timeFormatted }) =>
+  build({
+    brand,
+    title: 'New login detected',
+    preheader: 'We detected a login from a new device.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`We detected a login from a new device.`),
+    infoBox:
+      kv('Device', device) +
+      kv('IP', ip) +
+      kv('Time', timeFormatted),
+  });
+
+export const accountDeactivated = ({ brand, name }) =>
+  build({
+    brand,
+    title: 'Account deactivated',
+    preheader: 'Your account has been deactivated.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your account has been deactivated.`) +
+      p(`Contact support if you believe this is a mistake.`),
+  });
+
+/* ─── MANUAL (5) ────────────────────────────────────────────────── */
+
+export const customAnnouncement = ({ brand, subject, htmlBody }) =>
+  build({ brand, title: subject, preheader: subject, bodyHtml });
+
+export const feeStructureDocument = ({ brand, name, pdfUrl }) =>
+  build({
+    brand,
+    title: 'Fee structure',
+    preheader: 'The current fee structure is attached.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`The current fee structure is available for download below.`),
+    ctaLabel: 'Download',
+    ctaUrl: pdfUrl,
+  });
+
+export const brochure = ({ brand, pdfUrl }) =>
+  build({
+    brand,
+    title: 'Our brochure',
+    preheader: `Thank you for your interest in ${brand.name}.`,
+    bodyHtml:
+      p(`Thank you for your interest in ${strong(brand.name)}.`) +
+      p(`Download our brochure below to learn more.`),
+    ctaLabel: 'Download brochure',
+    ctaUrl: pdfUrl,
+  });
+
+export const schoolNotice = ({ brand, subject, htmlBody }) =>
+  build({ brand, title: subject, preheader: subject, bodyHtml });
+
+export const scheduleChanged = ({ brand, name, courseName, newScheduleFormatted }) =>
+  build({
+    brand,
+    title: 'Schedule changed',
+    preheader: `Schedule for ${courseName} has changed.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`The schedule for ${strong(courseName)} has changed.`) +
+      p(`New schedule: ${strong(newScheduleFormatted)}.`),
+    infoBox: kv('New schedule', newScheduleFormatted),
+  });
+
+/* ─── BACKUP (1) ────────────────────────────────────────────────── */
+
+export const backupCompleted = ({ brand, status, sizeFormatted, durationMs, location, error }) => {
+  const downloadLink = /^https?:\/\//i.test(location || '') ? location : '';
+  return build({
+    brand,
+    title: `Backup ${status}`,
+    preheader: `Backup ${status}.`,
+    bodyHtml:
+      p(`Backup status: ${strong(status)}`) +
+      p(`Size: ${strong(sizeFormatted)} · Duration: ${strong(`${durationMs} ms`)}`),
+    ctaLabel: downloadLink ? 'Download backup' : undefined,
+    ctaUrl: downloadLink || undefined,
+    infoBox: location && !downloadLink ? kv('Location', location) : '',
+    footNote: error ? `<span style="color:#b91c1c;">Error: ${escapeHtml(error)}</span>` : '',
+  });
+};
+
+export default {
+  applicationReceived,
+  applicationAccepted,
+  applicationRejected,
+  offerLetter,
+  admissionLetter,
+  portalRegistrationReminder,
+  welcomeToPortal,
+  paymentReceipt,
+  paymentOverdue,
+  instalmentDueSoon,
+  paymentVoided,
+  feeStructureUpdated,
+  balanceCleared,
+  enrollmentConfirmed,
+  assessmentResult,
+  courseCompleted,
+  certificateIssued,
+  transcript,
+  liveSessionScheduled,
+  liveSessionReminder,
+  liveSessionCancelled,
+  newMaterialUploaded,
+  assignmentDueSoon,
+  submissionGraded,
+  welcomeNewUser,
+  passwordResetLink,
+  passwordChanged,
+  newDeviceLogin,
+  accountDeactivated,
+  customAnnouncement,
+  feeStructureDocument,
+  brochure,
+  schoolNotice,
+  scheduleChanged,
+  backupCompleted,
+};

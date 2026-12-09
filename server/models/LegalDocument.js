@@ -2,12 +2,7 @@ import mongoose from 'mongoose';
 
 const legalDocumentSchema = new mongoose.Schema(
   {
-    type: {
-      type: String,
-      enum: ['terms', 'privacy', 'refund', 'cookie'],
-      required: true,
-      index: true,
-    },
+    type: { type: String, enum: ['terms', 'privacy', 'refund', 'cookie'], required: true, index: true },
     version: { type: Number, required: true, default: 1 },
     title: { type: String, required: true, trim: true },
     content: { type: String, required: true },

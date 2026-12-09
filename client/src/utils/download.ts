@@ -6,7 +6,7 @@ export const downloadBlob = (blob: Blob, filename: string): void => {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 };
 
 export const downloadUrl = (url: string, filename?: string): void => {

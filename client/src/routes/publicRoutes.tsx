@@ -1,0 +1,31 @@
+import { Route } from 'react-router-dom';
+import PublicLayout from '@/layouts/public/publicLayout';
+import HomePage from '@/pages/public/home/HomePage';
+import AboutPage from '@/pages/public/about/AboutPage';
+import CoursesPage from '@/pages/public/courses/CoursesPage';
+import CourseDetailPage from '@/pages/public/courses/CourseDetailPage';
+import StudyAbroadPage from '@/pages/public/studyAbroad/StudyAbroadPage';
+import ApplyPage from '@/pages/public/apply/ApplyPage';
+import ContactPage from '@/pages/public/contact/ContactPage';
+import LegalPage from '@/pages/public/legal/LegalPage';
+import LoginChooserPage from '@/pages/public/login/LoginChooserPage';
+import NotFoundPage from '@/pages/public/notFound/NotFoundPage';
+import UnauthorizedPage from '@/pages/public/unauthorized/UnauthorizedPage';
+import OfferLetterPage from '@/pages/public/offerLetter/OfferLetterPage';
+
+export const publicRoutes = (
+  <Route element={<PublicLayout />}>
+    <Route path="/" element={<HomePage />} />
+    <Route path="/about" element={<AboutPage />} />
+    <Route path="/courses" element={<CoursesPage />} />
+    <Route path="/courses/:slug" element={<CourseDetailPage />} />
+    <Route path="/study-abroad" element={<StudyAbroadPage />} />
+    <Route path="/apply" element={<ApplyPage />} />
+    <Route path="/contact" element={<ContactPage />} />
+    <Route path="/legal/:type" element={<LegalPage />} />
+    <Route path="/login" element={<LoginChooserPage />} />
+    <Route path="/not-found" element={<NotFoundPage />} />
+    <Route path="/unauthorized" element={<UnauthorizedPage />} />
+    <Route path="/offer-letter" element={<OfferLetterPage />} />
+  </Route>
+);

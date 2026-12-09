@@ -3,19 +3,17 @@ export const ROLES = Object.freeze({
   ADMIN: 'admin',
   ACCOUNTANT: 'accountant',
   TRAINER: 'trainer',
-  STUDENT: 'student',
+  TRAINEE: 'trainee',
 });
 
 export const ROLE_VALUES = Object.freeze(Object.values(ROLES));
 
-export const MAINTENANCE_SURFACES = Object.freeze(['web', 'staff', 'student']);
+export const MAINTENANCE_SURFACES = Object.freeze(['web', 'staff', 'trainee']);
 export const MAINTENANCE_STATES = Object.freeze(['on', 'off']);
 
 export const PAYMENT_STATUS = Object.freeze({
   COMPLETED: 'completed',
   VOIDED: 'voided',
-  PENDING: 'pending',
-  FAILED: 'failed',
 });
 
 export const ENROLLMENT_STATUS = Object.freeze({
@@ -28,6 +26,7 @@ export const LESSON_TYPES = Object.freeze(['text', 'video', 'pdf', 'link', 'quiz
 export const LIVE_SESSION_STATUS = Object.freeze(['scheduled', 'live', 'ended', 'cancelled']);
 export const CERTIFICATE_STATUS = Object.freeze(['issued', 'revoked']);
 export const QUESTION_TYPES = Object.freeze(['mcq', 'short_answer']);
+export const CURRICULUM = Object.freeze(['IGCSE', 'IB', 'A-Level', 'Edexcel', 'none']);
 
 export const TTL = Object.freeze({
   REFRESH_TOKEN: 7 * 24 * 60 * 60,
@@ -37,10 +36,7 @@ export const TTL = Object.freeze({
   RATE_LIMIT_WINDOW: 15 * 60,
 });
 
-export const PAGE_SIZE = Object.freeze({
-  DEFAULT: 20,
-  MAX: 100,
-});
+export const PAGE_SIZE = Object.freeze({ DEFAULT: 20, MAX: 100 });
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PHONE_REGEX = /^254\d{9}$/;

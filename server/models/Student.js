@@ -13,6 +13,8 @@ const studentSchema = new mongoose.Schema(
     guardianName: { type: String, default: '' },
     guardianPhone: { type: String, default: '' },
     photoUrl: { type: String, default: '' },
+    isSpecialist: { type: Boolean, default: false, index: true },
+    specializations: { type: [String], default: [] },
     isActive: { type: Boolean, default: true, index: true },
     admissionDate: { type: Date, default: Date.now },
   },

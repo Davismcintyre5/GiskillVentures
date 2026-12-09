@@ -3,18 +3,8 @@ import { LESSON_TYPES } from '../utils/constants.js';
 
 const lessonSchema = new mongoose.Schema(
   {
-    module: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Module',
-      required: true,
-      index: true,
-    },
-    course: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Course',
-      required: true,
-      index: true,
-    },
+    module: { type: mongoose.Schema.Types.ObjectId, ref: 'Module', required: true, index: true },
+    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
     title: { type: String, required: true, trim: true },
     type: { type: String, enum: LESSON_TYPES, required: true },
     content: { type: String, default: '' },

@@ -3,7 +3,7 @@ export const ROLES = {
   ADMIN: 'admin',
   ACCOUNTANT: 'accountant',
   TRAINER: 'trainer',
-  STUDENT: 'student',
+  trainee: 'trainee',
 } as const;
 
 export type Role = (typeof ROLES)[keyof typeof ROLES];
@@ -17,6 +17,7 @@ export const ROUTES = {
   COURSE_DETAIL: (slug: string) => `/courses/${slug}`,
   APPLY: '/apply',
   CONTACT: '/contact',
+  STUDY_ABROAD: '/study-abroad',
   LEGAL: (type: string) => `/legal/${type}`,
   LOGIN: '/login',
   NOT_FOUND: '/not-found',
@@ -31,9 +32,10 @@ export const ROUTES = {
   SCHOOL_MODULES: (courseId: string) => `/school/courses/${courseId}/modules`,
   SCHOOL_LESSONS: (moduleId: string) => `/school/modules/${moduleId}/lessons`,
   SCHOOL_STAFF: '/school/staff',
-  SCHOOL_STUDENTS: '/school/students',
+  SCHOOL_TRAINEES: '/school/trainees',
   SCHOOL_APPLICANTS: '/school/applicants',
   SCHOOL_FEES: '/school/fees',
+  SCHOOL_PAYMENT_METHODS: '/school/payment-methods',
   SCHOOL_ASSESSMENTS: '/school/assessments',
   SCHOOL_CERTIFICATES: '/school/certificates',
   SCHOOL_ANALYTICS: '/school/analytics',
@@ -41,6 +43,7 @@ export const ROUTES = {
   SCHOOL_LEGAL: '/school/legal',
   SCHOOL_BACKUP: '/school/backup',
   SCHOOL_SETTINGS: '/school/settings',
+  SCHOOL_WEBSITE_CONTENT: '/school/website-content',
   SCHOOL_PROFILE: '/school/profile',
   SCHOOL_HEALTH: '/school/health',
 
@@ -52,31 +55,31 @@ export const ROUTES = {
   TEACHER_COURSE: (id: string) => `/teacher/courses/${id}`,
   TEACHER_MATERIALS: '/teacher/materials',
   TEACHER_LIVE_SESSIONS: '/teacher/live-sessions',
-  TEACHER_STUDENTS: '/teacher/students',
+  TEACHER_TRAINEES: '/teacher/trainees',
   TEACHER_GRADING: '/teacher/grading',
   TEACHER_NOTIFICATIONS: '/teacher/notifications',
   TEACHER_PROFILE: '/teacher/profile',
 
-  STUDENT_LOGIN: '/student/auth/login',
-  STUDENT_REGISTER: '/student/auth/register',
-  STUDENT_FORGOT: '/student/auth/forgot-password',
-  STUDENT_RESET: (token: string) => `/student/auth/reset-password/${token}`,
-  STUDENT_DASHBOARD: '/student/dashboard',
-  STUDENT_COURSES: '/student/courses',
-  STUDENT_COURSE: (id: string) => `/student/courses/${id}`,
-  STUDENT_LESSON: (courseId: string, lessonId: string) =>
-    `/student/courses/${courseId}/lessons/${lessonId}`,
-  STUDENT_QUIZ: (courseId: string, quizId: string) =>
-    `/student/courses/${courseId}/quizzes/${quizId}`,
-  STUDENT_ASSIGNMENT: (courseId: string, assignmentId: string) =>
-    `/student/courses/${courseId}/assignments/${assignmentId}`,
-  STUDENT_PROGRESS: '/student/progress',
-  STUDENT_LIVE_SESSIONS: '/student/live-sessions',
-  STUDENT_RESULTS: '/student/results',
-  STUDENT_CERTIFICATES: '/student/certificates',
-  STUDENT_PAYMENTS: '/student/payments',
-  STUDENT_NOTIFICATIONS: '/student/notifications',
-  STUDENT_PROFILE: '/student/profile',
+  TRAINEE_LOGIN: '/trainee/auth/login',
+  TRAINEE_REGISTER: '/trainee/auth/register',
+  TRAINEE_FORGOT: '/trainee/auth/forgot-password',
+  TRAINEE_RESET: (token: string) => `/trainee/auth/reset-password/${token}`,
+  TRAINEE_DASHBOARD: '/trainee/dashboard',
+  TRAINEE_COURSES: '/trainee/courses',
+  TRAINEE_COURSE: (id: string) => `/trainee/courses/${id}`,
+  TRAINEE_LESSON: (courseId: string, lessonId: string) =>
+    `/trainee/courses/${courseId}/lessons/${lessonId}`,
+  TRAINEE_QUIZ: (courseId: string, quizId: string) =>
+    `/trainee/courses/${courseId}/quizzes/${quizId}`,
+  TRAINEE_ASSIGNMENT: (courseId: string, assignmentId: string) =>
+    `/trainee/courses/${courseId}/assignments/${assignmentId}`,
+  TRAINEE_PROGRESS: '/trainee/progress',
+  TRAINEE_LIVE_SESSIONS: '/trainee/live-sessions',
+  TRAINEE_RESULTS: '/trainee/results',
+  TRAINEE_CERTIFICATES: '/trainee/certificates',
+  TRAINEE_PAYMENTS: '/trainee/payments',
+  TRAINEE_NOTIFICATIONS: '/trainee/notifications',
+  TRAINEE_PROFILE: '/trainee/profile',
 } as const;
 
 export const SOCKET_EVENTS = {
@@ -93,11 +96,12 @@ export const QUERY_KEYS = {
   COURSE: (id: string) => ['courses', id] as const,
   MODULES: (courseId: string) => ['courses', courseId, 'modules'] as const,
   LESSONS: (moduleId: string) => ['modules', moduleId, 'lessons'] as const,
-  STUDENTS: ['students'] as const,
+  TRAINEES: ['trainees'] as const,
   STAFF: ['staff'] as const,
   APPLICANTS: ['applicants'] as const,
   PAYMENTS: ['payments'] as const,
-  PAYMENT_METHODS: ['payment-methods'] as const,
+  SCHOOL_PAYMENT_METHODS: ['school-payment-methods'] as const,
+  PUBLIC_PAYMENT_METHODS: ['public-payment-methods'] as const,
   FEES: ['fees'] as const,
   ASSESSMENTS: ['assessments'] as const,
   CERTIFICATES: ['certificates'] as const,
@@ -109,7 +113,13 @@ export const QUERY_KEYS = {
   PROGRESS: ['progress'] as const,
   GRADING: ['grading'] as const,
   USER: ['user'] as const,
+  MAINTENANCE: ['maintenance'] as const,
 } as const;
+
+export const DEFAULT_LOGO = '/logo.svg';
+export const DEFAULT_LOGO_DARK = '/logo-dark.svg';
+export const DEFAULT_LOGO_LIGHT = '/logo-light.svg';
+export const DEFAULT_FAVICON = '/favicon.svg';
 
 export const DEFAULT_CURRENCY = 'KES';
 export const DEFAULT_LOCALE = 'en-KE';

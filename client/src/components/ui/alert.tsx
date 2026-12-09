@@ -9,7 +9,7 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const variantClasses: Record<AlertVariant, string> = {
-  info: 'border-primary/30 bg-primary/5 text-primary',
+  info: 'border-primary/30 bg-primary/5 text-primary dark:border-sky-300/30 dark:bg-sky-950/30 dark:text-sky-200',
   success: 'border-success/30 bg-success/5 text-success',
   warning: 'border-warning/30 bg-warning/5 text-warning',
   danger: 'border-danger/30 bg-danger/5 text-danger',

@@ -6,15 +6,15 @@ const requireEnrollment = (paramName = 'courseId') => async (req, res, next) => 
     if (!req.user) throw ApiError.unauthorized();
     if (req.user.role === 'super_admin' || req.user.role === 'admin') return next();
 
-    if (req.user.role !== 'student') {
-      throw ApiError.forbidden('Student enrollment required');
+    if (req.user.role !== 'trainee') {
+      throw ApiError.forbidden('Trainee enrollment required');
     }
 
     const courseId = req.params[paramName];
     if (!courseId) throw ApiError.badRequest('Course id missing');
 
     const enrollment = await Enrollment.findOne({
-      student: req.user.studentRef,
+      trainee: req.user.traineeRef,
       course: courseId,
       status: 'active',
     }).lean();
