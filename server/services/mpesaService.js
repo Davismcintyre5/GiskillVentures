@@ -2,10 +2,7 @@ import axios from 'axios';
 import env from '../config/env.js';
 import logger from '../utils/logger.js';
 
-const BASE_URL =
-  env.MPESA_ENV === 'production'
-    ? 'https://api.safaricom.co.ke'
-    : 'https://sandbox.safaricom.co.ke';
+const BASE_URL = env.MPESA_BASE_URL;
 
 let cachedToken = null;
 let cachedTokenExpiresAt = 0;
@@ -32,16 +29,20 @@ const timestamp = () => {
 export const stkPush = async ({ phone, amountCents, accountReference, description, callbackUrl }) => {
   const token = await getAccessToken();
   const ts = timestamp();
+  
   const password = Buffer.from(`${env.MPESA_SHORTCODE}${env.MPESA_PASSKEY}${ts}`).toString('base64');
+  
+  const isBuyGoods = env.MPESA_TRANSACTION_TYPE === 'CustomerBuyGoodsOnline';
+  const partyB = isBuyGoods ? env.MPESA_TILL_NUMBER : env.MPESA_SHORTCODE;
 
   const payload = {
     BusinessShortCode: env.MPESA_SHORTCODE,
     Password: password,
     Timestamp: ts,
-    TransactionType: 'CustomerPayBillOnline',
+    TransactionType: env.MPESA_TRANSACTION_TYPE,
     Amount: Math.round(amountCents / 100),
     PartyA: phone,
-    PartyB: env.MPESA_SHORTCODE,
+    PartyB: partyB,
     PhoneNumber: phone,
     CallBackURL: callbackUrl || env.MPESA_CALLBACK_URL,
     AccountReference: accountReference || 'Payment',

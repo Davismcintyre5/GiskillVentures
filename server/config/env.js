@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-// Custom transformer to safely parse booleans from strings
 const booleanFromString = z.preprocess((val) => {
   if (typeof val === 'string') {
     return val.toLowerCase() === 'true';
@@ -51,23 +50,15 @@ const schema = z.object({
   HDM_EMAIL_ENABLED: booleanFromString.default(false),
   HDM_SMS_ENABLED: booleanFromString.default(false),
 
-  FLUTTERWAVE_MODE: z.enum(['test', 'live']).default('test'),
-  FLUTTERWAVE_PUBLIC_KEY: z.string().default(''),
-  FLUTTERWAVE_SECRET_KEY: z.string().default(''),
-  FLUTTERWAVE_ENCRYPTION_KEY: z.string().default(''),
-  FLUTTERWAVE_WEBHOOK_HASH: z.string().default(''),
-
-  PAYSTACK_MODE: z.enum(['test', 'live']).default('test'),
-  PAYSTACK_PUBLIC_KEY: z.string().default(''),
-  PAYSTACK_SECRET_KEY: z.string().default(''),
-  PAYSTACK_WEBHOOK_SECRET: z.string().default(''),
-
   MPESA_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  MPESA_BASE_URL: z.string().url().default('https://sandbox.safaricom.co.ke'),
   MPESA_CONSUMER_KEY: z.string().default(''),
   MPESA_CONSUMER_SECRET: z.string().default(''),
   MPESA_PASSKEY: z.string().default(''),
   MPESA_SHORTCODE: z.string().default(''),
+  MPESA_TILL_NUMBER: z.string().default(''),
   MPESA_CALLBACK_URL: z.string().default(''),
+  MPESA_TRANSACTION_TYPE: z.enum(['CustomerPayBillOnline', 'CustomerBuyGoodsOnline']).default('CustomerPayBillOnline'),
   MPESA_ALLOWED_IPS: z.string().default(''),
 
   LIVEKIT_URL: z.string().min(1),
