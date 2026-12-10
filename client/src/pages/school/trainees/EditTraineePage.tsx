@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getTrainee, updateTrainee } from '@/api/school/trainees';
-import { QUERY_KEYS, ROUTES } from '@/utils/constants';
+import { QUERY_KEYS } from '@/utils/constants';
 import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
 import { Card, Button, Input, FormField, Select, DatePicker, Alert, Spinner } from '@/components/ui';

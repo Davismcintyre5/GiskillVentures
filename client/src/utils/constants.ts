@@ -110,6 +110,7 @@ export const QUERY_KEYS = {
   APPLICANTS: ['applicants'] as const,
   PAYMENTS: ['payments'] as const,
   PAYMENT_METHODS: ['payment-methods'] as const,
+  PUBLIC_PAYMENT_METHODS: ['public-payment-methods'] as const,
   SCHOOL_PAYMENT_METHODS: ['school-payment-methods'] as const,
   FEES: ['fees'] as const,
   ASSESSMENTS: ['assessments'] as const,

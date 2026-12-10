@@ -34,7 +34,7 @@ const NAV_GROUPS = [
     items: [
       { label: 'Staff', to: ROUTES.SCHOOL_STAFF, roles: ['super_admin', 'admin'] },
       { label: 'Settings', to: ROUTES.SCHOOL_SETTINGS, roles: ['super_admin', 'admin'] },
-      { label: 'Website Content', to: ROUTES.SCHOOL_WEBSITE_CONTENT, roles: ['super_admin', 'admin'] },
+      { label: 'Website Content', to: ROUTES.SCHOOL_WEBSITE, roles: ['super_admin', 'admin'] },
       { label: 'Legal', to: ROUTES.SCHOOL_LEGAL, roles: ['super_admin', 'admin'] },
       { label: 'Backups', to: ROUTES.SCHOOL_BACKUP, roles: ['super_admin'] },
       { label: 'Analytics', to: ROUTES.SCHOOL_ANALYTICS, roles: ['super_admin', 'admin'] },

@@ -1,5 +1,26 @@
 import { request } from '../axios';
 import type { ApiResponse, Paginated } from '@/types/common';
+import type { ID } from '@/types/common';
+
+export type FinanceLedger = {
+  trainee: {
+    _id: ID;
+    name: string;
+    admissionNumber: string;
+    phone: string;
+    email: string;
+  };
+  expectedFees: number;
+  totalPaid: number;
+  balance: number;
+  courses: string[];
+};
+
+export type FinanceDashboard = {
+  totalRevenueCents: number;
+  totalOutstandingCents: number;
+  ledgers: FinanceLedger[];
+};
 
 export const listTrainees = async (params?: any) => {
   const res = await request<ApiResponse<Paginated<any>>>({ url: '/school/trainees', method: 'GET', params });
@@ -44,6 +65,6 @@ export const deleteTrainee = async (id: string) => {
 
 // NEW: Get balances for all trainees for the finance dashboard
 export const getTraineeBalances = async () => {
-  const res = await request<ApiResponse<any[]>>({ url: '/school/fees/balances', method: 'GET' });
+  const res = await request<ApiResponse<FinanceDashboard>>({ url: '/school/fees/balances', method: 'GET' });
   return res.data;
 };

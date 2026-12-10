@@ -1,5 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchSchool } from '@/api/public/school';
 // Placeholder testimonials — real testimonials would come from a Testimonial model (deferred)
 const TESTIMONIALS = [
   { name: 'Amina M.', role: 'Cloud Bookkeeping Specialist', quote: 'The training was practical and led directly to a paying client.' },

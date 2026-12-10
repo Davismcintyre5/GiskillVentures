@@ -75,7 +75,7 @@ export default function FeesPage() {
   const { data: coursesData } = useQuery({ queryKey: [QUERY_KEYS.COURSES], queryFn: () => listCourses() });
 
   const payments = useMemo(() => paymentsData?.items || [], [paymentsData]);
-  const methods = methodsData?.items || (Array.isArray(methodsData) ? methodsData : []);
+  const methods = methodsData || [];
   const courses = coursesData?.items || (Array.isArray(coursesData) ? coursesData : []);
   const activeMethods = methods.filter((m: any) => m.isActive);
 
@@ -146,7 +146,9 @@ export default function FeesPage() {
   };
 
   // Derived filtered data
-  const { totalRevenueCents, totalOutstandingCents, ledgers } = dashboardData || {};
+  const totalRevenueCents = dashboardData?.totalRevenueCents ?? 0;
+  const totalOutstandingCents = dashboardData?.totalOutstandingCents ?? 0;
+  const ledgers = dashboardData?.ledgers ?? [];
 
   const filteredLedgers = useMemo(() => {
     if (!ledgers) return [];

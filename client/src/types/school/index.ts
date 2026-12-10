@@ -1,5 +1,39 @@
 import type { ID } from '../common';
 
+export interface StudyAbroadPackage {
+  _id?: ID;
+  title: string;
+  description: string;
+  minimumFeeCents: number;
+  maximumFeeCents: number;
+  paymentNote: string;
+}
+
+export interface StudyAbroadContent {
+  heading: string;
+  introduction: string;
+  portalTitle: string;
+  portalDescription: string;
+  disclaimer: string;
+  packages: StudyAbroadPackage[];
+}
+
+export interface SponsorPackage {
+  _id?: ID;
+  title: string;
+  amountCents: number;
+  minimumContribution?: boolean;
+  description: string;
+}
+
+export interface SchoolOperations {
+  intakeWindow: string;
+  officialTrainingLaunch: string;
+  schedule: string;
+  trainers: string;
+  equipment: string;
+}
+
 export interface School {
   _id: ID;
   name: string;
@@ -38,6 +72,17 @@ export interface School {
   smsSenderId: string;
   domain: string;
   timezone: string;
+  studyAbroad: StudyAbroadContent;
+  sponsorPackages: SponsorPackage[];
+  operations: SchoolOperations;
+}
+
+export interface SchoolAnalytics {
+  totalTrainees: number;
+  totalCourses: number;
+  totalEnrollments: number;
+  totalRevenueCents: number;
+  recentEnrollments: Enrollment[];
 }
 
 export interface SystemSettings {

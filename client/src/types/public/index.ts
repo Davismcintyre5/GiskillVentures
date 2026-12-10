@@ -26,6 +26,7 @@ export type PublicSchool = {
     youtube?: string;
   };
   hubs?: Array<{ name: string; address: string; mapUrl: string; phone: string }>;
+  admissionPrefix: string;
   currency: string;
   showUsd: boolean;
   exchangeRateUsdToKes: number;

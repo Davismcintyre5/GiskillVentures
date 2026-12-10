@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { listTrainees, deleteTrainee } from '@/api/school/trainees';
-import { QUERY_KEYS, ROUTES } from '@/utils/constants';
+import { QUERY_KEYS } from '@/utils/constants';
 import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
 import { useState } from 'react';
