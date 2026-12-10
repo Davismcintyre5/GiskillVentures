@@ -10,7 +10,7 @@ import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
 import { getPagination, buildMeta } from '../../utils/pagination.js';
-import { generateAdmissionLetterPdf } from '../../services/admissionLetterPdfService.js';
+import { createAdmissionLetterPdf } from '../../services/admissionLetterPdfService.js';
 
 export const listTrainees = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
@@ -72,7 +72,7 @@ export const downloadTraineeAdmissionLetter = asyncHandler(async (req, res) => {
   if (!applicant?.traineeId) throw ApiError.notFound('Admission letter is not available for this trainee');
 
   const school = await School.findOne().lean();
-  const pdfBuffer = await generateAdmissionLetterPdf({ school, applicant });
+  const pdfBuffer = await createAdmissionLetterPdf(school, applicant);
   const safeAdmissionNumber = trainee.admissionNumber.replace(/[^a-z0-9-]/gi, '-');
 
   res.setHeader('Content-Type', 'application/pdf');

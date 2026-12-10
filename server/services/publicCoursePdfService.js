@@ -189,7 +189,7 @@ const getCourseDetails = (course) => {
 
 const getDocumentContent = (type, school, courses, branding, generatedDate, primaryColor) => {
   const content = [
-    getSchoolHeader(school, branding),
+    ...(branding.letterhead ? [] : [getSchoolHeader(school, branding)]),
     {
       text: type === 'brochure' ? 'Course Brochure' : 'Course Fee Structure',
       style: 'documentTitle',
@@ -331,7 +331,7 @@ export const generateCoursePdfBuffer = async ({ type, school, courses, branding 
   const letterheadAvailable = Boolean(branding.letterhead);
   const definition = {
     pageSize: 'A4',
-    pageMargins: [44, letterheadAvailable ? 138 : 42, 44, letterheadAvailable ? 86 : 56],
+    pageMargins: [44, letterheadAvailable ? 190 : 42, 44, letterheadAvailable ? 86 : 56],
     defaultStyle: { font: 'Roboto', fontSize: 9, color: '#243247', lineHeight: 1.25 },
     info: {
       title: type === 'brochure' ? 'Course Brochure' : 'Course Fee Structure',

@@ -1,5 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#162A45"/>
-  <path d="M20 42V22h8.5c5.2 0 8.5 3.1 8.5 7.6 0 3.6-2.1 6.1-5.4 7l6 5.4h-5.3l-5.6-5.1h-2.4V42H20zm4.3-8.7h3.9c2.7 0 4.3-1.4 4.3-3.7s-1.6-3.6-4.3-3.6h-3.9v7.3z" fill="#ffffff"/>
-  <circle cx="44" cy="24" r="4" fill="#D97706"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="12" fill="#FFFFFF" />
+
+  
+  <path d="M 32 8 A 24 24 0 1 0 54.5 40.5 L 44.8 36.2 A 14 14 0 1 1 32 18 C 36.5 18 40.6 20.1 43.2 23.4 L 51.2 17.4 A 23.9 23.9 0 0 0 32 8 Z" fill="#162A45" />
+  <rect x="33" y="30" width="23" height="8.5" rx="2" fill="#162A45" />
+  <rect x="47.5" y="30" width="8.5" height="22" rx="2" fill="#162A45" />
+
+  
+  <g stroke="#2B4C7E" stroke-width="2" fill="none">
+    <circle cx="32" cy="32" r="11" />
+    <line x1="21" y1="32" x2="43" y2="32" />
+    <ellipse cx="32" cy="32" rx="5" ry="11" />
+  </g>
+
+  
+  <polyline points="16,46 28,35 35,41 50,24" fill="none" stroke="#D97706" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="43,21 55,19 52,31" fill="#D97706" />
 </svg>

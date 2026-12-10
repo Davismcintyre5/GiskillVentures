@@ -73,20 +73,22 @@ export const acceptApplicant = asyncHandler(async (req, res) => {
   applicant.reviewedAt = new Date();
   await applicant.save();
 
-  const brand = await getBrand();
   const offerDownloadUrl = `${env.APP_URL}/offer-letter?ref=${applicant.referenceNumber}`;
   const admitUrl = `${env.APP_URL}/admit-online?ref=${applicant.referenceNumber}`;
   
   dispatch(
-    () => emailService.offerLetter({ 
-      to: applicant.email, 
-      brand, 
-      name: applicant.name, 
-      courseName: courseTitle,
-      referenceNumber: applicant.referenceNumber,
-      downloadUrl: offerDownloadUrl,
-      admitUrl: admitUrl
-    }),
+    async () => {
+      const brand = await getBrand();
+      await emailService.offerLetter({
+        to: applicant.email,
+        brand,
+        name: applicant.name,
+        courseName: courseTitle,
+        referenceNumber: applicant.referenceNumber,
+        downloadUrl: offerDownloadUrl,
+        admitUrl,
+      });
+    },
     { occasion: 'offerLetter', applicantId: String(applicant._id) }
   );
 

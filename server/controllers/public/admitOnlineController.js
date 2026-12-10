@@ -10,7 +10,7 @@ import mpesaService from '../../services/mpesaService.js';
 import { getRedis } from '../../config/redis.js';
 import { PAYMENT_STATUS, PHONE_REGEX } from '../../utils/constants.js';
 import { normalizeKenyanPhone } from '../../utils/phone.js';
-import { generateAdmissionLetterPdf } from '../../services/admissionLetterPdfService.js';
+import { createAdmissionLetterPdf } from '../../services/admissionLetterPdfService.js';
 import { getSettingsConfig } from '../../config/adminConfig.js';
 
 const ensureOnlineAdmissionEnabled = async () => {
@@ -73,7 +73,7 @@ export const downloadAdmissionLetterPdf = asyncHandler(async (req, res) => {
   }
 
   const school = await School.findOne().lean();
-  const pdfBuffer = await generateAdmissionLetterPdf({ school, applicant });
+  const pdfBuffer = await createAdmissionLetterPdf(school, applicant);
   const safeRef = applicant.referenceNumber.replace(/[^a-z0-9-]/gi, '-');
 
   res.setHeader('Content-Type', 'application/pdf');

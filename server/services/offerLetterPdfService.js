@@ -181,7 +181,7 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
   const paymentPlan = course ? (course.installmentPlan || 'Full payment upon acceptance') : 'To be discussed';
 
   const content = [
-    {
+    ...(letterheadAvailable ? [] : [{
       columns: logo 
         ? [logo, { stack: [
             { text: school.name, style: 'schoolName' },
@@ -194,7 +194,7 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
             { text: contactLine, style: 'contactLine' }
           ], width: '*' }],
       margin: [0, 0, 0, 30],
-    },
+    }]),
     
     { text: 'LETTER OF OFFER', style: 'documentTitle', margin: [0, 0, 0, 20] },
 
@@ -268,14 +268,11 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
       margin: [0, 0, 0, 20]
     },
 
-    ...(branding.stamp ? [{
-      image: branding.stamp.dataUri, width: 80, height: 80, fit: [80, 80],
-    }] : []),
   ];
 
   const definition = {
     pageSize: 'A4',
-    pageMargins: [50, letterheadAvailable ? 140 : 50, 50, letterheadAvailable ? 80 : 50],
+    pageMargins: [50, letterheadAvailable ? 190 : 50, 50, letterheadAvailable ? 80 : 50],
     defaultStyle: { font: 'Roboto', fontSize: 10, color: '#1E293B', lineHeight: 1.4 },
     info: {
       title: 'Letter of Offer',
@@ -323,15 +320,13 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
 };
 
 export const createOfferLetterPdf = async (school, applicant, course) => {
-  const [logo, stamp, letterhead] = await Promise.all([
+  const [logo, letterhead] = await Promise.all([
     loadBrandAsset(school.logoUrl || school.logoLightUrl || school.logoDarkUrl, 'logo'),
-    loadBrandAsset(school.stampUrl, 'stamp'),
     loadBrandAsset(school.letterheadUrl, 'letterhead', true),
   ]);
 
   const branding = {
     logo: logo?.type === 'image' ? logo : null,
-    stamp: stamp?.type === 'image' ? stamp : null,
     letterhead,
   };
 
