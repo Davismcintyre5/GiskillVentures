@@ -10,6 +10,7 @@ export const getMaintenanceState = asyncHandler(async (req, res) => {
     web: m.web || 'off',
     staff: m.staff || 'off',
     trainee: m.trainee || 'off',
+    allowOnlineAdmission: settings.allowOnlineAdmission !== false,
     message: m.message || '',
     updatedAt: m.updatedAt || new Date(),
   });

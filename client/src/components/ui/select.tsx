@@ -26,7 +26,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       {...rest}
     >
       {placeholder && (
-        <option value="" disabled>
+        <option value="">
           {placeholder}
         </option>
       )}

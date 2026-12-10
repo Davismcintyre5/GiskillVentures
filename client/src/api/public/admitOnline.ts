@@ -5,6 +5,7 @@ export interface AdmissionStatusResponse {
   isAdmitted: boolean;
   name: string;
   email: string;
+  admissionNumber?: string;
   phone?: string;
   idNumber?: string;
   gender?: string;
@@ -33,4 +34,13 @@ export const initiateAdmitPayment = async (
     data: { phone, ...details },
   });
   return res.data;
+};
+
+export const downloadAdmissionLetter = async (ref: string): Promise<Blob> => {
+  const res = await request<Blob>({
+    url: `/public/admit-online/${encodeURIComponent(ref)}/admission-letter`,
+    method: 'GET',
+    responseType: 'blob',
+  });
+  return res;
 };

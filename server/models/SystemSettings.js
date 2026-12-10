@@ -20,6 +20,7 @@ const systemSettingsSchema = new mongoose.Schema(
     certificateAutoIssue: { type: Boolean, default: false },
     notificationEmailEnabled: { type: Boolean, default: true },
     maintenanceAlertThresholdHours: { type: Number, default: 2 },
+    allowOnlineAdmission: { type: Boolean, default: true },
     
     backupEnabled: { type: Boolean, default: true },
     backupFrequency: { type: String, enum: ['daily', 'weekly', 'monthly'], default: 'daily' },

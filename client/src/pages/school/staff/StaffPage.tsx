@@ -30,7 +30,9 @@ const staffSchema = z.object({
   name: z.string().min(2, 'Name required'),
   email: z.string().email('Invalid email'),
   phone: z.string().optional(),
-  role: z.enum(['admin', 'accountant', 'trainer']),
+  role: z.enum(['admin', 'accountant', 'trainer', '']).superRefine((role, ctx) => {
+    if (!role) ctx.addIssue({ code: 'custom', message: 'Role required' });
+  }),
 });
 
 type StaffForm = z.infer<typeof staffSchema>;
@@ -51,7 +53,7 @@ export default function StaffPage() {
 
   const form = useForm<StaffForm>({
     resolver: zodResolver(staffSchema),
-    defaultValues: { name: '', email: '', phone: '', role: 'trainer' },
+    defaultValues: { name: '', email: '', phone: '', role: '' },
   });
 
   const createMutation = useMutation({
@@ -256,6 +258,7 @@ export default function StaffPage() {
 
           <FormField label="Role" required>
             <Select
+              placeholder="-- Select role --"
               options={[
                 { value: 'trainer', label: 'Trainer' },
                 { value: 'admin', label: 'Admin' },

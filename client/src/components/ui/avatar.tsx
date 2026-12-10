@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cn } from '@/utils/cn';
 import { initials } from '@/utils/initials';
 
@@ -15,7 +16,9 @@ const sizeClasses = {
 };
 
 export const Avatar = ({ src, name, size = 'md', className }: AvatarProps) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const fallback = initials(name || '');
+  const imageSrc = src && src !== failedSrc ? src : null;
   return (
     <span
       className={cn(
@@ -24,8 +27,13 @@ export const Avatar = ({ src, name, size = 'md', className }: AvatarProps) => {
         className,
       )}
     >
-      {src ? (
-        <img src={src} alt={name || ''} className="h-full w-full object-cover" />
+      {imageSrc ? (
+        <img
+          src={imageSrc}
+          alt={name ? `${name} profile photo` : 'Profile photo'}
+          className="h-full w-full object-cover"
+          onError={() => setFailedSrc(imageSrc)}
+        />
       ) : (
         fallback || '?'
       )}

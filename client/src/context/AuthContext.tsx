@@ -19,6 +19,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refetchUser: () => Promise<void>;
+  updateUser: (updates: Partial<AuthUser>) => void;
   getDefaultRoute: (role: Role) => string;
 }
 
@@ -31,6 +32,7 @@ export const AuthContext = createContext<AuthContextValue>({
   },
   logout: async () => {},
   refetchUser: async () => {},
+  updateUser: () => {},
   getDefaultRoute: () => '/',
 });
 
@@ -103,6 +105,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await tryRestoreSession();
   }, [tryRestoreSession]);
 
+  const updateUser = useCallback((updates: Partial<AuthUser>) => {
+    setUser((current) => current ? { ...current, ...updates } : current);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -111,9 +117,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       login,
       logout,
       refetchUser,
+      updateUser,
       getDefaultRoute: getDefaultRouteForRole,
     }),
-    [user, isLoading, login, logout, refetchUser],
+    [user, isLoading, login, logout, refetchUser, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

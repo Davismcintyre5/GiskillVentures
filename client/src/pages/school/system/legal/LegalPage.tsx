@@ -9,7 +9,9 @@ import { errorMessage } from '@/utils/errorMessage';
 import { Card, Button, Input, FormField, Select, Badge, Modal, Spinner, EmptyState, Textarea } from '@/components/ui';
 
 const legalSchema = z.object({
-  type: z.enum(['terms', 'privacy', 'refund', 'cookie']),
+  type: z.enum(['terms', 'privacy', 'refund', 'cookie', '']).superRefine((type, ctx) => {
+    if (!type) ctx.addIssue({ code: 'custom', message: 'Document type required' });
+  }),
   title: z.string().min(2, 'Title required'),
   content: z.string().min(10, 'Content required'),
 });
@@ -33,11 +35,11 @@ export default function LegalPage() {
     queryFn: listLegalDocs,
   });
 
-  const form = useForm<LegalForm>({ 
+  const form = useForm<LegalForm>({
     resolver: zodResolver(legalSchema),
     defaultValues: {
-      type: 'terms',
-      title: 'Terms of Service',
+      type: '',
+      title: '',
       content: '',
     }
   });
@@ -57,8 +59,8 @@ export default function LegalPage() {
 
   const handleOpenNew = () => {
     form.reset({
-      type: 'terms',
-      title: TITLES['terms'],
+      type: '',
+      title: '',
       content: '',
     });
     setIsModalOpen(true);
@@ -130,8 +132,9 @@ export default function LegalPage() {
         }
       >
         <form id="legal-form" onSubmit={onSubmit} className="space-y-4">
-          <FormField label="Document Type" required>
+          <FormField label="Document Type" required error={form.formState.errors.type?.message}>
             <Select 
+              placeholder="-- Select document type --"
               options={[
                 { value: 'terms', label: 'Terms of Service' },
                 { value: 'privacy', label: 'Privacy Policy' },

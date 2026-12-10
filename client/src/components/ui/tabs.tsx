@@ -25,7 +25,7 @@ export const Tabs = ({ tabs, value, onChange, className, children }: TabsProps) 
           className={cn(
             'border-b-2 px-3 py-2 text-sm font-medium transition-colors',
             value === t.value
-              ? 'border-primary text-primary'
+              ? 'border-accent text-accent'
               : 'border-transparent text-text-muted hover:text-text',
           )}
         >

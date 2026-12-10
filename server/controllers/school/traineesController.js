@@ -4,11 +4,13 @@ import Course from '../../models/Course.js';
 import User from '../../models/User.js';
 import Applicant from '../../models/Applicant.js';
 import School from '../../models/School.js';
+import Payment from '../../models/Payment.js';
 import AuditLog from '../../models/AuditLog.js';
 import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
 import { getPagination, buildMeta } from '../../utils/pagination.js';
+import { generateAdmissionLetterPdf } from '../../services/admissionLetterPdfService.js';
 
 export const listTrainees = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
@@ -27,18 +29,57 @@ export const listTrainees = asyncHandler(async (req, res) => {
     Trainee.countDocuments(filter),
   ]);
 
-  return success(res, { items, meta: buildMeta(total, page, limit) }, 'OK');
+  const onlineTraineeIds = items.length
+    ? await Payment.distinct('trainee', {
+      trainee: { $in: items.map((trainee) => trainee._id) },
+      reference: /^ADMIT-/,
+    })
+    : [];
+  const onlineTraineeIdSet = new Set(onlineTraineeIds.map(String));
+  const traineesWithAdmissionSource = items.map((trainee) => ({
+    ...trainee,
+    admissionSource:
+      trainee.admissionSource === 'online' || onlineTraineeIdSet.has(String(trainee._id))
+        ? 'online'
+        : 'manual',
+  }));
+
+  return success(res, { items: traineesWithAdmissionSource, meta: buildMeta(total, page, limit) }, 'OK');
 });
 
 export const getTrainee = asyncHandler(async (req, res) => {
   const trainee = await Trainee.findById(req.params.id).lean();
   if (!trainee) throw ApiError.notFound('Trainee not found');
 
-  const enrollments = await Enrollment.find({ trainee: trainee._id })
-    .populate('course', 'title slug feeCents')
-    .lean();
+  const [enrollments, admissionLetter] = await Promise.all([
+    Enrollment.find({ trainee: trainee._id })
+      .populate('course', 'title slug feeCents')
+      .lean(),
+    Applicant.exists({ traineeId: trainee._id, status: 'accepted' }),
+  ]);
 
-  return success(res, { trainee, enrollments });
+  return success(res, { trainee, enrollments, admissionLetterAvailable: Boolean(admissionLetter) });
+});
+
+export const downloadTraineeAdmissionLetter = asyncHandler(async (req, res) => {
+  const trainee = await Trainee.findById(req.params.id).select('_id admissionNumber').lean();
+  if (!trainee) throw ApiError.notFound('Trainee not found');
+
+  const applicant = await Applicant.findOne({ traineeId: trainee._id, status: 'accepted' })
+    .populate('courseId')
+    .populate('traineeId', 'admissionNumber admissionDate')
+    .lean();
+  if (!applicant?.traineeId) throw ApiError.notFound('Admission letter is not available for this trainee');
+
+  const school = await School.findOne().lean();
+  const pdfBuffer = await generateAdmissionLetterPdf({ school, applicant });
+  const safeAdmissionNumber = trainee.admissionNumber.replace(/[^a-z0-9-]/gi, '-');
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Disposition', `attachment; filename="Admission-Letter-${safeAdmissionNumber}.pdf"`);
+  res.setHeader('Content-Length', pdfBuffer.length);
+  return res.send(pdfBuffer);
 });
 
 export const createTrainee = asyncHandler(async (req, res) => {
@@ -80,6 +121,7 @@ export const createTrainee = asyncHandler(async (req, res) => {
   const trainee = await Trainee.create({
     name, email: normalizedEmail, phone, admissionNumber, idNumber,
     dateOfBirth, gender, address,
+    admissionSource: 'manual',
     admissionDate: admissionDate || new Date(),
   });
 
@@ -178,5 +220,11 @@ export const deleteTrainee = asyncHandler(async (req, res) => {
 });
 
 export default { 
-  listTrainees, getTrainee, createTrainee, updateTrainee, enrollTrainee, deleteTrainee 
+  listTrainees,
+  getTrainee,
+  downloadTraineeAdmissionLetter,
+  createTrainee,
+  updateTrainee,
+  enrollTrainee,
+  deleteTrainee,
 };

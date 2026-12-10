@@ -16,7 +16,7 @@ export const getSettings = asyncHandler(async (req, res) => {
 export const updateSettings = asyncHandler(async (req, res) => {
   const allowed = [
     'emailEnabled', 'smsEnabled', 'certificateAutoIssue', 'notificationEmailEnabled',
-    'maintenanceAlertThresholdHours', 'backupEnabled', 'backupFrequency',
+    'maintenanceAlertThresholdHours', 'allowOnlineAdmission', 'backupEnabled', 'backupFrequency',
     'backupEmailOnComplete', 'backupEmailRecipients', 'backupRetentionDays'
   ];
 

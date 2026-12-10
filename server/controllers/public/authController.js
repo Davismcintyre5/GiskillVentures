@@ -27,14 +27,21 @@ const cookieOpts = () => ({
 const signAccess = (userId) => jwt.sign({ sub: userId }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN });
 const signRefresh = (userId) => jwt.sign({ sub: userId }, env.JWT_REFRESH_SECRET, { expiresIn: env.JWT_REFRESH_EXPIRES_IN });
 
+const referenceId = (reference) =>
+  reference?._id?.toString() || reference?.toString() || null;
+
 const publicUser = (u) => ({
   id: u._id.toString(),
   email: u.email,
   name: u.name,
   role: u.role,
+  avatarUrl:
+    u.avatarUrl ||
+    (typeof u.trainerRef?.photoUrl === 'string' ? u.trainerRef.photoUrl : '') ||
+    (typeof u.traineeRef?.photoUrl === 'string' ? u.traineeRef.photoUrl : ''),
   mustResetPassword: u.mustResetPassword,
-  trainerRef: u.trainerRef || null,
-  traineeRef: u.traineeRef || null,
+  trainerRef: referenceId(u.trainerRef),
+  traineeRef: referenceId(u.traineeRef),
 });
 
 const storeRefresh = async (userId, token) => {
@@ -58,7 +65,10 @@ export const login = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Email and password required');
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
+  const user = await User.findOne({ email: email.toLowerCase().trim() })
+    .select('+password')
+    .populate('trainerRef', 'photoUrl')
+    .populate('traineeRef', 'photoUrl');
   if (!user || !user.isActive) throw ApiError.unauthorized('Invalid credentials');
 
   const ok = await bcrypt.compare(password, user.password);
@@ -92,7 +102,10 @@ export const refresh = asyncHandler(async (req, res) => {
   const stored = await redis.get(`refresh:${payload.sub}:${token}`);
   if (!stored) throw ApiError.unauthorized('Refresh token revoked');
 
-  const user = await User.findById(payload.sub).select('_id email name role isActive trainerRef traineeRef mustResetPassword');
+  const user = await User.findById(payload.sub)
+    .select('_id email name role isActive trainerRef traineeRef mustResetPassword avatarUrl')
+    .populate('trainerRef', 'photoUrl')
+    .populate('traineeRef', 'photoUrl');
   if (!user || !user.isActive) throw ApiError.unauthorized('Account inactive');
 
   const accessToken = signAccess(user._id.toString());
@@ -115,7 +128,10 @@ export const logout = asyncHandler(async (req, res) => {
 
 export const me = asyncHandler(async (req, res) => {
   if (!req.user) throw ApiError.unauthorized();
-  const user = await User.findById(req.user.id).select('_id email name role mustResetPassword trainerRef traineeRef');
+  const user = await User.findById(req.user.id)
+    .select('_id email name role mustResetPassword trainerRef traineeRef avatarUrl')
+    .populate('trainerRef', 'photoUrl')
+    .populate('traineeRef', 'photoUrl');
   if (!user) throw ApiError.unauthorized();
   return success(res, { user: publicUser(user) }, 'OK');
 });

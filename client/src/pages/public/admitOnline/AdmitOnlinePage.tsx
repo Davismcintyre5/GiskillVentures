@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { checkAdmissionStatus, initiateAdmitPayment } from '@/api/public/admitOnline';
+import {
+  checkAdmissionStatus,
+  downloadAdmissionLetter,
+  initiateAdmitPayment,
+} from '@/api/public/admitOnline';
 import { formatMoney } from '@/utils/formatMoney';
 import { isValidKenyanPhone, normalizeKenyanPhone } from '@/utils/formatPhone';
 import { errorMessage } from '@/utils/errorMessage';
+import { downloadBlob } from '@/utils/download';
 import { Card, Button, Input, FormField, Select, DatePicker, Alert, Spinner } from '@/components/ui';
 
 export default function AdmitOnlinePage() {
@@ -23,6 +28,7 @@ export default function AdmitOnlinePage() {
   const [isPaying, setIsPaying] = useState(false);
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [isDownloadingLetter, setIsDownloadingLetter] = useState(false);
 
   const { data: applicant, isLoading, isError, error } = useQuery({
     queryKey: ['admit-status', searchRef],
@@ -92,6 +98,19 @@ export default function AdmitOnlinePage() {
     payMutation.mutate(mpesaPhone);
   };
 
+  const handleDownloadAdmissionLetter = async () => {
+    setIsDownloadingLetter(true);
+    try {
+      const pdf = await downloadAdmissionLetter(searchRef);
+      const safeRef = searchRef.replace(/[^a-z0-9-]/gi, '-');
+      downloadBlob(pdf, `Admission-Letter-${safeRef}.pdf`);
+    } catch (err) {
+      alert(errorMessage(err));
+    } finally {
+      setIsDownloadingLetter(false);
+    }
+  };
+
   if (isLoading && searchRef) {
     return <div className="p-12 flex justify-center"><Spinner size="lg" /></div>;
   }
@@ -116,6 +135,14 @@ export default function AdmitOnlinePage() {
                 <h3 className="text-xl font-bold text-text">You are admitted!</h3>
                 <p className="text-sm text-text-muted mt-2">Check your email for your Admission Letter and login details.</p>
               </div>
+              <Button
+                type="button"
+                variant="accent"
+                loading={isDownloadingLetter}
+                onClick={handleDownloadAdmissionLetter}
+              >
+                Download Admission Letter
+              </Button>
               <Link to="/trainee/auth/login">
                 <Button variant="primary">Go to Trainee Portal</Button>
               </Link>
@@ -192,6 +219,7 @@ export default function AdmitOnlinePage() {
                       <div className="grid gap-4 sm:grid-cols-2">
                         <FormField label="Gender">
                           <Select 
+                            placeholder="-- Gender --"
                             options={[
                               { value: 'male', label: 'Male' },
                               { value: 'female', label: 'Female' },

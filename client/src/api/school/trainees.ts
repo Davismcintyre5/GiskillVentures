@@ -7,9 +7,20 @@ export const listTrainees = async (params?: any) => {
 };
 
 export const getTrainee = async (id: string) => {
-  const res = await request<ApiResponse<{ trainee: any; enrollments: any[] }>>({ url: `/school/trainees/${id}`, method: 'GET' });
+  const res = await request<ApiResponse<{
+    trainee: any;
+    enrollments: any[];
+    admissionLetterAvailable: boolean;
+  }>>({ url: `/school/trainees/${id}`, method: 'GET' });
   return res.data;
 };
+
+export const downloadTraineeAdmissionLetter = async (id: string): Promise<Blob> =>
+  request<Blob>({
+    url: `/school/trainees/${id}/admission-letter`,
+    method: 'GET',
+    responseType: 'blob',
+  });
 
 export const createTrainee = async (payload: any) => {
   const res = await request<ApiResponse<any>>({ url: '/school/trainees', method: 'POST', data: payload });

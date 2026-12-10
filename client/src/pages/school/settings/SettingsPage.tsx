@@ -54,7 +54,12 @@ export default function SettingsPage() {
   useEffect(() => {
     if (school) setBrandingForm(school);
     if (settings?.maintenance) setMaintenanceForm(settings.maintenance);
-    if (settings) setSystemForm(settings);
+    if (settings) {
+      setSystemForm({
+        ...settings,
+        allowOnlineAdmission: settings.allowOnlineAdmission ?? true,
+      });
+    }
   }, [school, settings]);
 
   useEffect(() => () => {
@@ -150,6 +155,7 @@ export default function SettingsPage() {
     onSuccess: () => {
       toast({ title: 'Settings updated', variant: 'success' });
       qc.invalidateQueries({ queryKey: ['settings'] });
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.MAINTENANCE });
     },
     onError: (err) => toast({ title: 'Update failed', message: errorMessage(err), variant: 'danger' }),
   });
@@ -543,6 +549,19 @@ export default function SettingsPage() {
             <Switch
               checked={systemForm.certificateAutoIssue ?? settings.certificateAutoIssue}
               onCheckedChange={(c) => setSystemForm({ ...systemForm, certificateAutoIssue: c })}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium text-text">Allow Online Admission</p>
+              <p className="text-sm text-text-muted">
+                Allow access to the public online admission page and payment flow.
+              </p>
+            </div>
+            <Switch
+              checked={systemForm.allowOnlineAdmission ?? settings.allowOnlineAdmission ?? true}
+              onCheckedChange={(checked) => setSystemForm({ ...systemForm, allowOnlineAdmission: checked })}
             />
           </div>
 

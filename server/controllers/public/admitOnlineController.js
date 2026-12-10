@@ -10,13 +10,23 @@ import mpesaService from '../../services/mpesaService.js';
 import { getRedis } from '../../config/redis.js';
 import { PAYMENT_STATUS, PHONE_REGEX } from '../../utils/constants.js';
 import { normalizeKenyanPhone } from '../../utils/phone.js';
+import { generateAdmissionLetterPdf } from '../../services/admissionLetterPdfService.js';
+import { getSettingsConfig } from '../../config/adminConfig.js';
+
+const ensureOnlineAdmissionEnabled = async () => {
+  const settings = await getSettingsConfig();
+  if (settings.allowOnlineAdmission === false) {
+    throw ApiError.forbidden('Online admission is currently unavailable.');
+  }
+};
 
 export const checkAdmissionStatus = asyncHandler(async (req, res) => {
+  await ensureOnlineAdmissionEnabled();
   const { ref } = req.params;
   
   const applicant = await Applicant.findOne({ 
     referenceNumber: ref.toUpperCase(),
-  }).populate('courseId').lean();
+  }).populate('courseId').populate('traineeId', 'admissionNumber admissionDate').lean();
 
   if (!applicant) {
     throw ApiError.notFound('Reference number not found.');
@@ -31,6 +41,7 @@ export const checkAdmissionStatus = asyncHandler(async (req, res) => {
       isAdmitted: true,
       name: applicant.name,
       email: applicant.email,
+      admissionNumber: applicant.traineeId.admissionNumber,
     }, 'Already admitted');
   }
 
@@ -48,7 +59,32 @@ export const checkAdmissionStatus = asyncHandler(async (req, res) => {
   }, 'OK');
 });
 
+export const downloadAdmissionLetterPdf = asyncHandler(async (req, res) => {
+  const applicant = await Applicant.findOne({
+    referenceNumber: req.params.ref.toUpperCase(),
+    status: 'accepted',
+  })
+    .populate('courseId')
+    .populate('traineeId', 'admissionNumber admissionDate')
+    .lean();
+
+  if (!applicant?.traineeId) {
+    throw ApiError.notFound('Admission letter not found.');
+  }
+
+  const school = await School.findOne().lean();
+  const pdfBuffer = await generateAdmissionLetterPdf({ school, applicant });
+  const safeRef = applicant.referenceNumber.replace(/[^a-z0-9-]/gi, '-');
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Disposition', `attachment; filename="Admission-Letter-${safeRef}.pdf"`);
+  res.setHeader('Content-Length', pdfBuffer.length);
+  return res.send(pdfBuffer);
+});
+
 export const initiateAdmitPayment = asyncHandler(async (req, res) => {
+  await ensureOnlineAdmissionEnabled();
   const { ref } = req.params;
   const { phone, idNumber, gender, dateOfBirth, address } = req.body;
   const mpesaPhone = normalizeKenyanPhone(phone);
@@ -125,4 +161,4 @@ export const initiateAdmitPayment = asyncHandler(async (req, res) => {
   }, 'STK push sent to phone');
 });
 
-export default { checkAdmissionStatus, initiateAdmitPayment };
+export default { checkAdmissionStatus, downloadAdmissionLetterPdf, initiateAdmitPayment };

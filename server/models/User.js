@@ -8,6 +8,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ROLE_VALUES, required: true, index: true },
     name: { type: String, required: true, trim: true },
     phone: { type: String, trim: true, default: '' },
+    avatarUrl: { type: String, trim: true, default: '' },
+    avatarPublicId: { type: String, trim: true, default: '' },
     trainerRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Trainer', default: null },
     traineeRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Trainee', default: null },
     isActive: { type: Boolean, default: true, index: true },

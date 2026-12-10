@@ -181,6 +181,20 @@ export const applicationReceived = ({ brand, name, courseName }) =>
     ctaUrl: `https://${brand.domain}`,
   });
 
+export const adminApplicationSubmitted = ({ brand, name, email, phone, courseName, message }) =>
+  build({
+    brand,
+    title: 'New online application',
+    preheader: `${name} submitted an online application.`,
+    bodyHtml: p('A new application was submitted through the website.'),
+    infoBox:
+    kv('Applicant', name) +
+    kv('Email', email) +
+    kv('Phone', phone) +
+    (courseName ? kv('Course', courseName) : '') +
+    (message ? kv('Message', String(message).slice(0, 1000)) : ''),
+  });
+
 export const applicationAccepted = ({ brand, name, courseName }) =>
   build({
     brand,
@@ -273,6 +287,58 @@ export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo, pdfUrl
       kv('Amount Paid', amountFormatted),
     ctaLabel: 'Download receipt',
     ctaUrl: pdfUrl,
+  });
+
+export const adminOnlineAdmissionCompleted = ({
+  brand,
+  name,
+  email,
+  phone,
+  admissionNumber,
+  courseName,
+  amountFormatted,
+  receiptNo,
+  mpesaReceiptNo,
+}) =>
+  build({
+    brand,
+    title: 'Online admission payment received',
+    preheader: `${name} paid the admission deposit and was admitted online.`,
+    bodyHtml: p('An applicant paid the admission deposit and was admitted online.'),
+    infoBox:
+      kv('Trainee', name) +
+      kv('Email', email) +
+      kv('Phone', phone) +
+      kv('Admission Number', admissionNumber) +
+      kv('Course', courseName) +
+      kv('Amount Paid', amountFormatted) +
+      kv('Receipt Number', receiptNo) +
+      (mpesaReceiptNo ? kv('M-Pesa Receipt', mpesaReceiptNo) : ''),
+  });
+
+export const adminPaymentRecorded = ({
+  brand,
+  traineeName,
+  admissionNumber,
+  courseName,
+  amountFormatted,
+  receiptNo,
+  paymentMethod,
+  reference,
+}) =>
+  build({
+    brand,
+    title: 'Payment recorded',
+    preheader: `A payment of ${amountFormatted} was recorded for ${traineeName}.`,
+    bodyHtml: p('A trainee payment has been recorded.'),
+    infoBox:
+    kv('Trainee', traineeName) +
+    (admissionNumber ? kv('Admission Number', admissionNumber) : '') +
+    kv('Course', courseName) +
+    kv('Amount Paid', amountFormatted) +
+    kv('Receipt Number', receiptNo) +
+    kv('Payment Method', paymentMethod) +
+    (reference ? kv('Reference', reference) : ''),
   });
 
 export const paymentOverdue = ({ brand, name, balanceFormatted, dueDateFormatted }) =>
@@ -603,6 +669,7 @@ export const backupCompleted = ({ brand, status, sizeFormatted, durationMs, loca
 
 export default {
   applicationReceived,
+  adminApplicationSubmitted,
   applicationAccepted,
   applicationRejected,
   offerLetter,
@@ -610,6 +677,8 @@ export default {
   portalRegistrationReminder,
   welcomeToPortal,
   paymentReceipt,
+  adminOnlineAdmissionCompleted,
+  adminPaymentRecorded,
   paymentOverdue,
   instalmentDueSoon,
   paymentVoided,

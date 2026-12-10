@@ -67,6 +67,18 @@ export const submitApplication = asyncHandler(async (req, res) => {
     { occasion: 'applicationReceivedEmail', applicantId: String(applicant._id) }
   );
 
+  dispatch(
+    () => emailService.adminApplicationSubmitted({
+      brand,
+      name: applicant.name,
+      email: applicant.email,
+      phone: applicant.phone,
+      courseName: resolvedCourseName,
+      message: applicant.message,
+    }),
+    { occasion: 'adminApplicationSubmitted', applicantId: String(applicant._id) }
+  );
+
   return success(res, { _id: applicant._id }, 'Application received');
 });
 

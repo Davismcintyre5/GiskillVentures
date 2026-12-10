@@ -43,46 +43,54 @@ export default function TraineesPage() {
       </div>
 
       <Card className="overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-surface-muted">
-            <tr>
-              <th className="px-5 py-3 font-medium text-text-muted">Name</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Admission No.</th>
-              <th className="px-5 py-3 font-medium text-text-muted">National ID</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Status</th>
-              <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {data?.items?.map((trainee: any) => (
-              <tr key={trainee._id} className="hover:bg-surface-muted">
-                <td className="px-5 py-3">
-                  <p className="font-medium text-text">{trainee.name}</p>
-                  <p className="text-xs text-text-muted">{trainee.email}</p>
-                </td>
-                <td className="px-5 py-3">
-                  <p className="font-mono text-xs font-medium text-text">{trainee.admissionNumber}</p>
-                </td>
-                <td className="px-5 py-3">
-                  <p className="font-mono text-xs text-text-muted">{trainee.idNumber || '—'}</p>
-                </td>
-                <td className="px-5 py-3">
-                  <Badge variant={trainee.isActive ? 'success' : 'danger'}>
-                    {trainee.isActive ? 'Active' : 'Inactive'}
-                  </Badge>
-                </td>
-                <td className="px-5 py-3 text-right space-x-2">
-                  <Button variant="outline" size="sm" onClick={() => navigate(trainee._id)}>
-                    View
-                  </Button>
-                  <Button variant="danger" size="sm" onClick={() => setDeleteConfirmId(trainee._id)}>
-                    Delete
-                  </Button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-surface-muted">
+              <tr>
+                <th className="px-5 py-3 font-medium text-text-muted">Name</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Admission No.</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Adm Type</th>
+                <th className="px-5 py-3 font-medium text-text-muted">National ID</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Status</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {data?.items?.map((trainee: any) => (
+                <tr key={trainee._id} className="hover:bg-surface-muted">
+                  <td className="px-5 py-3">
+                    <p className="font-medium text-text">{trainee.name}</p>
+                    <p className="text-xs text-text-muted">{trainee.email}</p>
+                  </td>
+                  <td className="px-5 py-3">
+                    <p className="font-mono text-xs font-medium text-text">{trainee.admissionNumber}</p>
+                  </td>
+                  <td className="px-5 py-3">
+                    <Badge variant={trainee.admissionSource === 'online' ? 'info' : 'default'}>
+                      {trainee.admissionSource === 'online' ? 'Online' : 'Manual'}
+                    </Badge>
+                  </td>
+                  <td className="px-5 py-3">
+                    <p className="font-mono text-xs text-text-muted">{trainee.idNumber || '—'}</p>
+                  </td>
+                  <td className="px-5 py-3">
+                    <Badge variant={trainee.isActive ? 'success' : 'danger'}>
+                      {trainee.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </td>
+                  <td className="px-5 py-3 text-right space-x-2">
+                    <Button variant="outline" size="sm" onClick={() => navigate(trainee._id)}>
+                      View
+                    </Button>
+                    <Button variant="danger" size="sm" onClick={() => setDeleteConfirmId(trainee._id)}>
+                      Delete
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {data?.items?.length === 0 && <EmptyState title="No trainees found" />}
       </Card>
 

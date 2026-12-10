@@ -11,6 +11,8 @@ import { PAYMENT_STATUS } from '../../utils/constants.js';
 import { dispatch } from '../../utils/dispatcher.js';
 import emailService from '../../services/emailService.js';
 import { getBrand } from '../../config/brand.js';
+import { getAdmissionLetterUrl } from '../../utils/admissionLetterUrl.js';
+import { formatMoney } from '../../utils/money.js';
 
 export const handleCallback = asyncHandler(async (req, res) => {
   const parsed = mpesaService.parseCallback(req.body);
@@ -20,7 +22,10 @@ export const handleCallback = asyncHandler(async (req, res) => {
     return success(res, null, 'Ignored');
   }
 
-  const payment = await Payment.findOne({ checkoutRequestId: parsed.checkoutRequestId });
+  const payment = await Payment.findOne({ checkoutRequestId: parsed.checkoutRequestId })
+    .populate('trainee', 'name admissionNumber')
+    .populate('course', 'title')
+    .populate('method', 'name');
   
   if (!payment) {
     logger.warn({ checkoutRequestId: parsed.checkoutRequestId }, 'Payment not found for callback');
@@ -32,6 +37,8 @@ export const handleCallback = asyncHandler(async (req, res) => {
   }
 
   if (parsed.success) {
+    let brand;
+    let onlineAdmissionDetails = null;
     payment.status = PAYMENT_STATUS.COMPLETED;
     payment.mpesaReceiptNo = parsed.mpesaReceiptNo;
     payment.paidAt = new Date();
@@ -69,6 +76,7 @@ export const handleCallback = asyncHandler(async (req, res) => {
           dateOfBirth: applicant.dateOfBirth,
           address: applicant.address,
           admissionNumber,
+          admissionSource: 'online',
           admissionDate: new Date(),
         });
 
@@ -85,7 +93,7 @@ export const handleCallback = asyncHandler(async (req, res) => {
         applicant.traineeId = trainee._id;
         await applicant.save();
 
-        const brand = await getBrand();
+        brand = await getBrand();
         const loginUrl = `${process.env.APP_URL}/trainee/auth/register`;
         
         dispatch(
@@ -95,16 +103,54 @@ export const handleCallback = asyncHandler(async (req, res) => {
             name: applicant.name, 
             admissionNumber,
             courseName: applicant.courseId.title,
-            pdfUrl: '#' 
+            pdfUrl: getAdmissionLetterUrl(applicant.referenceNumber),
           }),
           { occasion: 'admissionLetter', traineeId: String(trainee._id) }
         );
+
+        onlineAdmissionDetails = {
+          name: applicant.name,
+          email: applicant.email,
+          phone: applicant.phone,
+          admissionNumber,
+          courseName: applicant.courseId.title,
+        };
 
         logger.info({ applicantId: applicant._id, traineeId: trainee._id }, 'Applicant auto-admitted via STK');
       }
     }
 
+    if (!brand) brand = await getBrand();
     await payment.save();
+
+    const amountFormatted = formatMoney(payment.amountCents, payment.currency || brand.currency);
+    if (onlineAdmissionDetails) {
+      dispatch(
+        () => emailService.adminOnlineAdmissionCompleted({
+          brand,
+          ...onlineAdmissionDetails,
+          amountFormatted,
+          receiptNo: payment.receiptNo,
+          mpesaReceiptNo: payment.mpesaReceiptNo,
+        }),
+        { occasion: 'adminOnlineAdmissionCompleted', paymentId: String(payment._id) }
+      );
+    } else {
+      dispatch(
+        () => emailService.adminPaymentRecorded({
+          brand,
+          traineeName: payment.trainee?.name || 'Online admission applicant',
+          admissionNumber: payment.trainee?.admissionNumber || '',
+          courseName: payment.course?.title || 'Course unavailable',
+          amountFormatted,
+          receiptNo: payment.receiptNo,
+          paymentMethod: payment.method?.name || payment.methodCode,
+          reference: payment.mpesaReceiptNo || payment.reference,
+        }),
+        { occasion: 'adminPaymentRecorded', paymentId: String(payment._id) }
+      );
+    }
+
     logger.info({ paymentId: payment._id }, 'Payment completed via M-Pesa');
   } else {
     payment.status = PAYMENT_STATUS.FAILED;

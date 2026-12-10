@@ -11,6 +11,7 @@ export const fetchMaintenance = async (): Promise<{
   web: 'on' | 'off';
   staff: 'on' | 'off';
   trainee: 'on' | 'off';
+  allowOnlineAdmission: boolean;
   message: string;
   updatedAt: string;
 }> => {
@@ -18,6 +19,7 @@ export const fetchMaintenance = async (): Promise<{
     web: 'on' | 'off';
     staff: 'on' | 'off';
     trainee: 'on' | 'off';
+    allowOnlineAdmission: boolean;
     message: string;
     updatedAt: string;
   }>>({ url: '/public/maintenance', method: 'GET' });

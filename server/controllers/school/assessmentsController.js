@@ -23,13 +23,33 @@ export const listAssessments = asyncHandler(async (req, res) => {
 export const recordAssessment = asyncHandler(async (req, res) => {
   const { traineeId, courseId, type, title, score, maxScore, feedback } = req.body;
 
-  const enrollment = await Enrollment.findOne({ trainee: traineeId, course: courseId, status: 'active' });
+  const numericScore = Number(score);
+  const numericMaxScore = Number(maxScore);
+  if (!traineeId || !courseId || !['practical', 'theory'].includes(type)) {
+    throw ApiError.badRequest('Trainee, course and assessment type are required');
+  }
+  if (!String(title || '').trim()) throw ApiError.badRequest('Assessment title is required');
+  if (!Number.isFinite(numericScore) || numericScore < 0 || !Number.isFinite(numericMaxScore) || numericMaxScore <= 0) {
+    throw ApiError.badRequest('Enter a valid score and maximum score');
+  }
+  if (numericScore > numericMaxScore) throw ApiError.badRequest('Score cannot exceed the maximum score');
+
+  const enrollment = await Enrollment.findOne({ trainee: traineeId, course: courseId, status: 'active' })
+    .populate('trainee', 'name email')
+    .populate('course', 'title');
   if (!enrollment) throw ApiError.badRequest('Trainee is not actively enrolled in this course');
 
-  const passed = score >= (maxScore * 0.5); // 50% pass mark by default
+  const passed = numericScore >= (numericMaxScore * 0.5);
 
   const assessment = await Assessment.create({
-    trainee: traineeId, course: courseId, type, title, score, maxScore, passed, feedback,
+    trainee: traineeId,
+    course: courseId,
+    type,
+    title: String(title).trim(),
+    score: numericScore,
+    maxScore: numericMaxScore,
+    passed,
+    feedback: String(feedback || '').trim(),
     assessedBy: req.user.id,
   });
 
@@ -40,10 +60,16 @@ export const recordAssessment = asyncHandler(async (req, res) => {
   }
 
   const brand = await getBrand();
-  dispatch(() => emailService.assessmentResult({ 
-    to: 'trainee@example.com',
-    brand, name: 'Trainee', courseName: 'Course', score, maxScore, passed, feedback 
-  }), { occasion: 'assessmentResult' });
+  dispatch(() => emailService.assessmentResult({
+    to: enrollment.trainee.email,
+    brand,
+    name: enrollment.trainee.name,
+    courseName: enrollment.course.title,
+    score: numericScore,
+    maxScore: numericMaxScore,
+    passed,
+    feedback: String(feedback || '').trim(),
+  }), { occasion: 'assessmentResult', traineeId: String(traineeId) });
 
   return success(res, assessment, 'Assessment recorded');
 });

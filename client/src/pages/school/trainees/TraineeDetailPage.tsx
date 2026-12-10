@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getTrainee, enrollTrainee } from '@/api/school/trainees';
+import { getTrainee, enrollTrainee, downloadTraineeAdmissionLetter } from '@/api/school/trainees';
 import { listCourses } from '@/api/school/courses';
 import { QUERY_KEYS, ROUTES } from '@/utils/constants';
 import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
-import { Card, Button, Spinner, Badge, Select } from '@/components/ui';
+import { Avatar, Card, Button, Spinner, Badge, Select } from '@/components/ui';
+import { downloadBlob } from '@/utils/download';
 
 export default function TraineeDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +39,20 @@ export default function TraineeDetailPage() {
     onError: (err) => toast({ title: 'Failed to enroll', message: errorMessage(err), variant: 'danger' }),
   });
 
+  const admissionLetterMutation = useMutation({
+    mutationFn: () => downloadTraineeAdmissionLetter(id as string),
+    onSuccess: (pdf) => {
+      const admissionNumber = detail?.trainee.admissionNumber || 'trainee';
+      const safeAdmissionNumber = admissionNumber.replace(/[^a-z0-9-]/gi, '-');
+      downloadBlob(pdf, `Admission-Letter-${safeAdmissionNumber}.pdf`);
+    },
+    onError: (err) => toast({
+      title: 'Could not download admission letter',
+      message: errorMessage(err),
+      variant: 'danger',
+    }),
+  });
+
   if (isLoading) return <div className="p-12 flex justify-center"><Spinner size="lg" /></div>;
   if (!detail) return <div className="p-12 text-center text-text-muted">Trainee not found</div>;
 
@@ -50,12 +65,28 @@ export default function TraineeDetailPage() {
           <Link to={ROUTES.SCHOOL_TRAINEES} className="text-sm text-text-muted hover:text-text mb-2 inline-block">
             ← Back to Trainees
           </Link>
-          <h1 className="text-2xl font-bold text-text">{trainee.name}</h1>
-          <p className="text-sm font-mono text-text-muted mt-1">{trainee.admissionNumber}</p>
+          <div className="flex items-center gap-3">
+            <Avatar src={trainee.photoUrl} name={trainee.name} size="lg" />
+            <div>
+              <h1 className="text-2xl font-bold text-text">{trainee.name}</h1>
+              <p className="text-sm font-mono text-text-muted mt-1">{trainee.admissionNumber}</p>
+            </div>
+          </div>
         </div>
-        <Button variant="outline" onClick={() => navigate(`/school/trainees/${id}/edit`)}>
-          Edit Profile
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {detail.admissionLetterAvailable && (
+            <Button
+              variant="outline"
+              loading={admissionLetterMutation.isPending}
+              onClick={() => admissionLetterMutation.mutate()}
+            >
+              Download Admission Letter
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => navigate(`/school/trainees/${id}/edit`)}>
+            Edit Profile
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

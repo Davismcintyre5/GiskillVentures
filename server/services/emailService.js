@@ -61,8 +61,20 @@ const notifyAdmins = async (title, message) => {
 
 const send = ({ to, tpl }) => sendRaw({ to, subject: tpl.subject, htmlBody: tpl.htmlBody, textBody: tpl.textBody });
 
+const sendToSuperAdmins = async (tpl, context) => {
+  const admins = await User.find({ role: 'super_admin', isActive: true }).select('email').lean();
+  if (!admins.length) {
+    logger.warn(context, 'No active super admins available for email notification');
+    return;
+  }
+  await Promise.all(admins.map(({ email }) => send({ to: email, tpl })));
+};
+
 export const applicationReceived = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.applicationReceived({ brand, ...rest }) });
+
+export const adminApplicationSubmitted = ({ brand, ...rest }) =>
+  sendToSuperAdmins(templates.adminApplicationSubmitted({ brand, ...rest }), { occasion: 'adminApplicationSubmitted' });
 
 export const applicationAccepted = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.applicationAccepted({ brand, ...rest }) });
@@ -84,6 +96,15 @@ export const welcomeToPortal = ({ to, brand, ...rest }) =>
 
 export const paymentReceipt = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.paymentReceipt({ brand, ...rest }) });
+
+export const adminOnlineAdmissionCompleted = ({ brand, ...rest }) =>
+  sendToSuperAdmins(
+    templates.adminOnlineAdmissionCompleted({ brand, ...rest }),
+    { occasion: 'adminOnlineAdmissionCompleted' },
+  );
+
+export const adminPaymentRecorded = ({ brand, ...rest }) =>
+  sendToSuperAdmins(templates.adminPaymentRecorded({ brand, ...rest }), { occasion: 'adminPaymentRecorded' });
 
 export const paymentOverdue = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.paymentOverdue({ brand, ...rest }) });
@@ -168,6 +189,7 @@ export const backupCompleted = ({ to, brand, ...rest }) =>
 
 export default {
   applicationReceived,
+  adminApplicationSubmitted,
   applicationAccepted,
   applicationRejected,
   offerLetter,
@@ -175,6 +197,8 @@ export default {
   portalRegistrationReminder,
   welcomeToPortal,
   paymentReceipt,
+  adminOnlineAdmissionCompleted,
+  adminPaymentRecorded,
   paymentOverdue,
   instalmentDueSoon,
   paymentVoided,

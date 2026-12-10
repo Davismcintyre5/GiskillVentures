@@ -3,9 +3,11 @@ import mongoose from 'mongoose';
 const traineeSchema = new mongoose.Schema(
   {
     admissionNumber: { type: String, required: true, unique: true, index: true, trim: true },
+    admissionSource: { type: String, enum: ['online', 'manual'], default: 'manual' },
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, lowercase: true, trim: true, unique: true, index: true },
     phone: { type: String, required: true, trim: true },
+    photoUrl: { type: String, default: '' },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     idNumber: { type: String, default: '', trim: true },
     dateOfBirth: { type: Date, default: null },

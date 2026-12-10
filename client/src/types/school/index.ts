@@ -40,6 +40,29 @@ export interface School {
   timezone: string;
 }
 
+export interface SystemSettings {
+  _id: ID;
+  maintenance: {
+    web: 'on' | 'off';
+    staff: 'on' | 'off';
+    trainee: 'on' | 'off';
+    message: string;
+    updatedAt: string;
+    updatedBy?: ID | null;
+  };
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  certificateAutoIssue: boolean;
+  notificationEmailEnabled: boolean;
+  maintenanceAlertThresholdHours: number;
+  allowOnlineAdmission: boolean;
+  backupEnabled: boolean;
+  backupFrequency: 'daily' | 'weekly' | 'monthly';
+  backupEmailOnComplete: boolean;
+  backupEmailRecipients: string[];
+  backupRetentionDays: number;
+}
+
 export interface PaymentMethodEnvironmentStatus {
   environment: string;
   ready: boolean;
@@ -92,6 +115,7 @@ export interface Course {
 export interface Trainee {
   _id: ID;
   admissionNumber: string;
+  admissionSource?: 'online' | 'manual';
   name: string;
   email: string;
   phone: string;

@@ -35,6 +35,7 @@ const MPESA_FIELDS: ConfigField[] = [
 const getConfigFields = (method: PaymentMethod, config: Record<string, string>): ConfigField[] => {
   if (method.code === 'bank') return BANK_FIELDS;
   if (method.code === 'mpesa') {
+    if (!config.collectionType) return MPESA_FIELDS;
     return config.collectionType === 'paybill'
       ? [...MPESA_FIELDS, { key: 'businessNumber', label: 'Business number' }, { key: 'accountNumber', label: 'Account number' }]
       : [...MPESA_FIELDS, { key: 'tillNumber', label: 'Till number' }];
@@ -72,12 +73,7 @@ export default function PaymentMethodsPage() {
   });
 
   const openConfig = (method: PaymentMethod) => {
-    setConfigDraft({
-      ...method.config,
-      ...(method.code === 'mpesa' && !method.config.collectionType
-        ? { collectionType: 'buy_goods' }
-        : {}),
-    });
+    setConfigDraft({ ...method.config });
     setEditTarget(method);
   };
 
@@ -165,7 +161,11 @@ export default function PaymentMethodsPage() {
               Cancel
             </Button>
             {editTarget && getConfigFields(editTarget, configDraft).length > 0 && (
-              <Button onClick={saveConfig} loading={updateMutation.isPending}>
+              <Button
+                onClick={saveConfig}
+                loading={updateMutation.isPending}
+                disabled={editTarget.code === 'mpesa' && !configDraft.collectionType}
+              >
                 Save config
               </Button>
             )}
@@ -201,7 +201,8 @@ export default function PaymentMethodsPage() {
               <FormField key={field.key} label={field.label}>
                 {field.options ? (
                   <Select
-                    value={configDraft[field.key] || field.options[0].value}
+                    value={configDraft[field.key] || ''}
+                    placeholder={`-- Select ${field.label.toLowerCase()} --`}
                     onChange={(event) => {
                       const value = event.target.value;
                       setConfigDraft((current) => field.key === 'collectionType'

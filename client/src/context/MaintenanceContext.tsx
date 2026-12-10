@@ -15,6 +15,7 @@ type Flags = {
   web: 'on' | 'off';
   staff: 'on' | 'off';
   trainee: 'on' | 'off';
+  allowOnlineAdmission: boolean;
   message: string;
   updatedAt: string;
 };
@@ -47,8 +48,11 @@ export const MaintenanceProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!socket) return;
 
-    const handler = (payload: Flags) => {
-      qc.setQueryData(QUERY_KEYS.MAINTENANCE, payload);
+    const handler = (payload: Partial<Flags>) => {
+      const currentFlags = qc.getQueryData<Flags>(QUERY_KEYS.MAINTENANCE);
+      if (currentFlags) {
+        qc.setQueryData(QUERY_KEYS.MAINTENANCE, { ...currentFlags, ...payload });
+      }
     };
 
     socket.on(SOCKET_EVENTS.MAINTENANCE_UPDATED, handler);

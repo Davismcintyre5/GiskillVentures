@@ -1,5 +1,5 @@
 import { request } from '../axios';
-import type { ApiResponse } from '@/types/common';
+import type { ApiResponse, Paginated } from '@/types/common';
 
 export type ManagedCourse = {
   _id: string;
@@ -23,7 +23,7 @@ export type ManagedCourse = {
 };
 
 export const listCourses = async (params?: Record<string, string | number>) => {
-  const res = await request<ApiResponse<ManagedCourse[]>>({ url: '/school/courses', method: 'GET', params });
+  const res = await request<ApiResponse<Paginated<ManagedCourse>>>({ url: '/school/courses', method: 'GET', params });
   return res.data;
 };
 

@@ -26,8 +26,8 @@ import EditTraineePage from '@/pages/school/trainees/EditTraineePage';
 import FeesPage from '@/pages/school/fees/FeesPage';
 
 import ApplicantsPage from '@/pages/school/applicants/ApplicantsPage';
-
-import ComingSoon from './comingSoon';
+import AssessmentsPage from '@/pages/school/assessments/AssessmentsPage';
+import CertificatesPage from '@/pages/school/certificates/CertificatesPage';
 
 export const schoolRoutes = (
   <>
@@ -63,11 +63,11 @@ export const schoolRoutes = (
 
         <Route path="applicants" element={<ApplicantsPage />} />
         <Route path="fees" element={<FeesPage />} />
-        <Route path="assessments" element={<ComingSoon title="Assessments" />} />
-        <Route path="certificates" element={<ComingSoon title="Certificates" />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         
         <Route element={<ProtectedRoute allowedRoles={['super_admin', 'admin']} />}>
+          <Route path="assessments" element={<AssessmentsPage />} />
+          <Route path="certificates" element={<CertificatesPage />} />
           <Route path="courses" element={<CoursesManagementPage />} />
           <Route path="website-content" element={<WebsiteContentPage />} />
         </Route>

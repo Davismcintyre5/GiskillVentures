@@ -73,6 +73,17 @@ export const recordManualPayment = asyncHandler(async (req, res) => {
     pdfUrl: receiptDownloadUrl 
   }), { occasion: 'paymentReceipt' });
 
+  dispatch(() => emailService.adminPaymentRecorded({
+    brand,
+    traineeName: trainee.name,
+    admissionNumber: trainee.admissionNumber,
+    courseName: course.title,
+    amountFormatted,
+    receiptNo,
+    paymentMethod: method.name,
+    reference,
+  }), { occasion: 'adminPaymentRecorded', paymentId: String(payment._id) });
+
   dispatch(() => smsService.paymentReceivedTrainee({ 
     to: trainee.phone, brand, name: trainee.name, amountFormatted, receiptNo
   }), { occasion: 'paymentReceivedTrainee' });

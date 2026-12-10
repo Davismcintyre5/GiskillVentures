@@ -1,4 +1,7 @@
+import { useContext } from 'react';
 import { Route } from 'react-router-dom';
+import { Alert } from '@/components/ui';
+import { MaintenanceContext } from '@/context/MaintenanceContext';
 import PublicLayout from '@/layouts/public/publicLayout';
 import HomePage from '@/pages/public/home/HomePage';
 import AboutPage from '@/pages/public/about/AboutPage';
@@ -14,6 +17,22 @@ import UnauthorizedPage from '@/pages/public/unauthorized/UnauthorizedPage';
 import OfferLetterPage from '@/pages/public/offerLetter/OfferLetterPage';
 import AdmitOnlinePage from '@/pages/public/admitOnline/AdmitOnlinePage';
 
+const OnlineAdmissionRoute = () => {
+  const { flags } = useContext(MaintenanceContext);
+
+  if (flags?.allowOnlineAdmission === false) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <Alert variant="warning" title="Online admission is currently unavailable">
+          Please contact the admissions office for assistance.
+        </Alert>
+      </div>
+    );
+  }
+
+  return <AdmitOnlinePage />;
+};
+
 export const publicRoutes = (
   <Route element={<PublicLayout />}>
     <Route path="/" element={<HomePage />} />
@@ -28,6 +47,6 @@ export const publicRoutes = (
     <Route path="/not-found" element={<NotFoundPage />} />
     <Route path="/unauthorized" element={<UnauthorizedPage />} />
     <Route path="/offer-letter" element={<OfferLetterPage />} />
-    <Route path="/admit-online" element={<AdmitOnlinePage />} />
+    <Route path="/admit-online" element={<OnlineAdmissionRoute />} />
   </Route>
 );

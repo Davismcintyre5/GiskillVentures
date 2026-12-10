@@ -17,7 +17,9 @@ const courseSchema = z.object({
   depositKes: z.string().min(1, 'Deposit required'),
   durationWeeks: z.string().min(1, 'Duration required'),
   category: z.string().min(2, 'Category required'),
-  level: z.enum(['beginner', 'intermediate', 'advanced', '']),
+  level: z.enum(['beginner', 'intermediate', 'advanced', '']).superRefine((level, ctx) => {
+    if (!level) ctx.addIssue({ code: 'custom', message: 'Level required' });
+  }),
   installmentPlan: z.string().optional(),
 });
 
@@ -37,9 +39,9 @@ export default function CoursesManagementPage() {
 
   const courses = data?.items || [];
 
-  const form = useForm<CourseForm>({ 
+  const form = useForm<CourseForm>({
     resolver: zodResolver(courseSchema),
-    defaultValues: { level: 'beginner' }
+    defaultValues: { level: '' }
   });
 
   const openModal = (course: any = null) => {
@@ -64,7 +66,7 @@ export default function CoursesManagementPage() {
         depositKes: '',
         durationWeeks: '',
         category: '',
-        level: 'beginner',
+        level: '',
         installmentPlan: '',
       });
     }
@@ -176,8 +178,9 @@ export default function CoursesManagementPage() {
             <FormField label="Duration (Weeks)" required error={form.formState.errors.durationWeeks?.message}>
               <Input type="number" {...form.register('durationWeeks')} />
             </FormField>
-            <FormField label="Level" required>
+            <FormField label="Level" required error={form.formState.errors.level?.message}>
               <Select 
+                placeholder="-- Select level --"
                 options={[
                   { value: 'beginner', label: 'Beginner' },
                   { value: 'intermediate', label: 'Intermediate' },

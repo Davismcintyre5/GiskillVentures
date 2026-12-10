@@ -5,6 +5,8 @@ export type AuthUser = {
   email: string;
   role: Role;
   name?: string;
+  avatarUrl?: string;
+  mustResetPassword?: boolean;
   trainerRef?: ID | null;
   traineeRef?: ID | null;
 };

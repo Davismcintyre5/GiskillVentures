@@ -1,13 +1,8 @@
-import { Route, Outlet } from 'react-router-dom';
+import { Route } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import ComingSoon from './comingSoon';
-import ResponsiveLayout from '@/layouts/responsiveLayout';
-
-const PlaceholderLayout = () => (
-  <ResponsiveLayout>
-    <Outlet />
-  </ResponsiveLayout>
-);
+import PortalLayout from '@/layouts/portal/PortalLayout';
+import ProfilePage from '@/pages/account/ProfilePage';
 
 export const traineeRoutes = (
   <>
@@ -21,7 +16,7 @@ export const traineeRoutes = (
       path="/trainee"
       element={<ProtectedRoute allowedRoles={['trainee']} />}
     >
-      <Route element={<PlaceholderLayout />}>
+      <Route element={<PortalLayout />}>
         <Route path="dashboard" element={<ComingSoon title="Trainee dashboard" />} />
         <Route path="courses" element={<ComingSoon title="My courses" />} />
         <Route path="courses/:id" element={<ComingSoon title="Course" />} />
@@ -34,7 +29,7 @@ export const traineeRoutes = (
         <Route path="certificates" element={<ComingSoon title="Certificates" />} />
         <Route path="payments" element={<ComingSoon title="Payments" />} />
         <Route path="notifications" element={<ComingSoon title="Notifications" />} />
-        <Route path="profile" element={<ComingSoon title="Profile" />} />
+        <Route path="profile" element={<ProfilePage />} />
       </Route>
     </Route>
   </>

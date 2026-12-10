@@ -104,6 +104,7 @@ export default function CreateTraineePage() {
             </FormField>
             <FormField label="Gender">
               <Select 
+                placeholder="-- Gender --"
                 options={[
                   { value: 'male', label: 'Male' },
                   { value: 'female', label: 'Female' },

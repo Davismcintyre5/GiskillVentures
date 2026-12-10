@@ -50,10 +50,31 @@ export default function FeesPage() {
     queryFn: () => listPayments() 
   });
 
+  const [showUnresolvedPayments, setShowUnresolvedPayments] = useState(false);
+  const {
+    data: unresolvedPayments,
+    isLoading: isLoadingUnresolvedPayments,
+    isError: isUnresolvedPaymentsError,
+    error: unresolvedPaymentsError,
+  } = useQuery({
+    queryKey: [QUERY_KEYS.PAYMENTS, 'failed-pending'],
+    queryFn: async () => {
+      const [failed, pending] = await Promise.all([
+        listPayments({ status: 'failed', limit: 100 }),
+        listPayments({ status: 'pending', limit: 100 }),
+      ]);
+      return [...failed.items, ...pending.items].sort(
+        (a: any, b: any) =>
+          new Date(b.paidAt || b.createdAt).getTime() - new Date(a.paidAt || a.createdAt).getTime(),
+      );
+    },
+    enabled: showUnresolvedPayments,
+  });
+
   const { data: methodsData } = useQuery({ queryKey: [QUERY_KEYS.PAYMENT_METHODS], queryFn: () => listPaymentMethods() });
   const { data: coursesData } = useQuery({ queryKey: [QUERY_KEYS.COURSES], queryFn: () => listCourses() });
 
-  const payments = paymentsData?.items || [];
+  const payments = useMemo(() => paymentsData?.items || [], [paymentsData]);
   const methods = methodsData?.items || (Array.isArray(methodsData) ? methodsData : []);
   const courses = coursesData?.items || (Array.isArray(coursesData) ? coursesData : []);
   const activeMethods = methods.filter((m: any) => m.isActive);
@@ -138,15 +159,17 @@ export default function FeesPage() {
   }, [ledgers, traineeSearch]);
 
   const filteredPayments = useMemo(() => {
-    if (!payments) return [];
-    if (!historySearch.trim()) return payments;
+    const visiblePayments = showUnresolvedPayments
+      ? unresolvedPayments || []
+      : payments.filter((payment: any) => !['failed', 'pending'].includes(payment.status));
+    if (!historySearch.trim()) return visiblePayments;
     const term = historySearch.toLowerCase();
-    return payments.filter((p: any) => 
+    return visiblePayments.filter((p: any) =>
       p.receiptNo.toLowerCase().includes(term) ||
       (p.trainee?.name || '').toLowerCase().includes(term) ||
       (p.trainee?.admissionNumber || '').toLowerCase().includes(term)
     );
-  }, [payments, historySearch]);
+  }, [payments, unresolvedPayments, showUnresolvedPayments, historySearch]);
 
   if (isLoading) return <div className="p-12 flex justify-center"><Spinner size="lg" /></div>;
   if (isError) return <div className="p-12"><Alert variant="danger" title="Error">{errorMessage(error)}</Alert></div>;
@@ -232,7 +255,19 @@ export default function FeesPage() {
       {/* 3. Transaction History */}
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold text-text">Transaction History</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-semibold text-text">
+              {showUnresolvedPayments ? 'Failed & Pending Payments' : 'Transaction History'}
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowUnresolvedPayments((showing) => !showing)}
+            >
+              {showUnresolvedPayments ? 'Transaction History' : 'Failed & Pending'}
+            </Button>
+          </div>
           <Input 
             placeholder="Search by receipt or trainee..." 
             value={historySearch}
@@ -240,6 +275,15 @@ export default function FeesPage() {
             className="max-w-xs"
           />
         </div>
+        {showUnresolvedPayments && isLoadingUnresolvedPayments ? (
+          <div className="p-8 flex justify-center"><Spinner size="md" /></div>
+        ) : showUnresolvedPayments && isUnresolvedPaymentsError ? (
+          <div className="p-5">
+            <Alert variant="danger" title="Could not load pending or failed payments">
+              {errorMessage(unresolvedPaymentsError)}
+            </Alert>
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-surface-muted">
@@ -261,7 +305,9 @@ export default function FeesPage() {
                     <p className="text-xs text-text-muted">{p.trainee?.admissionNumber}</p>
                   </td>
                   <td className="px-5 py-3 font-medium text-text">{formatMoney(p.amountCents)}</td>
-                  <td className="px-5 py-3 text-text-muted">{new Date(p.paidAt).toLocaleDateString()}</td>
+                  <td className="px-5 py-3 text-text-muted">
+                    {p.paidAt || p.createdAt ? new Date(p.paidAt || p.createdAt).toLocaleDateString() : '—'}
+                  </td>
                   <td className="px-5 py-3">
                     <Badge variant={p.status === 'completed' ? 'success' : 'danger'}>{p.status}</Badge>
                   </td>
@@ -291,7 +337,10 @@ export default function FeesPage() {
             </tbody>
           </table>
         </div>
-        {filteredPayments.length === 0 && <EmptyState title="No matching transactions" />}
+        )}
+        {(!showUnresolvedPayments || (!isLoadingUnresolvedPayments && !isUnresolvedPaymentsError)) && filteredPayments.length === 0 && (
+          <EmptyState title={showUnresolvedPayments ? 'No pending or failed payments' : 'No matching transactions'} />
+        )}
       </Card>
 
       {/* Payment Modal */}
@@ -310,6 +359,7 @@ export default function FeesPage() {
 
           <FormField label="Course" required error={form.formState.errors.courseId?.message}>
             <Select 
+              placeholder="-- Select course --"
               options={courses
                 .filter((c: any) => selectedTrainee?.courses.includes(c.title))
                 .map((c: any) => ({ value: c._id, label: c.title }))
