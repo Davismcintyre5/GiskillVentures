@@ -7,6 +7,7 @@ import legalRoutes from './legalRoutes.js';
 import maintenanceRoutes from './maintenanceRoutes.js';
 import applicantsRoutes from './applicantsRoutes.js';
 import admitOnlineRoutes from './admitOnlineRoutes.js'; // <-- Add
+import paymentMethodsRoutes from './paymentMethodsRoutes.js';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/contact', contactRoutes);
 router.use('/legal', legalRoutes);
 router.use('/applicants', applicantsRoutes);
 router.use('/admit-online', admitOnlineRoutes); // <-- Add
+router.use('/payment-methods', paymentMethodsRoutes);
 
 export default router;
