@@ -203,7 +203,7 @@ export const applicationRejected = ({ brand, name }) =>
       p(`We wish you the best in your next steps.`),
   });
 
-export const offerLetter = ({ brand, name, courseName, referenceNumber, downloadUrl }) =>
+export const offerLetter = ({ brand, name, courseName, referenceNumber, downloadUrl, admitUrl }) =>
   build({
     brand,
     title: 'Letter of Offer',
@@ -212,11 +212,11 @@ export const offerLetter = ({ brand, name, courseName, referenceNumber, download
       p(`Dear ${escapeHtml(name)},`) +
       p(`Following your application, we are pleased to offer you provisional admission to ${strong(courseName)}.`) +
       p(`Your official Letter of Offer is now available for download. You will need the Reference Number below to access it.`) +
-      p(`Please review the offer details and contact our admissions office if you wish to accept.`),
+      p(`To secure your spot, you can pay the required deposit online by clicking the "Admit Online" button below.`),
     infoBox: kv('Reference Number', referenceNumber),
-    ctaLabel: 'Download Offer Letter',
-    ctaUrl: downloadUrl,
-    footNote: `If you have any questions, please reply to this email.`,
+    ctaLabel: 'Admit Online Now', // Changed primary CTA to Admit
+    ctaUrl: admitUrl,
+    footNote: `Need to download the offer letter first? <a href="${escapeHtml(downloadUrl)}" style="color:#D97706;text-decoration:underline;">Click here to download the PDF</a>.`,
   });
 
 export const admissionLetter = ({ brand, name, admissionNumber, courseName, pdfUrl }) =>
@@ -260,7 +260,7 @@ export const welcomeToPortal = ({ brand, name, loginUrl }) =>
 
 /* ─── PAYMENT (6) ───────────────────────────────────────────────── */
 
-export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo, balanceFormatted, pdfUrl }) =>
+export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo, pdfUrl }) =>
   build({
     brand,
     title: 'Payment receipt',
@@ -269,9 +269,8 @@ export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo, balanc
       p(`Hi ${escapeHtml(name)},`) +
       p(`We received your payment of ${strong(amountFormatted)}. Thank you.`),
     infoBox:
-      kv('Receipt', receiptNo) +
-      kv('Amount', amountFormatted) +
-      kv('Balance', balanceFormatted),
+      kv('Receipt Number', receiptNo) +
+      kv('Amount Paid', amountFormatted),
     ctaLabel: 'Download receipt',
     ctaUrl: pdfUrl,
   });

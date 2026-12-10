@@ -23,8 +23,13 @@ import backupRoutes from './backupRoutes.js';
 
 const router = Router();
 
+// 1. Finance Routes (Accountant, Admin, Super Admin)
 router.use('/analytics', requireAccountant, analyticsRoutes);
 router.use('/payment-methods', requireAccountant, paymentMethodRoutes);
+router.use('/payments', requireAccountant, paymentsRoutes);
+router.use('/fees', requireAccountant, feesRoutes);
+
+// 2. Admin Routes (Admin, Super Admin)
 router.use(requireAdminOrAbove);
 
 router.use('/school', schoolRoutes);
@@ -37,10 +42,10 @@ router.use('/lessons', lessonsRoutes);
 router.use('/staff', staffRoutes);
 router.use('/trainees', traineesRoutes);
 router.use('/applicants', applicantsRoutes);
-router.use('/fees', feesRoutes);
-router.use('/payments', paymentsRoutes);
 router.use('/assessments', assessmentsRoutes);
 router.use('/certificates', certificatesRoutes);
+
+// 3. Super Admin Routes
 router.use('/backup', requireSuperAdmin, backupRoutes);
 
 export default router;

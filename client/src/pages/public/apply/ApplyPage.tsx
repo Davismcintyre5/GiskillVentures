@@ -14,7 +14,7 @@ const schema = z.object({
   name: z.string().min(2, 'Name is required'),
   email: z.string().email('Invalid email'),
   phone: z.string().min(9, 'Phone is required'),
-  courseId: z.string().optional(),
+  courseId: z.string().min(1, 'Please select a course'), // Made required
   message: z.string().optional(),
 });
 
@@ -125,12 +125,13 @@ export default function ApplyPage() {
             <Input id="phone" type="tel" {...form.register('phone')} invalid={!!form.formState.errors.phone} />
           </FormField>
 
-          <FormField label="Course of interest" htmlFor="courseId">
+          <FormField label="Course of interest" htmlFor="courseId" error={form.formState.errors.courseId?.message} required>
             <Select
               id="courseId"
-              placeholder="Select a course (optional)"
+              placeholder="Select a course"
               options={(courses || []).map((c) => ({ value: c._id, label: c.title }))}
               {...form.register('courseId')}
+              invalid={!!form.formState.errors.courseId}
             />
           </FormField>
 

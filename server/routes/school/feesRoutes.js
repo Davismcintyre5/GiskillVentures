@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { getTraineeBalance } from '../../controllers/school/feesController.js';
+import { getFinanceDashboard } from '../../controllers/school/feesController.js';
 
 const router = Router();
 
-router.get('/:traineeId/balance', getTraineeBalance);
+router.get('/balances', getFinanceDashboard);
 
 export default router;

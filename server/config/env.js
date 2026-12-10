@@ -11,7 +11,6 @@ const booleanFromString = z.preprocess((val) => {
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
-  CLIENT_URL: z.string().url(),
   API_URL: z.string().url(),
   APP_URL: z.string().url(),
 
@@ -99,7 +98,7 @@ export const isTest = env.NODE_ENV === 'test';
 
 export const corsOrigins = env.CORS_ORIGINS
   ? env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
-  : [env.CLIENT_URL];
+  : [env.APP_URL];
 
 export const mpesaAllowedIps = env.MPESA_ALLOWED_IPS
   ? env.MPESA_ALLOWED_IPS.split(',').map((s) => s.trim()).filter(Boolean)

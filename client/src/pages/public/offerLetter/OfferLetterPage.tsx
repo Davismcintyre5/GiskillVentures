@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getOfferLetterByRef, downloadOfferLetter } from '@/api/public/offerLetter';
 import { downloadBlob } from '@/utils/download';
@@ -33,7 +33,6 @@ export default function OfferLetterPage() {
       const blob = await downloadOfferLetter(data.referenceNumber);
       downloadBlob(blob, `Offer-Letter-${data.referenceNumber.replace(/\//g, '-')}.pdf`);
     } catch (err) {
-      // Optionally show a toast error here
       console.error('Download failed', err);
     } finally {
       setIsDownloading(false);
@@ -79,14 +78,26 @@ export default function OfferLetterPage() {
           )}
 
           {data && !isLoading && (
-            <div className="rounded-lg border border-success/30 bg-success/5 p-4 text-center">
-              <p className="text-sm font-medium text-success mb-1">Offer Letter Found</p>
-              <p className="text-sm text-text mb-4">
-                Dear {data.name}, your offer for <strong>{data.courseName}</strong> is ready.
-              </p>
+            <div className="rounded-lg border border-success/30 bg-success/5 p-4 text-center space-y-4">
+              <div>
+                <p className="text-sm font-medium text-success mb-1">Offer Letter Found</p>
+                <p className="text-sm text-text mb-4">
+                  Dear {data.name}, your offer for <strong>{data.courseName}</strong> is ready.
+                </p>
+              </div>
+              
               <Button variant="accent" onClick={handleDownload} loading={isDownloading} className="w-full">
                 Download PDF
               </Button>
+
+              <div className="pt-4 border-t border-border mt-4">
+                <p className="text-sm text-text-muted mb-3">Ready to accept this offer?</p>
+                <Link to={`/admit-online?ref=${data.referenceNumber}`}>
+                  <Button variant="primary" className="w-full">
+                    Admit Online Now
+                  </Button>
+                </Link>
+              </div>
             </div>
           )}
         </Card>

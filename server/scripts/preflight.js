@@ -97,7 +97,6 @@ const main = async () => {
   checkEnv([
     'NODE_ENV',
     'PORT',
-    'CLIENT_URL',
     'APP_URL',
     'API_URL',
     'APP_SLUG',

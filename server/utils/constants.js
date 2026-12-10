@@ -12,7 +12,9 @@ export const MAINTENANCE_SURFACES = Object.freeze(['web', 'staff', 'trainee']);
 export const MAINTENANCE_STATES = Object.freeze(['on', 'off']);
 
 export const PAYMENT_STATUS = Object.freeze({
+  PENDING: 'pending',
   COMPLETED: 'completed',
+  FAILED: 'failed',
   VOIDED: 'voided',
 });
 

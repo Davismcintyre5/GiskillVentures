@@ -12,6 +12,7 @@ import LoginChooserPage from '@/pages/public/login/LoginChooserPage';
 import NotFoundPage from '@/pages/public/notFound/NotFoundPage';
 import UnauthorizedPage from '@/pages/public/unauthorized/UnauthorizedPage';
 import OfferLetterPage from '@/pages/public/offerLetter/OfferLetterPage';
+import AdmitOnlinePage from '@/pages/public/admitOnline/AdmitOnlinePage';
 
 export const publicRoutes = (
   <Route element={<PublicLayout />}>
@@ -27,5 +28,6 @@ export const publicRoutes = (
     <Route path="/not-found" element={<NotFoundPage />} />
     <Route path="/unauthorized" element={<UnauthorizedPage />} />
     <Route path="/offer-letter" element={<OfferLetterPage />} />
+    <Route path="/admit-online" element={<AdmitOnlinePage />} />
   </Route>
 );

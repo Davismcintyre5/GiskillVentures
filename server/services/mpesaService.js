@@ -3,6 +3,16 @@ import env from '../config/env.js';
 import logger from '../utils/logger.js';
 
 const BASE_URL = env.MPESA_BASE_URL;
+const ACCOUNT_REFERENCE_MAX_LENGTH = 12;
+const TRANSACTION_DESC_MAX_LENGTH = 13;
+
+const alphanumeric = (value) => String(value ?? '').replace(/[^a-z0-9]/gi, '');
+
+export const formatAccountReference = (value) =>
+  alphanumeric(value).slice(-ACCOUNT_REFERENCE_MAX_LENGTH) || 'Payment';
+
+export const formatTransactionDesc = (value) =>
+  alphanumeric(value).slice(0, TRANSACTION_DESC_MAX_LENGTH) || 'Payment';
 
 let cachedToken = null;
 let cachedTokenExpiresAt = 0;
@@ -45,8 +55,8 @@ export const stkPush = async ({ phone, amountCents, accountReference, descriptio
     PartyB: partyB,
     PhoneNumber: phone,
     CallBackURL: callbackUrl || env.MPESA_CALLBACK_URL,
-    AccountReference: accountReference || 'Payment',
-    TransactionDesc: description || 'Payment',
+    AccountReference: formatAccountReference(accountReference),
+    TransactionDesc: formatTransactionDesc(description),
   };
 
   try {

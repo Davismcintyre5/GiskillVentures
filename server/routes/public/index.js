@@ -5,7 +5,8 @@ import applyRoutes from './applyRoutes.js';
 import contactRoutes from './contactRoutes.js';
 import legalRoutes from './legalRoutes.js';
 import maintenanceRoutes from './maintenanceRoutes.js';
-import applicantsRoutes from './applicantsRoutes.js'; // <--- Add
+import applicantsRoutes from './applicantsRoutes.js';
+import admitOnlineRoutes from './admitOnlineRoutes.js'; // <-- Add
 
 const router = Router();
 
@@ -15,6 +16,7 @@ router.use('/courses', coursesRoutes);
 router.use('/apply', applyRoutes);
 router.use('/contact', contactRoutes);
 router.use('/legal', legalRoutes);
-router.use('/applicants', applicantsRoutes); // <--- Add
+router.use('/applicants', applicantsRoutes);
+router.use('/admit-online', admitOnlineRoutes); // <-- Add
 
 export default router;

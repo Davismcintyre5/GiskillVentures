@@ -1,20 +1,24 @@
 import Payment from '../../models/Payment.js';
-import ApiError from '../../utils/apiError.js';
+import Applicant from '../../models/Applicant.js';
+import Trainee from '../../models/Trainee.js';
+import School from '../../models/School.js';
+import Enrollment from '../../models/Enrollment.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
 import mpesaService from '../../services/mpesaService.js';
 import logger from '../../utils/logger.js';
 import { PAYMENT_STATUS } from '../../utils/constants.js';
+import { dispatch } from '../../utils/dispatcher.js';
+import emailService from '../../services/emailService.js';
+import { getBrand } from '../../config/brand.js';
 
 export const handleCallback = asyncHandler(async (req, res) => {
   const parsed = mpesaService.parseCallback(req.body);
   
   if (!parsed) {
     logger.warn({ body: req.body }, 'Invalid M-Pesa callback format');
-    return success(res, null, 'Ignored'); 
+    return success(res, null, 'Ignored');
   }
-
-  logger.info({ checkoutRequestId: parsed.checkoutRequestId, success: parsed.success }, 'M-Pesa callback received');
 
   const payment = await Payment.findOne({ checkoutRequestId: parsed.checkoutRequestId });
   
@@ -23,7 +27,6 @@ export const handleCallback = asyncHandler(async (req, res) => {
     return success(res, null, 'Ignored');
   }
 
-  
   if (payment.status === PAYMENT_STATUS.COMPLETED) {
     return success(res, null, 'Already processed');
   }
@@ -32,9 +35,76 @@ export const handleCallback = asyncHandler(async (req, res) => {
     payment.status = PAYMENT_STATUS.COMPLETED;
     payment.mpesaReceiptNo = parsed.mpesaReceiptNo;
     payment.paidAt = new Date();
+    
+    if (payment.reference && payment.reference.startsWith('ADMIT-')) {
+      const referenceNumber = payment.reference.replace('ADMIT-', '');
+      
+      const applicant = await Applicant.findOne({ referenceNumber }).populate('courseId');
+      
+      if (applicant && !applicant.traineeId) {
+        const school = await School.findOne();
+        let prefix = (school?.admissionPrefix || 'GSV').toUpperCase();
+        prefix = prefix.replace(/\/+$/, ''); 
+        
+        const latestTrainee = await Trainee.findOne({
+          admissionNumber: new RegExp(`^${prefix}/`)
+        }).sort({ admissionNumber: -1 }).lean();
+
+        let nextSeq = 1;
+        if (latestTrainee && latestTrainee.admissionNumber) {
+          const parts = latestTrainee.admissionNumber.split('/');
+          const lastSeq = parseInt(parts[parts.length - 1], 10);
+          if (!isNaN(lastSeq)) nextSeq = lastSeq + 1;
+        }
+
+        const seq = String(nextSeq).padStart(4, '0');
+        const admissionNumber = `${prefix}/${seq}`;
+
+        const trainee = await Trainee.create({
+          name: applicant.name,
+          email: applicant.email,
+          phone: applicant.phone,
+          idNumber: applicant.idNumber,
+          gender: applicant.gender,
+          dateOfBirth: applicant.dateOfBirth,
+          address: applicant.address,
+          admissionNumber,
+          admissionDate: new Date(),
+        });
+
+        payment.trainee = trainee._id;
+        
+        await Enrollment.create({
+          trainee: trainee._id,
+          course: applicant.courseId._id,
+          status: 'active',
+          feeAtEnrollmentCents: applicant.courseId.feeCents,
+          enrolledBy: null,
+        });
+
+        applicant.traineeId = trainee._id;
+        await applicant.save();
+
+        const brand = await getBrand();
+        const loginUrl = `${process.env.APP_URL}/trainee/auth/register`;
+        
+        dispatch(
+          () => emailService.admissionLetter({ 
+            to: applicant.email, 
+            brand, 
+            name: applicant.name, 
+            admissionNumber,
+            courseName: applicant.courseId.title,
+            pdfUrl: '#' 
+          }),
+          { occasion: 'admissionLetter', traineeId: String(trainee._id) }
+        );
+
+        logger.info({ applicantId: applicant._id, traineeId: trainee._id }, 'Applicant auto-admitted via STK');
+      }
+    }
+
     await payment.save();
-    
-    
     logger.info({ paymentId: payment._id }, 'Payment completed via M-Pesa');
   } else {
     payment.status = PAYMENT_STATUS.FAILED;
@@ -46,4 +116,3 @@ export const handleCallback = asyncHandler(async (req, res) => {
 });
 
 export default { handleCallback };
-

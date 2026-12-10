@@ -1,0 +1,381 @@
+import { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { getTraineeBalances } from '@/api/school/trainees';
+import { recordManualPayment, listPayments, downloadReceiptBlob } from '@/api/school/payments';
+import { listMethods as listPaymentMethods } from '@/api/school/paymentMethods';
+import { listCourses } from '@/api/school/courses';
+import { QUERY_KEYS } from '@/utils/constants';
+import { useToast } from '@/hooks/useToast';
+import { errorMessage } from '@/utils/errorMessage';
+import { formatMoney, toCents } from '@/utils/formatMoney';
+import { downloadBlob, printBlob } from '@/utils/download';
+import { Card, Button, Input, FormField, Select, Badge, Modal, Spinner, EmptyState, Alert } from '@/components/ui';
+
+const paymentSchema = z.object({
+  traineeId: z.string().min(1, 'Trainee required'),
+  courseId: z.string().min(1, 'Course required'),
+  amount: z.string().min(1, 'Amount required'),
+  methodId: z.string().min(1, 'Method required'),
+  reference: z.string().optional(),
+});
+
+export default function FeesPage() {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  
+  // Search states
+  const [traineeSearch, setTraineeSearch] = useState('');
+  const [historySearch, setHistorySearch] = useState('');
+
+  // Modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTrainee, setSelectedTrainee] = useState<any>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  
+  // Post-payment state
+  const [successPayment, setSuccessPayment] = useState<any>(null);
+  const [isDownloading, setIsDownloading] = useState<string | null>(null);
+
+  // Queries
+  const { data: dashboardData, isLoading, isError, error } = useQuery({ 
+    queryKey: ['finance-dashboard'], 
+    queryFn: getTraineeBalances 
+  });
+
+  const { data: paymentsData } = useQuery({ 
+    queryKey: [QUERY_KEYS.PAYMENTS], 
+    queryFn: () => listPayments() 
+  });
+
+  const { data: methodsData } = useQuery({ queryKey: [QUERY_KEYS.PAYMENT_METHODS], queryFn: () => listPaymentMethods() });
+  const { data: coursesData } = useQuery({ queryKey: [QUERY_KEYS.COURSES], queryFn: () => listCourses() });
+
+  const payments = paymentsData?.items || [];
+  const methods = methodsData?.items || (Array.isArray(methodsData) ? methodsData : []);
+  const courses = coursesData?.items || (Array.isArray(coursesData) ? coursesData : []);
+  const activeMethods = methods.filter((m: any) => m.isActive);
+
+  const form = useForm({
+    resolver: zodResolver(paymentSchema),
+    defaultValues: { traineeId: '', courseId: '', amount: '', methodId: '', reference: '' }
+  });
+
+  const recordMutation = useMutation({
+    mutationFn: recordManualPayment,
+    onSuccess: (data) => {
+      toast({ title: 'Payment recorded', variant: 'success' });
+      qc.invalidateQueries({ queryKey: ['finance-dashboard'] });
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.PAYMENTS] });
+      setIsModalOpen(false);
+      form.reset();
+      setSelectedTrainee(null);
+      setFormError(null);
+      setSuccessPayment(data);
+    },
+    onError: (err) => setFormError(errorMessage(err)),
+  });
+
+  const handleOpenModal = (trainee: any) => {
+    setSelectedTrainee(trainee);
+    
+    let defaultCourseId = '';
+    if (trainee.courses.length === 1) {
+      const matchingCourse = courses.find((c: any) => c.title === trainee.courses[0]);
+      if (matchingCourse) defaultCourseId = matchingCourse._id;
+    }
+
+    form.reset({
+      traineeId: trainee.trainee._id,
+      amount: trainee.balance > 0 ? (trainee.balance / 100).toString() : '',
+      reference: '',
+      methodId: '',
+      courseId: defaultCourseId,
+    });
+    
+    setIsModalOpen(true);
+  };
+
+  const onSubmit = form.handleSubmit((v) => {
+    setFormError(null);
+    recordMutation.mutate({ ...v, amountCents: toCents(v.amount) });
+  });
+
+  const handleDownload = async (paymentId: string, receiptNo: string) => {
+    setIsDownloading(paymentId);
+    try {
+      const blob = await downloadReceiptBlob(paymentId);
+      downloadBlob(blob, `Receipt-${receiptNo}.pdf`);
+    } catch (err) {
+      toast({ title: 'Download failed', message: errorMessage(err), variant: 'danger' });
+    } finally {
+      setIsDownloading(null);
+    }
+  };
+
+  const handlePrint = async (paymentId: string) => {
+    try {
+      const blob = await downloadReceiptBlob(paymentId);
+      printBlob(blob);
+    } catch (err) {
+      toast({ title: 'Print failed', message: errorMessage(err), variant: 'danger' });
+    }
+  };
+
+  // Derived filtered data
+  const { totalRevenueCents, totalOutstandingCents, ledgers } = dashboardData || {};
+
+  const filteredLedgers = useMemo(() => {
+    if (!ledgers) return [];
+    if (!traineeSearch.trim()) return ledgers;
+    const term = traineeSearch.toLowerCase();
+    return ledgers.filter((row: any) => 
+      row.trainee.name.toLowerCase().includes(term) || 
+      row.trainee.admissionNumber.toLowerCase().includes(term)
+    );
+  }, [ledgers, traineeSearch]);
+
+  const filteredPayments = useMemo(() => {
+    if (!payments) return [];
+    if (!historySearch.trim()) return payments;
+    const term = historySearch.toLowerCase();
+    return payments.filter((p: any) => 
+      p.receiptNo.toLowerCase().includes(term) ||
+      (p.trainee?.name || '').toLowerCase().includes(term) ||
+      (p.trainee?.admissionNumber || '').toLowerCase().includes(term)
+    );
+  }, [payments, historySearch]);
+
+  if (isLoading) return <div className="p-12 flex justify-center"><Spinner size="lg" /></div>;
+  if (isError) return <div className="p-12"><Alert variant="danger" title="Error">{errorMessage(error)}</Alert></div>;
+
+  return (
+    <div className="space-y-8">
+      {/* 1. Header & KPIs */}
+      <div>
+        <h1 className="text-2xl font-bold text-text">Fees & Finance</h1>
+        <p className="mt-1 text-sm text-text-muted">Monitor revenue, outstanding balances, and record payments.</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card className="p-6 bg-primary text-primary-fg border-none">
+          <p className="text-sm font-medium text-primary-fg/80 uppercase tracking-wider">Total Revenue Collected</p>
+          <p className="mt-2 text-3xl font-bold">{formatMoney(totalRevenueCents || 0)}</p>
+        </Card>
+        <Card className="p-6 bg-warning/10 border-warning/20">
+          <p className="text-sm font-medium text-warning uppercase tracking-wider">Total Outstanding Fees</p>
+          <p className="mt-2 text-3xl font-bold text-warning">{formatMoney(totalOutstandingCents || 0)}</p>
+        </Card>
+      </div>
+
+      {/* 2. Trainee Balances */}
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg font-semibold text-text">Trainee Balances</h2>
+          <Input 
+            placeholder="Search by name or adm no..." 
+            value={traineeSearch}
+            onChange={(e) => setTraineeSearch(e.target.value)}
+            className="max-w-xs"
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-muted">
+              <tr>
+                <th className="px-5 py-3 font-medium text-text-muted">Trainee</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Courses</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Expected</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Paid</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Balance</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filteredLedgers.map((row: any) => (
+                <tr key={row.trainee._id} className="hover:bg-surface-muted">
+                  <td className="px-5 py-3">
+                    <p className="font-medium text-text">{row.trainee.name}</p>
+                    <p className="text-xs text-text-muted">{row.trainee.admissionNumber}</p>
+                  </td>
+                  <td className="px-5 py-3 text-text-muted">
+                    <ul className="list-disc list-inside text-xs">
+                      {row.courses.map((c: string, i: number) => <li key={i}>{c}</li>)}
+                    </ul>
+                  </td>
+                  <td className="px-5 py-3 text-right font-mono text-text-muted">{formatMoney(row.expectedFees)}</td>
+                  <td className="px-5 py-3 text-right font-mono text-success">{formatMoney(row.totalPaid)}</td>
+                  <td className="px-5 py-3 text-right font-mono font-bold">
+                    <span className={row.balance > 0 ? 'text-danger' : 'text-success'}>
+                      {formatMoney(row.balance)}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    <Button 
+                      variant={row.balance > 0 ? 'primary' : 'outline'} 
+                      size="sm" 
+                      onClick={() => handleOpenModal(row)}
+                    >
+                      {row.balance > 0 ? 'Record Payment' : 'View / Pay'}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {filteredLedgers.length === 0 && <EmptyState title="No matching trainee balances" />}
+      </Card>
+
+      {/* 3. Transaction History */}
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg font-semibold text-text">Transaction History</h2>
+          <Input 
+            placeholder="Search by receipt or trainee..." 
+            value={historySearch}
+            onChange={(e) => setHistorySearch(e.target.value)}
+            className="max-w-xs"
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-muted">
+              <tr>
+                <th className="px-5 py-3 font-medium text-text-muted">Receipt No</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Trainee</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Amount</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Date</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Status</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filteredPayments.map((p: any) => (
+                <tr key={p._id} className="hover:bg-surface-muted">
+                  <td className="px-5 py-3 font-mono text-xs">{p.receiptNo}</td>
+                  <td className="px-5 py-3">
+                    <p className="font-medium text-text">{p.trainee?.name || 'Unknown'}</p>
+                    <p className="text-xs text-text-muted">{p.trainee?.admissionNumber}</p>
+                  </td>
+                  <td className="px-5 py-3 font-medium text-text">{formatMoney(p.amountCents)}</td>
+                  <td className="px-5 py-3 text-text-muted">{new Date(p.paidAt).toLocaleDateString()}</td>
+                  <td className="px-5 py-3">
+                    <Badge variant={p.status === 'completed' ? 'success' : 'danger'}>{p.status}</Badge>
+                  </td>
+                  <td className="px-5 py-3 text-right space-x-2">
+                    {p.status === 'completed' && (
+                      <>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          loading={isDownloading === p._id}
+                          onClick={() => handleDownload(p._id, p.receiptNo)}
+                        >
+                          Download
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => handlePrint(p._id)}
+                        >
+                          Print
+                        </Button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {filteredPayments.length === 0 && <EmptyState title="No matching transactions" />}
+      </Card>
+
+      {/* Payment Modal */}
+      <Modal open={isModalOpen} onClose={() => !recordMutation.isPending && setIsModalOpen(false)} title="Record Payment">
+        <form onSubmit={onSubmit} className="space-y-4">
+          {selectedTrainee && (
+            <div className="bg-surface-muted p-4 rounded-md mb-4 border border-border">
+              <p className="font-semibold text-text">{selectedTrainee.trainee.name}</p>
+              <p className="text-sm text-text-muted">{selectedTrainee.trainee.admissionNumber}</p>
+              <div className="flex gap-4 mt-2 text-sm">
+                <p>Paid: <span className="font-medium text-success">{formatMoney(selectedTrainee.totalPaid)}</span></p>
+                <p>Balance: <span className="font-medium text-danger">{formatMoney(selectedTrainee.balance)}</span></p>
+              </div>
+            </div>
+          )}
+
+          <FormField label="Course" required error={form.formState.errors.courseId?.message}>
+            <Select 
+              options={courses
+                .filter((c: any) => selectedTrainee?.courses.includes(c.title))
+                .map((c: any) => ({ value: c._id, label: c.title }))
+              } 
+              {...form.register('courseId')} 
+            />
+            <input type="hidden" {...form.register('traineeId')} />
+          </FormField>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Amount (KES)" required error={form.formState.errors.amount?.message}>
+              <Input type="number" step="0.01" {...form.register('amount')} />
+            </FormField>
+            <FormField label="Payment Method" required error={form.formState.errors.methodId?.message}>
+              <Select 
+                placeholder="Select method"
+                options={activeMethods.map((m: any) => ({ value: m._id, label: m.name }))} 
+                {...form.register('methodId')} 
+              />
+            </FormField>
+          </div>
+
+          <FormField label="Reference / Code">
+            <Input {...form.register('reference')} placeholder="e.g. Bank ref, M-Pesa code" />
+          </FormField>
+
+          {formError && <Alert variant="danger">{formError}</Alert>}
+
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
+            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary" loading={recordMutation.isPending}>Save Payment</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Success Overlay */}
+      <Modal open={!!successPayment} onClose={() => setSuccessPayment(null)} title="Payment Successful">
+        <div className="text-center space-y-6 py-4">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success/20 text-success">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-8 w-8">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          
+          <div>
+            <h3 className="text-xl font-bold text-text">Payment Recorded</h3>
+            <p className="text-sm text-text-muted mt-1">Receipt: {successPayment?.receiptNo}</p>
+            <p className="text-2xl font-bold text-primary mt-2">{formatMoney(successPayment?.amountCents || 0)}</p>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center pt-4 border-t border-border">
+            <Button 
+              variant="outline" 
+              onClick={() => handleDownload(successPayment._id, successPayment.receiptNo)}
+            >
+              Download Receipt
+            </Button>
+            <Button 
+              variant="primary" 
+              onClick={() => handlePrint(successPayment._id)}
+            >
+              Print Receipt
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

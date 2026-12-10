@@ -25,12 +25,7 @@ export const listApplicants = asyncHandler(async (req, res) => {
     Applicant.countDocuments(filter),
   ]);
 
-  const normalizedItems = items.map((applicant) => ({
-    ...applicant,
-    status: applicant.status || 'pending',
-  }));
-
-  return success(res, { items: normalizedItems, meta: buildMeta(total, page, limit) }, 'OK');
+  return success(res, { items, meta: buildMeta(total, page, limit) }, 'OK');
 });
 
 export const acceptApplicant = asyncHandler(async (req, res) => {
@@ -79,6 +74,7 @@ export const acceptApplicant = asyncHandler(async (req, res) => {
 
   const brand = await getBrand();
   const offerDownloadUrl = `${env.APP_URL}/offer-letter?ref=${applicant.referenceNumber}`;
+  const admitUrl = `${env.APP_URL}/admit-online?ref=${applicant.referenceNumber}`;
   
   dispatch(
     () => emailService.offerLetter({ 
@@ -87,7 +83,8 @@ export const acceptApplicant = asyncHandler(async (req, res) => {
       name: applicant.name, 
       courseName: courseTitle,
       referenceNumber: applicant.referenceNumber,
-      downloadUrl: offerDownloadUrl
+      downloadUrl: offerDownloadUrl,
+      admitUrl: admitUrl
     }),
     { occasion: 'offerLetter', applicantId: String(applicant._id) }
   );
@@ -122,6 +119,7 @@ export const resendOfferLetter = asyncHandler(async (req, res) => {
 
   const brand = await getBrand();
   const offerDownloadUrl = `${env.APP_URL}/offer-letter?ref=${applicant.referenceNumber}`;
+  const admitUrl = `${env.APP_URL}/admit-online?ref=${applicant.referenceNumber}`;
   
   dispatch(
     () => emailService.offerLetter({ 
@@ -130,7 +128,8 @@ export const resendOfferLetter = asyncHandler(async (req, res) => {
       name: applicant.name, 
       courseName: applicant.courseName || 'General Admission',
       referenceNumber: applicant.referenceNumber,
-      downloadUrl: offerDownloadUrl
+      downloadUrl: offerDownloadUrl,
+      admitUrl: admitUrl
     }),
     { occasion: 'offerLetterResend', applicantId: String(applicant._id) }
   );

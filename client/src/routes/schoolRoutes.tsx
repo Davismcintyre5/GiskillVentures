@@ -23,6 +23,7 @@ import TraineesPage from '@/pages/school/trainees/TraineesPage';
 import CreateTraineePage from '@/pages/school/trainees/CreateTraineePage';
 import TraineeDetailPage from '@/pages/school/trainees/TraineeDetailPage';
 import EditTraineePage from '@/pages/school/trainees/EditTraineePage';
+import FeesPage from '@/pages/school/fees/FeesPage';
 
 import ApplicantsPage from '@/pages/school/applicants/ApplicantsPage';
 
@@ -61,7 +62,7 @@ export const schoolRoutes = (
         <Route path="trainees/:id/edit" element={<EditTraineePage />} />
 
         <Route path="applicants" element={<ApplicantsPage />} />
-        <Route path="fees" element={<ComingSoon title="Fees & Payments" />} />
+        <Route path="fees" element={<FeesPage />} />
         <Route path="assessments" element={<ComingSoon title="Assessments" />} />
         <Route path="certificates" element={<ComingSoon title="Certificates" />} />
         <Route path="analytics" element={<AnalyticsPage />} />

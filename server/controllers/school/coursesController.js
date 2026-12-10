@@ -19,22 +19,22 @@ export const listCourses = asyncHandler(async (req, res) => {
     Course.countDocuments(filter),
   ]);
 
-  return success(res, items, 'OK', buildMeta(total, page, limit));
+  return success(res, { items, meta: buildMeta(total, page, limit) }, 'OK');
 });
 
 export const createCourse = asyncHandler(async (req, res) => {
   const { 
     title, description, shortDescription, durationWeeks, 
-    feeCents, feeUsdCents, category, level, curriculum, intakeMonths,
-    clientRateCents, clientRateUsdCents, specialistSharePercent, installmentPlan, isPublished
+    feeCents, feeUsdCents, depositCents, category, level, curriculum, intakeMonths,
+    clientRateCents, clientRateUsdCents, installmentPlan
   } = req.body;
 
   const slug = await uniqueSlug(Course, title);
 
   const course = await Course.create({
     title, slug, description, shortDescription, durationWeeks,
-    feeCents, feeUsdCents, category, level, curriculum, intakeMonths,
-    clientRateCents, clientRateUsdCents, specialistSharePercent, installmentPlan, isPublished,
+    feeCents, feeUsdCents, depositCents, category, level, curriculum, intakeMonths,
+    clientRateCents, clientRateUsdCents, installmentPlan,
     createdBy: req.user.id,
   });
 
@@ -47,7 +47,7 @@ export const updateCourse = asyncHandler(async (req, res) => {
 
   const allowed = [
     'title', 'description', 'shortDescription', 'thumbnailUrl', 'brochureUrl',
-    'durationWeeks', 'feeCents', 'feeUsdCents', 'clientRateCents', 'clientRateUsdCents',
+    'durationWeeks', 'feeCents', 'feeUsdCents', 'depositCents', 'clientRateCents', 'clientRateUsdCents',
     'specialistSharePercent', 'installmentPlan', 'category', 'level', 'curriculum',
     'intakeMonths', 'requirements', 'outcomes', 'isPublished', 'isArchived',
     'newMaterialEmailEnabled', 'certificateThresholdPercent', 'trainers'

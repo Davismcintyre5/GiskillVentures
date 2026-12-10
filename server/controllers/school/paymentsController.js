@@ -15,6 +15,8 @@ import { dispatch } from '../../utils/dispatcher.js';
 import emailService from '../../services/emailService.js';
 import smsService from '../../services/smsService.js';
 import { getRedis } from '../../config/redis.js';
+import { generateReceiptPdf } from '../../services/receiptPdfService.js'; // <-- We need to create this
+import logger from '../../utils/logger.js';
 
 export const listPayments = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
@@ -31,10 +33,10 @@ export const listPayments = asyncHandler(async (req, res) => {
     Payment.countDocuments(filter),
   ]);
 
-  return success(res, items, 'OK', buildMeta(total, page, limit));
+  return success(res, { items, meta: buildMeta(total, page, limit) }, 'OK');
 });
 
-export const recordPayment = asyncHandler(async (req, res) => {
+export const recordManualPayment = asyncHandler(async (req, res) => {
   const { traineeId, courseId, amountCents, methodId, reference, notes } = req.body;
 
   const trainee = await Trainee.findById(traineeId);
@@ -44,7 +46,7 @@ export const recordPayment = asyncHandler(async (req, res) => {
   if (!course) throw ApiError.notFound('Course not found');
 
   const method = await PaymentMethod.findById(methodId);
-  if (!method || !method.isActive) throw ApiError.badRequest('Invalid payment method');
+  if (!method || !method.isActive) throw ApiError.badRequest('Invalid or inactive payment method');
 
   const enrollment = await Enrollment.findOne({ trainee: traineeId, course: courseId });
 
@@ -64,11 +66,42 @@ export const recordPayment = asyncHandler(async (req, res) => {
 
   const brand = await getBrand();
   const amountFormatted = formatMoney(amountCents, brand.currency);
+  const receiptDownloadUrl = `${process.env.API_URL}/api/school/payments/${payment._id}/receipt`;
 
-  dispatch(() => emailService.paymentReceipt({ to: trainee.email, brand, name: trainee.name, amountFormatted, receiptNo, balanceFormatted: 'Pending', pdfUrl: '#' }), { occasion: 'paymentReceipt' });
-  dispatch(() => smsService.paymentReceivedTrainee({ to: trainee.phone, brand, name: trainee.name, amountFormatted, receiptNo, balanceFormatted: 'Pending' }), { occasion: 'paymentReceivedTrainee' });
+  dispatch(() => emailService.paymentReceipt({ 
+    to: trainee.email, brand, name: trainee.name, amountFormatted, receiptNo, 
+    pdfUrl: receiptDownloadUrl 
+  }), { occasion: 'paymentReceipt' });
 
-  return success(res, payment, 'Payment recorded');
+  dispatch(() => smsService.paymentReceivedTrainee({ 
+    to: trainee.phone, brand, name: trainee.name, amountFormatted, receiptNo
+  }), { occasion: 'paymentReceivedTrainee' });
+
+  return success(res, payment, 'Payment recorded successfully');
+});
+
+export const downloadReceipt = asyncHandler(async (req, res) => {
+  const payment = await Payment.findById(req.params.id)
+    .populate('trainee', 'name admissionNumber')
+    .populate('course', 'title')
+    .populate('method', 'name')
+    .lean();
+
+  if (!payment) throw ApiError.notFound('Payment not found');
+  if (payment.status !== PAYMENT_STATUS.COMPLETED) throw ApiError.badRequest('Cannot download receipt for voided payment');
+
+  const school = await School.findOne().lean();
+  
+  try {
+    const pdfBuffer = await generateReceiptPdf({ school, payment });
+    
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Receipt-${payment.receiptNo}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    logger.error({ err, paymentId: payment._id }, 'Failed to generate receipt PDF');
+    throw ApiError.internal('Could not generate receipt PDF');
+  }
 });
 
 export const voidPayment = asyncHandler(async (req, res) => {
@@ -86,4 +119,4 @@ export const voidPayment = asyncHandler(async (req, res) => {
   return success(res, payment, 'Payment voided');
 });
 
-export default { listPayments, recordPayment, voidPayment };
+export default { listPayments, recordManualPayment, downloadReceipt, voidPayment };

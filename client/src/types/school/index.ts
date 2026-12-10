@@ -38,76 +38,12 @@ export interface School {
   smsSenderId: string;
   domain: string;
   timezone: string;
-  studyAbroad?: StudyAbroadContent;
-  sponsorPackages?: SponsorPackage[];
-  operations?: SchoolOperations;
 }
 
-export interface StudyAbroadPackage {
-  _id?: ID;
-  title: string;
-  description: string;
-  minimumFeeCents: number;
-  maximumFeeCents: number;
-  paymentNote: string;
-}
-
-export interface StudyAbroadContent {
-  heading: string;
-  introduction: string;
-  portalTitle: string;
-  portalDescription: string;
-  disclaimer: string;
-  packages: StudyAbroadPackage[];
-}
-
-export interface SponsorPackage {
-  _id?: ID;
-  title: string;
-  amountCents: number;
-  description: string;
-  minimumContribution?: boolean;
-}
-
-export interface SchoolOperations {
-  intakeWindow: string;
-  officialTrainingLaunch: string;
-  schedule: string;
-  trainers: string;
-  equipment: string;
-}
-
-export interface SystemSettings {
-  _id: ID;
-  maintenance: {
-    web: 'on' | 'off';
-    staff: 'on' | 'off';
-    trainee: 'on' | 'off';
-    message: string;
-    updatedAt: string;
-    updatedBy: string | null;
-  };
-  emailEnabled: boolean;
-  smsEnabled: boolean;
-  certificateAutoIssue: boolean;
-  notificationEmailEnabled: boolean;
-  maintenanceAlertThresholdHours: number;
-  backupEnabled: boolean;
-  backupFrequency: 'daily' | 'weekly' | 'monthly';
-  backupRetentionDays: number;
-  backupEmailOnComplete: boolean;
-  backupEmailRecipients: string[];
-}
-
-export interface UserAccount {
-  _id: ID;
-  name: string;
-  email: string;
-  phone: string;
-  role: 'super_admin' | 'admin' | 'accountant' | 'trainer';
-  isActive: boolean;
-  trainerRef?: ID;
-  createdAt: string;
+export interface PaymentMethodEnvironmentStatus {
+  environment: string;
+  ready: boolean;
+  missingVariables: string[];
 }
 
 export interface PaymentMethod {
@@ -115,25 +51,13 @@ export interface PaymentMethod {
   name: string;
   code: string;
   type: 'mpesa' | 'bank' | 'cash' | 'card' | 'other';
-  mode: 'manual' | 'online';
-  config: Record<string, string>;
-  environmentStatus: {
-    environment: string;
-    ready: boolean;
-    missingVariables: string[];
-  } | null;
-  configurationReady: boolean;
+  mode: 'online' | 'manual';
   isActive: boolean;
-}
-
-export interface LegalDocument {
-  _id: ID;
-  type: 'terms' | 'privacy' | 'refund' | 'cookie';
-  version: number;
-  title: string;
-  content: string;
-  effectiveAt: string;
-  isCurrent: boolean;
+  configurationReady: boolean;
+  config: Record<string, string>;
+  environmentStatus?: PaymentMethodEnvironmentStatus;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Course {
@@ -165,37 +89,13 @@ export interface Course {
   certificateThresholdPercent: number;
 }
 
-export interface Module {
-  _id: ID;
-  course: ID;
-  title: string;
-  description: string;
-  order: number;
-  isPublished: boolean;
-}
-
-export interface Lesson {
-  _id: ID;
-  module: ID;
-  course: ID;
-  title: string;
-  type: 'text' | 'video' | 'pdf' | 'link' | 'quiz';
-  content: string;
-  videoUrl: string;
-  pdfUrl: string;
-  externalLink: string;
-  durationMinutes: number;
-  order: number;
-  isPublished: boolean;
-  attachments: string[];
-}
-
 export interface Trainee {
   _id: ID;
   admissionNumber: string;
   name: string;
   email: string;
   phone: string;
+  idNumber?: string;
   userId?: ID;
   dateOfBirth?: string;
   gender?: string;
@@ -207,20 +107,6 @@ export interface Trainee {
   specializations: string[];
   isActive: boolean;
   admissionDate: string;
-}
-
-export interface Applicant {
-  _id: ID;
-  name: string;
-  email: string;
-  phone: string;
-  courseId?: ID;
-  courseName: string;
-  message: string;
-  status: 'pending' | 'accepted' | 'rejected';
-  rejectionReason?: string;
-  traineeId?: ID;
-  createdAt: string;
 }
 
 export interface Enrollment {
@@ -246,57 +132,8 @@ export interface Payment {
   methodCode: string;
   reference: string;
   notes: string;
-  status: 'completed' | 'voided';
+  status: 'completed' | 'voided' | 'pending' | 'failed';
   paidAt: string;
   recordedBy: ID;
   voidReason?: string;
-}
-
-export interface Assessment {
-  _id: ID;
-  course: ID | Course;
-  trainee: ID | Trainee;
-  type: 'practical' | 'theory';
-  title: string;
-  score: number;
-  maxScore: number;
-  passed: boolean;
-  feedback: string;
-  assessedAt: string;
-}
-
-export interface Certificate {
-  _id: ID;
-  certificateNo: string;
-  verificationId: string;
-  trainee: ID | Trainee;
-  course: ID | Course;
-  enrollment: ID;
-  pdfUrl: string;
-  qrUrl: string;
-  externalIssuer?: string;
-  issuedAt: string;
-  status: 'issued' | 'revoked';
-}
-
-export interface Backup {
-  _id: ID;
-  status: 'running' | 'success' | 'failed' | 'deleted';
-  sizeBytes: number;
-  storage: 'cloudinary' | 'local';
-  location: string;
-  startedAt: string;
-  finishedAt?: string;
-  durationMs: number;
-  triggeredBy: 'manual' | 'scheduler' | 'upload';
-  triggeredByUserId?: ID;
-  error?: string;
-}
-
-export interface SchoolAnalytics {
-  totalTrainees: number;
-  totalCourses: number;
-  totalEnrollments: number;
-  totalRevenueCents: number;
-  recentEnrollments: Enrollment[];
 }

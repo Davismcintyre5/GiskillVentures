@@ -10,12 +10,12 @@ const courseSchema = new mongoose.Schema(
     brochureUrl: { type: String, default: '' },
     durationWeeks: { type: Number, default: 0 },
     
-    // Trainee tuition
     feeCents: { type: Number, required: true, min: 0, default: 0 },
     feeUsdCents: { type: Number, default: 0, min: 0 },
-    installmentPlan: { type: String, default: '' }, // e.g. "KES 3,000 deposit + KES 2,000 (Wk 2)"
+    depositCents: { type: Number, default: 0, min: 0 }, // NEW: Minimum deposit for admission
     
-    // Client Service Rates (for the 50/50 split later)
+    installmentPlan: { type: String, default: '' },
+    
     clientRateCents: { type: Number, default: 0 },
     clientRateUsdCents: { type: Number, default: 0 },
     specialistSharePercent: { type: Number, default: 50, min: 0, max: 100 },

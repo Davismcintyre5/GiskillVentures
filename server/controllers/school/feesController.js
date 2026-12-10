@@ -1,38 +1,66 @@
 import Enrollment from '../../models/Enrollment.js';
 import Payment from '../../models/Payment.js';
-import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
 import { PAYMENT_STATUS } from '../../utils/constants.js';
 
-export const getTraineeBalance = asyncHandler(async (req, res) => {
-  const enrollments = await Enrollment.find({ trainee: req.params.traineeId })
+export const getFinanceDashboard = asyncHandler(async (req, res) => {
+  const enrollments = await Enrollment.find({ status: 'active' })
     .populate('course', 'title feeCents')
+    .populate('trainee', 'name admissionNumber phone email')
     .lean();
 
-  const payments = await Payment.find({ trainee: req.params.traineeId, status: PAYMENT_STATUS.COMPLETED }).lean();
-  const totalPaidCents = payments.reduce((sum, p) => sum + p.amountCents, 0);
+  const payments = await Payment.find({ status: PAYMENT_STATUS.COMPLETED })
+    .select('trainee amountCents')
+    .lean();
 
-  let totalFeeCents = 0;
-  const ledger = enrollments.map(e => {
-    const courseFee = e.feeAtEnrollmentCents || e.course?.feeCents || 0;
-    totalFeeCents += courseFee;
-    return {
-      enrollmentId: e._id,
-      course: e.course,
-      feeCents: courseFee,
-    };
+  const traineeMap = new Map();
+
+  enrollments.forEach((e) => {
+    if (!e.trainee) return;
+    const tId = e.trainee._id.toString();
+    if (!traineeMap.has(tId)) {
+      traineeMap.set(tId, {
+        trainee: e.trainee,
+        expectedFees: 0,
+        totalPaid: 0,
+        balance: 0,
+        courses: []
+      });
+    }
+    const expected = e.feeAtEnrollmentCents || e.course?.feeCents || 0;
+    const record = traineeMap.get(tId);
+    record.expectedFees += expected;
+    if (e.course?.title) {
+      record.courses.push(e.course.title);
+    }
   });
 
-  const balanceCents = Math.max(0, totalFeeCents - totalPaidCents);
+  payments.forEach((p) => {
+    const tId = p.trainee.toString();
+    if (traineeMap.has(tId)) {
+      traineeMap.get(tId).totalPaid += p.amountCents;
+    }
+  });
+
+  let totalRevenueCents = 0;
+  let totalOutstandingCents = 0;
+  const ledgers = [];
+
+  traineeMap.forEach((record) => {
+    record.balance = Math.max(0, record.expectedFees - record.totalPaid);
+    totalRevenueCents += record.totalPaid;
+    totalOutstandingCents += record.balance;
+    ledgers.push(record);
+  });
+
+  ledgers.sort((a, b) => b.balance - a.balance);
 
   return success(res, {
-    ledger,
-    totalFeeCents,
-    totalPaidCents,
-    balanceCents,
-    payments
+    totalRevenueCents,
+    totalOutstandingCents,
+    ledgers
   });
 });
 
-export default { getTraineeBalance };
+export default { getFinanceDashboard };

@@ -2,32 +2,27 @@ import { request } from '../axios';
 import type { ApiResponse } from '@/types/common';
 import type { PaymentMethod } from '@/types/school';
 
-export const listMethods = async () => {
-  const res = await request<ApiResponse<PaymentMethod[]>>({ url: '/school/payment-methods', method: 'GET' });
-  return res.data;
-};
-
-export type PaymentMethodPayload = {
-  name: string;
-  code: string;
-  type: PaymentMethod['type'];
-  details?: string;
-};
-export type PaymentMethodUpdate = {
+export interface PaymentMethodUpdate {
   isActive?: boolean;
   config?: Record<string, string>;
+}
+
+export const listMethods = async (): Promise<PaymentMethod[]> => {
+  const res = await request<ApiResponse<{ items: PaymentMethod[] } | PaymentMethod[]>>({ 
+    url: '/school/payment-methods', 
+    method: 'GET' 
+  });
+  
+  if (Array.isArray(res.data)) return res.data;
+  if (res.data && typeof res.data === 'object' && 'items' in res.data) return res.data.items;
+  return [];
 };
 
-export const createMethod = async (payload: PaymentMethodPayload) => {
-  const res = await request<ApiResponse<PaymentMethod>>({ url: '/school/payment-methods', method: 'POST', data: payload });
-  return res.data;
-};
-
-export const updateMethod = async (id: string, payload: PaymentMethodUpdate) => {
-  const res = await request<ApiResponse<PaymentMethod>>({
-    url: `/school/payment-methods/${encodeURIComponent(id)}`,
-    method: 'PATCH',
-    data: payload,
+export const updateMethod = async (id: string, payload: PaymentMethodUpdate): Promise<PaymentMethod> => {
+  const res = await request<ApiResponse<PaymentMethod>>({ 
+    url: `/school/payment-methods/${id}`, 
+    method: 'PATCH', 
+    data: payload 
   });
   return res.data;
 };
