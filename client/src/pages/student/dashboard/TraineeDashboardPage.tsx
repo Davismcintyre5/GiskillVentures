@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { request } from '@/api/axios';
 import { useSchool } from '@/hooks/useSchool';
 import { formatMoney } from '@/utils/formatMoney';
-import { QUERY_KEYS, ROUTES } from '@/utils/constants';
+import { ROUTES } from '@/utils/constants';
 import { Card, Spinner, Badge, Button, Alert } from '@/components/ui';
 
 interface DashboardData {
