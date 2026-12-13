@@ -5,63 +5,71 @@ import { runBackup } from '../services/backupService.js';
 import { dispatch } from '../utils/dispatcher.js';
 import emailService from '../services/emailService.js';
 import { formatFileSize } from '../utils/fileSize.js';
+import Backup from '../models/Backup.js';
 import logger from '../utils/logger.js';
 
-const CRON = '0 2 * * *';
-const NAIROBI_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Africa/Nairobi',
-  weekday: 'short',
-  day: 'numeric',
-});
-
-const isBackupDue = (frequency, date = new Date()) => {
-  const parts = Object.fromEntries(
-    NAIROBI_DATE_FORMATTER.formatToParts(date).map(({ type, value }) => [type, value]),
-  );
-  if (frequency === 'weekly') return parts.weekday === 'Sun';
-  if (frequency === 'monthly') return Number(parts.day) === 1;
-  return true;
-};
+const CRON = '0 * * * *'; 
 
 const run = async () => {
   const settings = await getSettingsConfig();
-  if (!settings.backupEnabled) {
-    logger.debug('backupRunner: disabled');
-    return;
+  if (!settings.backupEnabled) return;
+
+  const now = new Date();
+  
+  const nairobiTime = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Nairobi' }));
+  const currentHour = nairobiTime.getHours();
+  const currentDayOfWeek = nairobiTime.getDay(); // 0 = Sunday
+  const currentDayOfMonth = nairobiTime.getDate();
+
+
+  if (currentHour !== 2) return;
+
+ 
+  const startOfDay = new Date(nairobiTime);
+  startOfDay.setHours(0, 0, 0, 0);
+  
+  const existingBackup = await Backup.findOne({
+    status: 'success',
+    createdAt: { $gte: startOfDay }
+  });
+
+  if (existingBackup) return; 
+
+  let shouldRun = false;
+
+  if (settings.backupFrequency === 'daily') {
+    shouldRun = true;
+  } else if (settings.backupFrequency === 'weekly' && currentDayOfWeek === 0) {
+    shouldRun = true;
+  } else if (settings.backupFrequency === 'monthly' && currentDayOfMonth === 1) {
+    shouldRun = true;
   }
 
-  if (!isBackupDue(settings.backupFrequency)) {
-    logger.debug({ frequency: settings.backupFrequency }, 'backupRunner: not due');
-    return;
-  }
+  if (!shouldRun) return;
 
+  logger.info({ frequency: settings.backupFrequency }, 'backupRunner: Starting scheduled backup');
   const result = await runBackup({ triggeredBy: 'scheduler' });
 
-  if (!settings.backupEmailOnComplete || !settings.backupEmailRecipients?.length) {
-    logger.info({ success: result.success }, 'backupRunner: done');
-    return;
+  if (settings.backupEmailOnComplete && settings.backupEmailRecipients?.length > 0) {
+    const brand = await getBrand();
+    const backup = result.backup;
+
+    for (const recipient of settings.backupEmailRecipients) {
+      dispatch(
+        () =>
+          emailService.backupCompleted({
+            to: recipient,
+            brand,
+            status: backup?.status || 'unknown',
+            sizeFormatted: formatFileSize(backup?.sizeBytes || 0),
+            durationMs: backup?.durationMs || 0,
+            location: backup?.location || '',
+            error: backup?.error || '',
+          }),
+        { occasion: 'backupCompleted', backupId: String(backup?._id || '') },
+      );
+    }
   }
-
-  const brand = await getBrand();
-  const backup = result.backup;
-
-  for (const recipient of settings.backupEmailRecipients) {
-    dispatch(
-      () =>
-        emailService.backupCompleted({
-          to: recipient,
-          brand,
-          status: backup?.status || 'unknown',
-          sizeFormatted: formatFileSize(backup?.sizeBytes || 0),
-          durationMs: backup?.durationMs || 0,
-          location: backup?.location || '',
-          error: backup?.error || '',
-        }),
-      { occasion: 'backupCompleted', backupId: String(backup?._id || '') },
-    );
-  }
-
-  logger.info({ success: result.success }, 'backupRunner: done');
 };
 
 export const backupRunnerScheduler = {

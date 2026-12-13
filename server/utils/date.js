@@ -40,7 +40,7 @@ export const formatInTZ = (date, options = {}) => {
   }).format(d);
 };
 
-export const formatDateTimeTZ = (date) => {
+export const formatDateTime = (date) => {
   const d = toDate(date);
   if (!d) return '';
   return new Intl.DateTimeFormat('en-KE', {

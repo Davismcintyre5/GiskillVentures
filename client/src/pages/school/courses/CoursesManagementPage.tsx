@@ -17,10 +17,9 @@ const courseSchema = z.object({
   depositKes: z.string().min(1, 'Deposit required'),
   durationWeeks: z.string().min(1, 'Duration required'),
   category: z.string().min(2, 'Category required'),
-  level: z.enum(['beginner', 'intermediate', 'advanced', '']).superRefine((level, ctx) => {
-    if (!level) ctx.addIssue({ code: 'custom', message: 'Level required' });
-  }),
+  level: z.enum(['beginner', 'intermediate', 'advanced', '']),
   installmentPlan: z.string().optional(),
+  isPublished: z.boolean().optional(),
 });
 
 type CourseForm = z.infer<typeof courseSchema>;
@@ -39,9 +38,9 @@ export default function CoursesManagementPage() {
 
   const courses = data?.items || [];
 
-  const form = useForm<CourseForm>({
+  const form = useForm<CourseForm>({ 
     resolver: zodResolver(courseSchema),
-    defaultValues: { level: '' }
+    defaultValues: { level: 'beginner', isPublished: false }
   });
 
   const openModal = (course: any = null) => {
@@ -57,6 +56,7 @@ export default function CoursesManagementPage() {
         category: course.category,
         level: course.level,
         installmentPlan: course.installmentPlan || '',
+        isPublished: course.isPublished,
       });
     } else {
       form.reset({
@@ -66,12 +66,23 @@ export default function CoursesManagementPage() {
         depositKes: '',
         durationWeeks: '',
         category: '',
-        level: '',
+        level: 'beginner',
         installmentPlan: '',
+        isPublished: false,
       });
     }
     setIsModalOpen(true);
   };
+
+  const togglePublishMutation = useMutation({
+    mutationFn: ({ id, isPublished }: { id: string; isPublished: boolean }) => 
+      updateCourse(id, { isPublished }),
+    onSuccess: () => {
+      toast({ title: 'Status updated', variant: 'success' });
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.COURSES });
+    },
+    onError: (err) => toast({ title: 'Failed', message: errorMessage(err), variant: 'danger' }),
+  });
 
   const saveMutation = useMutation({
     mutationFn: async (values: CourseForm) => {
@@ -84,6 +95,7 @@ export default function CoursesManagementPage() {
         category: values.category,
         level: values.level,
         installmentPlan: values.installmentPlan,
+        isPublished: values.isPublished,
       };
       
       if (editingCourse) {
@@ -104,7 +116,7 @@ export default function CoursesManagementPage() {
   if (isLoading) return <div className="p-12 flex justify-center"><Spinner size="lg" /></div>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-full overflow-hidden">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text">Courses</h1>
@@ -116,39 +128,47 @@ export default function CoursesManagementPage() {
       </div>
 
       <Card className="overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-surface-muted">
-            <tr>
-              <th className="px-5 py-3 font-medium text-text-muted">Course</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Duration</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Total Fee</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Deposit</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Status</th>
-              <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {courses.map((course: any) => (
-              <tr key={course._id} className="hover:bg-surface-muted">
-                <td className="px-5 py-3">
-                  <p className="font-medium text-text">{course.title}</p>
-                  <p className="text-xs text-text-muted">{course.category}</p>
-                </td>
-                <td className="px-5 py-3 text-text-muted">{course.durationWeeks} weeks</td>
-                <td className="px-5 py-3 font-medium text-text">{formatMoney(course.feeCents)}</td>
-                <td className="px-5 py-3 font-medium text-accent">{formatMoney(course.depositCents || 0)}</td>
-                <td className="px-5 py-3">
-                  <Badge variant={course.isPublished ? 'success' : 'default'}>
-                    {course.isPublished ? 'Published' : 'Draft'}
-                  </Badge>
-                </td>
-                <td className="px-5 py-3 text-right">
-                  <Button variant="outline" size="sm" onClick={() => openModal(course)}>Edit</Button>
-                </td>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[800px] text-left text-sm">
+            <thead className="bg-surface-muted">
+              <tr>
+                <th className="px-5 py-3 font-medium text-text-muted">Course</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Duration</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Total Fee</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Deposit</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Status</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {courses.map((course: any) => (
+                <tr key={course._id} className="hover:bg-surface-muted">
+                  <td className="px-5 py-3">
+                    <p className="font-medium text-text">{course.title}</p>
+                    <p className="text-xs text-text-muted">{course.category}</p>
+                  </td>
+                  <td className="px-5 py-3 text-text-muted">{course.durationWeeks} weeks</td>
+                  <td className="px-5 py-3 font-medium text-text">{formatMoney(course.feeCents)}</td>
+                  <td className="px-5 py-3 font-medium text-accent">{formatMoney(course.depositCents || 0)}</td>
+                  <td className="px-5 py-3">
+                    <button
+                      onClick={() => togglePublishMutation.mutate({ id: course._id, isPublished: !course.isPublished })}
+                      disabled={togglePublishMutation.isPending && togglePublishMutation.variables?.id === course._id}
+                      className="focus:outline-none"
+                    >
+                      <Badge variant={course.isPublished ? 'success' : 'default'} className="cursor-pointer hover:opacity-80">
+                        {course.isPublished ? 'Published' : 'Draft'}
+                      </Badge>
+                    </button>
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    <Button variant="outline" size="sm" onClick={() => openModal(course)}>Edit</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {courses.length === 0 && <EmptyState title="No courses found" description="Create your first course to get started." />}
       </Card>
 
@@ -178,9 +198,8 @@ export default function CoursesManagementPage() {
             <FormField label="Duration (Weeks)" required error={form.formState.errors.durationWeeks?.message}>
               <Input type="number" {...form.register('durationWeeks')} />
             </FormField>
-            <FormField label="Level" required error={form.formState.errors.level?.message}>
+            <FormField label="Level" required>
               <Select 
-                placeholder="-- Select level --"
                 options={[
                   { value: 'beginner', label: 'Beginner' },
                   { value: 'intermediate', label: 'Intermediate' },
@@ -194,6 +213,18 @@ export default function CoursesManagementPage() {
           <FormField label="Category" required error={form.formState.errors.category?.message}>
             <Input {...form.register('category')} placeholder="e.g. Networking, Web Dev" />
           </FormField>
+
+          <div className="flex items-center gap-2 pt-2">
+            <input 
+              type="checkbox" 
+              id="isPublished" 
+              {...form.register('isPublished')} 
+              className="rounded border-border text-primary focus:ring-primary" 
+            />
+            <label htmlFor="isPublished" className="text-sm font-medium text-text">
+              Published (Visible on public website)
+            </label>
+          </div>
 
           {formError && <Alert variant="danger">{formError}</Alert>}
 

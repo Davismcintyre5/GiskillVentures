@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { login as loginApi, logout as logoutApi, me as meApi } from '@/api/public/auth';
+import { login as loginApi, logout as logoutApi } from '@/api/public/auth';
 import { refreshAccessToken, setAccessToken } from '@/api/axios';
 import type { AuthUser } from '@/types/user';
 import type { Role } from '@/utils/constants';
@@ -27,9 +27,7 @@ export const AuthContext = createContext<AuthContextValue>({
   user: null,
   isLoading: true,
   mustResetPassword: false,
-  login: async () => {
-    throw new Error('AuthContext not initialized');
-  },
+  login: async () => { throw new Error('AuthContext not initialized'); },
   logout: async () => {},
   refetchUser: async () => {},
   updateUser: () => {},
@@ -58,10 +56,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const tryRestoreSession = useCallback(async () => {
     try {
-      const token = await refreshAccessToken();
-      if (token) {
-        const { user: restored } = await meApi();
-        setUser(restored);
+      const { token, user: restoredUser } = await refreshAccessToken();
+
+      if (token && restoredUser) {
+        setUser(restoredUser);
       } else {
         setUser(null);
       }
@@ -106,7 +104,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [tryRestoreSession]);
 
   const updateUser = useCallback((updates: Partial<AuthUser>) => {
-    setUser((current) => current ? { ...current, ...updates } : current);
+    setUser((prev) => (prev ? { ...prev, ...updates } : null));
   }, []);
 
   const value = useMemo<AuthContextValue>(

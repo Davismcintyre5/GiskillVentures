@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useContext } from 'react';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useAuth } from '@/hooks/useAuth';
+import { AuthContext } from '@/context/AuthContext';
 import { errorMessage } from '@/utils/errorMessage';
 import { ROUTES } from '@/utils/constants';
 import { Button, Input, FormField, Alert, Logo, Card } from '@/components/ui';
@@ -16,7 +16,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export default function SchoolLoginPage() {
-  const { login, getDefaultRoute } = useAuth();
+  const { login, getDefaultRoute, user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
 
@@ -25,15 +25,21 @@ export default function SchoolLoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
+  const isSchoolRole = user && ['super_admin', 'admin', 'accountant'].includes(user.role);
+
+  if (isSchoolRole) {
+    return <Navigate to={getDefaultRoute(user.role)} replace />;
+  }
+
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
     try {
-      const user = await login(values.email, values.password);
+      const loggedInUser = await login(values.email, values.password);
       
-      if (user.mustResetPassword) {
+      if (loggedInUser.mustResetPassword) {
         navigate('/school/auth/change-password');
       } else {
-        navigate(getDefaultRoute(user.role));
+        navigate(getDefaultRoute(loggedInUser.role));
       }
     } catch (err) {
       setError(errorMessage(err));

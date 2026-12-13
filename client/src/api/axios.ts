@@ -15,7 +15,7 @@ export const api = axios.create({
 
 let accessToken: string | null = null;
 let isRefreshing = false;
-let refreshQueue: Array<(token: string | null) => void> = [];
+let refreshQueue: Array<(data: { token: string | null; user: any | null }) => void> = [];
 
 export const setAccessToken = (token: string | null) => {
   accessToken = token;
@@ -23,7 +23,7 @@ export const setAccessToken = (token: string | null) => {
 
 export const getAccessToken = () => accessToken;
 
-export const refreshAccessToken = async (): Promise<string | null> => {
+export const refreshAccessToken = async (): Promise<{ token: string | null; user: any | null }> => {
   if (isRefreshing) {
     return new Promise((resolve) => refreshQueue.push(resolve));
   }
@@ -31,22 +31,23 @@ export const refreshAccessToken = async (): Promise<string | null> => {
   isRefreshing = true;
 
   try {
-    const res = await axios.post<{ data: { accessToken: string } }>(
+    const res = await axios.post<{ data: { accessToken: string; user: any } }>(
       `${baseURL}/auth/refresh`,
       {},
       { withCredentials: true },
     );
     const token = res.data?.data?.accessToken || null;
+    const user = res.data?.data?.user || null;
+
     setAccessToken(token);
-    refreshQueue.forEach((resolve) => resolve(token));
+    refreshQueue.forEach((resolve) => resolve({ token, user }));
     refreshQueue = [];
-    return token;
+    return { token, user };
   } catch {
     setAccessToken(null);
-    refreshQueue.forEach((resolve) => resolve(null));
+    refreshQueue.forEach((resolve) => resolve({ token: null, user: null }));
     refreshQueue = [];
-    window.dispatchEvent(new Event('auth:logout'));
-    return null;
+    return { token: null, user: null };
   } finally {
     isRefreshing = false;
   }
@@ -73,7 +74,8 @@ api.interceptors.response.use(
       !original.url?.endsWith('/auth/login')
     ) {
       original._retry = true;
-      const token = await refreshAccessToken();
+      const { token } = await refreshAccessToken();
+
       if (token) {
         original.headers = original.headers || {};
         original.headers.Authorization = `Bearer ${token}`;

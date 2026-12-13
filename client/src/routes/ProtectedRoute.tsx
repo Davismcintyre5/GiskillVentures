@@ -30,7 +30,7 @@ export const ProtectedRoute = ({ allowedRoles, loginRoute }: ProtectedRouteProps
   }
 
   if (!user) {
-    const login = loginRoute || LOGIN_BY_ROLE[allowedRoles[0]] || ROUTES.LOGIN;
+    const login = loginRoute || LOGIN_BY_ROLE[allowedRoles[0]] || ROUTES.SCHOOL_LOGIN;
     return <Navigate to={login} state={{ from: location }} replace />;
   }
 

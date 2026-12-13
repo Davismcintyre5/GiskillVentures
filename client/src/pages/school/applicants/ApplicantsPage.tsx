@@ -78,7 +78,7 @@ export default function ApplicantsPage() {
   if (isLoading) return <div className="p-12 flex justify-center"><Spinner size="lg" /></div>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-full overflow-hidden">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text">Applicants</h1>
@@ -87,77 +87,79 @@ export default function ApplicantsPage() {
       </div>
 
       <Card className="overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-surface-muted">
-            <tr>
-              <th className="px-5 py-3 font-medium text-text-muted">Applicant</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Status</th>
-              <th className="px-5 py-3 font-medium text-text-muted">Ref / Adm</th>
-              <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {applicants.map((app: any) => (
-              <tr key={app._id} className="hover:bg-surface-muted">
-                <td className="px-5 py-3">
-                  <p className="font-medium text-text">{app.name}</p>
-                  <p className="text-xs text-text-muted">{app.email}</p>
-                  <p className="text-xs text-text-muted">{app.phone}</p>
-                </td>
-                <td className="px-5 py-3">
-                  <Badge variant={
-                    app.status === 'accepted' ? 'success' : 
-                    app.status === 'rejected' ? 'danger' : 'default'
-                  }>
-                    {app.status}
-                  </Badge>
-                </td>
-                <td className="px-5 py-3">
-                  {app.referenceNumber && <p className="font-mono text-xs">{app.referenceNumber}</p>}
-                  {app.traineeId && <Badge variant="info" className="mt-1">Admitted</Badge>}
-                </td>
-                <td className="px-5 py-3 text-right space-x-2">
-                  {app.traineeId ? (
-                    <Button variant="outline" size="sm" disabled>
-                      Complete
-                    </Button>
-                  ) : (
-                    <>
-                      {app.status === 'pending' && (
-                        <>
-                          <Button variant="primary" size="sm" onClick={() => acceptMutation.mutate(app._id)}>
-                            Accept
-                          </Button>
-                          <Button variant="danger" size="sm" onClick={() => setRejectId(app._id)}>
-                            Reject
-                          </Button>
-                        </>
-                      )}
-
-                      {app.status === 'accepted' && (
-                        <>
-                          <Button variant="outline" size="sm" onClick={() => downloadMutation.mutate(app.referenceNumber)}>
-                            Download
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => resendMutation.mutate(app._id)}>
-                            Resend
-                          </Button>
-                          <Button variant="accent" size="sm" onClick={() => admitMutation.mutate(app._id)}>
-                            Admit
-                          </Button>
-                        </>
-                      )}
-
-                      <Button variant="ghost" size="sm" onClick={() => setDeleteId(app._id)}>
-                        Delete
-                      </Button>
-                    </>
-                  )}
-                </td>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[800px] text-left text-sm">
+            <thead className="bg-surface-muted">
+              <tr>
+                <th className="px-5 py-3 font-medium text-text-muted">Applicant</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Status</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Ref / Adm</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {applicants.map((app: any) => (
+                <tr key={app._id} className="hover:bg-surface-muted">
+                  <td className="px-5 py-3">
+                    <p className="font-medium text-text">{app.name}</p>
+                    <p className="text-xs text-text-muted">{app.email}</p>
+                    <p className="text-xs text-text-muted">{app.phone}</p>
+                  </td>
+                  <td className="px-5 py-3">
+                    <Badge variant={
+                      app.status === 'accepted' ? 'success' : 
+                      app.status === 'rejected' ? 'danger' : 'default'
+                    }>
+                      {app.status}
+                    </Badge>
+                  </td>
+                  <td className="px-5 py-3">
+                    {app.referenceNumber && <p className="font-mono text-xs">{app.referenceNumber}</p>}
+                    {app.traineeId && <Badge variant="info" className="mt-1">Admitted</Badge>}
+                  </td>
+                  <td className="px-5 py-3 text-right space-x-2">
+                    {app.traineeId ? (
+                      <Button variant="outline" size="sm" disabled>
+                        Complete
+                      </Button>
+                    ) : (
+                      <>
+                        {app.status === 'pending' && (
+                          <>
+                            <Button variant="primary" size="sm" onClick={() => acceptMutation.mutate(app._id)}>
+                              Accept
+                            </Button>
+                            <Button variant="danger" size="sm" onClick={() => setRejectId(app._id)}>
+                              Reject
+                            </Button>
+                          </>
+                        )}
+
+                        {app.status === 'accepted' && (
+                          <>
+                            <Button variant="outline" size="sm" onClick={() => downloadMutation.mutate(app.referenceNumber)}>
+                              Download
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={() => resendMutation.mutate(app._id)}>
+                              Resend
+                            </Button>
+                            <Button variant="accent" size="sm" onClick={() => admitMutation.mutate(app._id)}>
+                              Admit
+                            </Button>
+                          </>
+                        )}
+
+                        <Button variant="ghost" size="sm" onClick={() => setDeleteId(app._id)}>
+                          Delete
+                        </Button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {applicants.length === 0 && (
           <EmptyState title="No applicants found" />
         )}

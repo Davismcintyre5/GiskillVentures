@@ -4,6 +4,7 @@ import publicRoutes from './public/index.js';
 import schoolRoutes from './school/index.js';
 import teacherRoutes from './teacher/index.js';
 import traineeRoutes from './trainee/index.js';
+import traineeAuthRoutes from './trainee/authRoutes.js'; 
 import webhookRoutes from './webhooks/index.js';
 import healthRoutes from './school/healthRoutes.js';
 
@@ -16,8 +17,11 @@ const router = Router();
 
 router.use('/school/health', healthRoutes);
 router.use('/auth', authRoutes);
+router.use('/public', publicRoutes);
 
-router.use('/public', maintenance('web'), publicRoutes);
+
+router.use('/trainee/auth', traineeAuthRoutes);
+
 router.use('/school', authenticate, maintenance('staff'), schoolRoutes);
 router.use('/teacher', authenticate, maintenance('staff'), requireTrainer, teacherRoutes);
 router.use('/trainee', authenticate, maintenance('trainee'), requireTrainee, traineeRoutes);

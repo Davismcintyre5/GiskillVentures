@@ -1,30 +1,36 @@
-import { Route } from 'react-router-dom';
+import { Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
+import TeacherLayout from '@/layouts/teacher/teacherLayout';
 import ComingSoon from './comingSoon';
-import PortalLayout from '@/layouts/portal/PortalLayout';
-import ProfilePage from '@/pages/account/ProfilePage';
+
+import TeacherLoginPage from '@/pages/teacher/auth/TeacherLoginPage';
+import TeacherForgotPasswordPage from '@/pages/teacher/auth/TeacherForgotPasswordPage';
+import TeacherResetPasswordPage from '@/pages/teacher/auth/TeacherResetPasswordPage';
+import TeacherChangePasswordPage from '@/pages/teacher/auth/TeacherChangePasswordPage';
 
 export const teacherRoutes = (
   <>
-    <Route path="/teacher/auth/login" element={<ComingSoon title="Teacher login" showBackHome={false} />} />
-    <Route path="/teacher/auth/forgot-password" element={<ComingSoon title="Forgot password" showBackHome={false} />} />
-    <Route path="/teacher/auth/reset-password/:token" element={<ComingSoon title="Reset password" showBackHome={false} />} />
-    <Route path="/teacher/auth/change-password" element={<ComingSoon title="Change password" showBackHome={false} />} />
+    <Route path="/teacher/auth/login" element={<TeacherLoginPage />} />
+    <Route path="/teacher/auth/forgot-password" element={<TeacherForgotPasswordPage />} />
+    <Route path="/teacher/auth/reset-password/:token" element={<TeacherResetPasswordPage />} />
+    <Route path="/teacher/auth/change-password" element={<TeacherChangePasswordPage />} />
 
     <Route
       path="/teacher"
       element={<ProtectedRoute allowedRoles={['trainer']} />}
     >
-      <Route element={<PortalLayout />}>
-        <Route path="dashboard" element={<ComingSoon title="Trainer dashboard" />} />
-        <Route path="courses" element={<ComingSoon title="My courses" />} />
-        <Route path="courses/:id" element={<ComingSoon title="Course details" />} />
+      <Route element={<TeacherLayout />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        
+        <Route path="dashboard" element={<ComingSoon title="Trainer Dashboard" />} />
+        <Route path="courses" element={<ComingSoon title="My Courses" />} />
+        <Route path="courses/:id" element={<ComingSoon title="Course Details" />} />
         <Route path="materials" element={<ComingSoon title="Materials" />} />
-        <Route path="live-sessions" element={<ComingSoon title="Live sessions" />} />
-        <Route path="trainees" element={<ComingSoon title="Trainees" />} />
+        <Route path="live-sessions" element={<ComingSoon title="Live Sessions" />} />
+        <Route path="students" element={<ComingSoon title="Trainees" />} />
         <Route path="grading" element={<ComingSoon title="Grading" />} />
         <Route path="notifications" element={<ComingSoon title="Notifications" />} />
-        <Route path="profile" element={<ProfilePage />} />
+        <Route path="profile" element={<ComingSoon title="Profile" />} />
       </Route>
     </Route>
   </>
