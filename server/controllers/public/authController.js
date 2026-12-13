@@ -19,7 +19,7 @@ const cookieBaseOpts = () => ({
   httpOnly: true,
   secure: isProd,
   sameSite: isProd ? 'strict' : 'lax',
-  domain: env.COOKIE_DOMAIN || undefined,
+  domain: isProd && env.COOKIE_DOMAIN ? env.COOKIE_DOMAIN : undefined,
   path: '/',
 });
 
@@ -34,6 +34,18 @@ const clearRefreshCookie = (res) => {
     ...cookieBaseOpts(),
     path: '/api/auth',
   });
+
+  if (!isProd && env.COOKIE_DOMAIN) {
+    res.clearCookie(REFRESH_COOKIE, {
+      ...cookieBaseOpts(),
+      domain: env.COOKIE_DOMAIN,
+    });
+    res.clearCookie(REFRESH_COOKIE, {
+      ...cookieBaseOpts(),
+      domain: env.COOKIE_DOMAIN,
+      path: '/api/auth',
+    });
+  }
 };
 
 const signAccess = (userId) => jwt.sign({ sub: userId }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN });
