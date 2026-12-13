@@ -8,6 +8,9 @@ import TeacherForgotPasswordPage from '@/pages/teacher/auth/TeacherForgotPasswor
 import TeacherResetPasswordPage from '@/pages/teacher/auth/TeacherResetPasswordPage';
 import TeacherChangePasswordPage from '@/pages/teacher/auth/TeacherChangePasswordPage';
 
+import TeacherDashboardPage from '@/pages/teacher/dashboard/TeacherDashboardPage';
+import TeacherProfilePage from '@/pages/teacher/profile/TeacherProfilePage';
+
 export const teacherRoutes = (
   <>
     <Route path="/teacher/auth/login" element={<TeacherLoginPage />} />
@@ -22,7 +25,9 @@ export const teacherRoutes = (
       <Route element={<TeacherLayout />}>
         <Route index element={<Navigate to="dashboard" replace />} />
         
-        <Route path="dashboard" element={<ComingSoon title="Trainer Dashboard" />} />
+        <Route path="dashboard" element={<TeacherDashboardPage />} />
+        <Route path="profile" element={<TeacherProfilePage />} />
+        
         <Route path="courses" element={<ComingSoon title="My Courses" />} />
         <Route path="courses/:id" element={<ComingSoon title="Course Details" />} />
         <Route path="materials" element={<ComingSoon title="Materials" />} />
@@ -30,7 +35,6 @@ export const teacherRoutes = (
         <Route path="students" element={<ComingSoon title="Trainees" />} />
         <Route path="grading" element={<ComingSoon title="Grading" />} />
         <Route path="notifications" element={<ComingSoon title="Notifications" />} />
-        <Route path="profile" element={<ComingSoon title="Profile" />} />
       </Route>
     </Route>
   </>

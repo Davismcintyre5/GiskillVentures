@@ -34,6 +34,7 @@ export default function TeacherLoginPage() {
     try {
       const loggedInUser = await login(values.email, values.password);
       
+      // Force password reset if it's a new account
       if (loggedInUser.mustResetPassword) {
         navigate('/teacher/auth/change-password');
       } else {

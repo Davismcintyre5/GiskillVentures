@@ -9,6 +9,7 @@ import { errorMessage } from '@/utils/errorMessage';
 import { Button, Input, FormField, Alert, Logo, Card } from '@/components/ui';
 
 const schema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
   password: z.string().min(8, 'Must be at least 8 characters'),
   confirm: z.string(),
 }).refine((data) => data.password === data.confirm, {
@@ -31,7 +32,10 @@ export default function TraineeChangePasswordPage() {
       await request({
         url: '/auth/change-password',
         method: 'POST',
-        data: { newPassword: values.password },
+        data: {
+          currentPassword: values.currentPassword,
+          newPassword: values.password,
+        },
       });
       
       await refetchUser();
@@ -58,11 +62,14 @@ export default function TraineeChangePasswordPage() {
         {error && <Alert variant="danger" title="Error" className="mb-6">{error}</Alert>}
 
         <form onSubmit={onSubmit} className="space-y-4">
-          <FormField label="New password" required>
-            <Input type="password" {...form.register('password')} />
+          <FormField label="Current / temporary password" htmlFor="currentPassword" error={form.formState.errors.currentPassword?.message} required>
+            <Input id="currentPassword" type="password" {...form.register('currentPassword')} invalid={!!form.formState.errors.currentPassword} />
           </FormField>
-          <FormField label="Confirm password" required>
-            <Input type="password" {...form.register('confirm')} />
+          <FormField label="New password" htmlFor="password" error={form.formState.errors.password?.message} required>
+            <Input id="password" type="password" {...form.register('password')} invalid={!!form.formState.errors.password} />
+          </FormField>
+          <FormField label="Confirm password" htmlFor="confirm" error={form.formState.errors.confirm?.message} required>
+            <Input id="confirm" type="password" {...form.register('confirm')} invalid={!!form.formState.errors.confirm} />
           </FormField>
           <Button type="submit" variant="primary" size="lg" className="w-full" loading={form.formState.isSubmitting}>
             Update & Continue

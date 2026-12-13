@@ -22,6 +22,7 @@ export default function StudentHeader({ onMenuClick }: StudentHeaderProps) {
   };
 
   const userMenu = [
+    { label: 'Return to Home', onClick: () => navigate(ROUTES.HOME) },
     { label: 'Profile', onClick: () => navigate(ROUTES.TRAINEE_PROFILE) },
     { label: 'Logout', onClick: handleLogout, danger: true },
   ];
@@ -57,7 +58,7 @@ export default function StudentHeader({ onMenuClick }: StudentHeaderProps) {
           align="right"
           trigger={
             <button className="flex items-center gap-2 outline-none">
-              <Avatar name={user?.name} size="sm" />
+              <Avatar src={user?.avatarUrl} name={user?.name} size="sm" />
               <span className="hidden text-sm font-medium text-text md:block">
                 {user?.name}
               </span>

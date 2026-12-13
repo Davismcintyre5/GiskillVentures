@@ -61,7 +61,7 @@ export default function StudentSidebar() {
                       cn(
                         'block rounded-md px-3 py-2 text-sm font-medium transition-colors',
                         isActive
-                          ? 'bg-primary/10 text-primary'
+                          ? 'bg-accent/10 text-accent'
                           : 'text-text-muted hover:bg-surface-muted hover:text-text',
                       )
                     }

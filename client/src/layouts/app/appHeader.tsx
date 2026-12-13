@@ -41,6 +41,7 @@ export default function AppHeader({ onMenuClick }: AppHeaderProps) {
   };
 
   const userMenu = [
+    { label: 'Return to Home', onClick: () => navigate(ROUTES.HOME) },
     { label: 'Profile', onClick: () => navigate(ROUTES.SCHOOL_PROFILE) },
     { label: 'Logout', onClick: handleLogout, danger: true },
   ];

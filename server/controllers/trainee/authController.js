@@ -44,7 +44,7 @@ export const register = asyncHandler(async (req, res) => {
 
   const existingUser = await User.findOne({ email: email.toLowerCase() });
   if (existingUser) {
-    throw ApiError.badRequest('A user with this email already exists.');
+    throw ApiError.badRequest('A user with this email already exists. Please use a different email.');
   }
 
   const hashedPassword = await bcrypt.hash(password, 12);
