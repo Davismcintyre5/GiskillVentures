@@ -50,7 +50,7 @@ export default function TraineesPage() {
                 <th className="px-5 py-3 font-medium text-text-muted">Name</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Admission No.</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Adm Type</th>
-                <th className="px-5 py-3 font-medium text-text-muted">National ID</th>
+                <th className="px-5 py-3 font-medium text-text-muted">Portal Account</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Status</th>
                 <th className="px-5 py-3 font-medium text-text-muted text-right">Actions</th>
               </tr>
@@ -71,7 +71,9 @@ export default function TraineesPage() {
                     </Badge>
                   </td>
                   <td className="px-5 py-3">
-                    <p className="font-mono text-xs text-text-muted">{trainee.idNumber || '—'}</p>
+                    <Badge variant={trainee.userId ? 'success' : 'default'}>
+                      {trainee.userId ? 'Yes' : 'No'}
+                    </Badge>
                   </td>
                   <td className="px-5 py-3">
                     <Badge variant={trainee.isActive ? 'success' : 'danger'}>

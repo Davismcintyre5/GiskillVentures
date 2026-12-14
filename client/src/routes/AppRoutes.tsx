@@ -31,9 +31,15 @@ export default function AppRoutes() {
   const location = useLocation();
 
   const isSchoolRoute =
-    location.pathname.startsWith('/school') ||
-    location.pathname.startsWith('/teacher') ||
-    location.pathname.startsWith('/trainee');
+    location.pathname === '/school' ||
+    location.pathname.startsWith('/school/');
+  const isStaffRoute =
+    location.pathname === '/teacher' ||
+    location.pathname.startsWith('/teacher/');
+  const isTraineeRoute =
+    location.pathname === '/trainee' ||
+    location.pathname.startsWith('/trainee/');
+  const surface = isStaffRoute ? 'staff' : isTraineeRoute ? 'trainee' : 'web';
 
   if (isLoading && !isSchoolRoute) {
     return (
@@ -43,7 +49,7 @@ export default function AppRoutes() {
     );
   }
 
-  if (isDown('web') && !isSchoolRoute) {
+  if (!isSchoolRoute && isDown(surface)) {
     return <MaintenanceOverlay message={flags?.message} />;
   }
 

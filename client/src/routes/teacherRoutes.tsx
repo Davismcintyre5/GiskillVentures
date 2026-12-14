@@ -10,6 +10,7 @@ import TeacherChangePasswordPage from '@/pages/teacher/auth/TeacherChangePasswor
 
 import TeacherDashboardPage from '@/pages/teacher/dashboard/TeacherDashboardPage';
 import TeacherProfilePage from '@/pages/teacher/profile/TeacherProfilePage';
+import TeacherNotificationsPage from '@/pages/teacher/notifications/TeacherNotificationsPage';
 
 export const teacherRoutes = (
   <>
@@ -34,7 +35,7 @@ export const teacherRoutes = (
         <Route path="live-sessions" element={<ComingSoon title="Live Sessions" />} />
         <Route path="students" element={<ComingSoon title="Trainees" />} />
         <Route path="grading" element={<ComingSoon title="Grading" />} />
-        <Route path="notifications" element={<ComingSoon title="Notifications" />} />
+        <Route path="notifications" element={<TeacherNotificationsPage />} />
       </Route>
     </Route>
   </>

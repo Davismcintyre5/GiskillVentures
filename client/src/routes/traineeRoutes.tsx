@@ -11,6 +11,9 @@ import TraineeChangePasswordPage from '@/pages/student/auth/TraineeChangePasswor
 
 import TraineeDashboardPage from '@/pages/student/dashboard/TraineeDashboardPage';
 import TraineeProfilePage from '@/pages/student/profile/TraineeProfilePage';
+import TraineeCoursesPage from '@/pages/student/courses/TraineeCoursesPage';
+import TraineeCourseDetailPage from '@/pages/student/courses/TraineeCourseDetailPage';
+import TraineeNotificationsPage from '@/pages/student/notifications/TraineeNotificationsPage';
 
 export const traineeRoutes = (
   <>
@@ -30,8 +33,8 @@ export const traineeRoutes = (
         <Route path="dashboard" element={<TraineeDashboardPage />} />
         <Route path="profile" element={<TraineeProfilePage />} />
         
-        <Route path="courses" element={<ComingSoon title="My Courses" />} />
-        <Route path="courses/:id" element={<ComingSoon title="Course" />} />
+        <Route path="courses" element={<TraineeCoursesPage />} />
+        <Route path="courses/:id" element={<TraineeCourseDetailPage />} />
         <Route path="courses/:id/lessons/:lessonId" element={<ComingSoon title="Lesson" />} />
         <Route path="courses/:id/quizzes/:quizId" element={<ComingSoon title="Quiz" />} />
         <Route path="courses/:id/assignments/:assignmentId" element={<ComingSoon title="Assignment" />} />
@@ -40,7 +43,7 @@ export const traineeRoutes = (
         <Route path="results" element={<ComingSoon title="Results" />} />
         <Route path="certificates" element={<ComingSoon title="Certificates" />} />
         <Route path="payments" element={<ComingSoon title="Payments" />} />
-        <Route path="notifications" element={<ComingSoon title="Notifications" />} />
+        <Route path="notifications" element={<TraineeNotificationsPage />} />
       </Route>
     </Route>
   </>

@@ -23,12 +23,27 @@ function Stat({ label, value, hint }: { label: string; value?: string | number; 
   );
 }
 
-function Detail({ label, value, mono }: { label: string; value?: string | number; mono?: boolean }) {
+function Detail({
+  label,
+  value,
+  mono,
+  wrap,
+}: {
+  label: string;
+  value?: string | number;
+  mono?: boolean;
+  wrap?: boolean;
+}) {
   if (value === undefined || value === null || value === '') return null;
   return (
     <div className="flex justify-between gap-3">
       <dt className="shrink-0 text-xs text-text-muted">{label}</dt>
-      <dd className={`truncate text-right text-xs text-text ${mono ? 'font-mono' : ''}`} title={String(value)}>
+      <dd
+        className={`text-right text-xs text-text ${mono ? 'font-mono' : ''} ${
+          wrap ? 'min-w-0 whitespace-normal break-all' : 'truncate'
+        }`}
+        title={String(value)}
+      >
         {value}
       </dd>
     </div>
@@ -119,13 +134,13 @@ export default function HealthPage() {
     );
   }
 
-  const { server, database, redis, cloudinary, hdmBridge, livekit, maintenance, counts, version, socket, cors } = data;
+  const { server, database, redis, cloudinary, hdmBridge, livekit, nexguard, maintenance, counts, version, socket, cors } = data;
   const mem = server?.memory || {};
   const cpu = server?.cpu || {};
   const isHealthy = data.status === 'healthy';
 
   // Calculate Services Up count
-  const services = [database, redis, cloudinary, hdmBridge, livekit, socket, cors];
+  const services = [database, redis, cloudinary, hdmBridge, livekit, nexguard, socket, cors];
   const upCount = services.filter(s => s && OK_STATES.includes(s.status)).length;
   const totalServices = services.length;
 
@@ -196,6 +211,12 @@ export default function HealthPage() {
           <Detail label="URL" value={livekit?.url} mono />
         </ServiceCard>
 
+        <ServiceCard title="NexGuard" status={nexguard?.status}>
+          <Detail label="Base URL" value={nexguard?.baseUrl} mono />
+          <Detail label="Allowed" value={nexguard?.allowed} />
+          <Detail label="Blocked" value={nexguard?.blocked} />
+        </ServiceCard>
+
         <ServiceCard title="HDM Bridge" status={hdmBridge?.status}>
           <Detail label="From Email" value={hdmBridge?.fromEmail} mono />
           <Detail label="SMS Sender" value={hdmBridge?.smsSender} mono />
@@ -226,7 +247,7 @@ export default function HealthPage() {
         </ServiceCard>
 
         <ServiceCard title="CORS" status={cors?.status || 'unknown'}>
-          <Detail label="Allowed Origins" value={cors?.origins?.join(', ')} />
+          <Detail label="Allowed Origins" value={cors?.origins?.join(', ')} wrap />
         </ServiceCard>
       </div>
 

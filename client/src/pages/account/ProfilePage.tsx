@@ -10,16 +10,16 @@ import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
 import { Avatar, Card, Button, Input, FormField, Alert, Badge } from '@/components/ui';
 
-const passwordSchema = z.object({
+const createPasswordSchema = (minLength: number) => z.object({
   currentPassword: z.string().min(1, 'Required'),
-  newPassword: z.string().min(12, 'Must be at least 12 characters'),
+  newPassword: z.string().min(minLength, `Must be at least ${minLength} characters`),
   confirmPassword: z.string(),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
 });
 
-type PasswordForm = z.infer<typeof passwordSchema>;
+type PasswordForm = z.infer<ReturnType<typeof createPasswordSchema>>;
 
 const ALLOWED_AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
@@ -29,9 +29,11 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const passwordMinLength =
+    user && ['super_admin', 'admin', 'accountant'].includes(user.role) ? 12 : 8;
 
   const form = useForm<PasswordForm>({
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(createPasswordSchema(passwordMinLength)),
   });
 
   const uploadMutation = useMutation({

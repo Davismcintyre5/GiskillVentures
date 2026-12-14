@@ -73,6 +73,9 @@ const schema = z.object({
 
   BACKUP_LOCAL_DIR: z.string().default('./backups'),
   BACKUP_STORAGE: z.enum(['cloudinary', 'local']).default('cloudinary'),
+
+  NEXGUARD_BASE_URL: z.string().url().default('https://nexguardapi.hdm.co.ke'),
+  NEXGUARD_API_KEY: z.string().min(1),
 });
 
 const parsed = schema.safeParse(process.env);

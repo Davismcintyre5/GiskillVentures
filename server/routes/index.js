@@ -10,17 +10,16 @@ import healthRoutes from './school/healthRoutes.js';
 
 import authenticate from '../middleware/global/authenticate.js';
 import { maintenance } from '../middleware/global/maintenance.js';
+import nexguard from '../middleware/global/nexguard.js';
 import requireTrainer from '../middleware/staff/requireTrainer.js';
 import requireTrainee from '../middleware/staff/requireTrainee.js';
 
 const router = Router();
 
 router.use('/school/health', healthRoutes);
-router.use('/auth', authRoutes);
-router.use('/public', publicRoutes);
-
-
-router.use('/trainee/auth', traineeAuthRoutes);
+router.use('/auth', nexguard, authRoutes);
+router.use('/public', nexguard, publicRoutes);
+router.use('/trainee/auth', nexguard, traineeAuthRoutes);
 
 router.use('/school', authenticate, maintenance('staff'), schoolRoutes);
 router.use('/teacher', authenticate, maintenance('staff'), requireTrainer, teacherRoutes);

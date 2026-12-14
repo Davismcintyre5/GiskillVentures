@@ -10,6 +10,7 @@ import ApiError from '../../utils/apiError.js';
 import SystemSettings from '../../models/SystemSettings.js';
 import { getSchoolConfig } from '../../config/adminConfig.js';
 import logger from '../../utils/logger.js';
+import { getNexguardMetrics } from '../../middleware/global/nexguard.js';
 
 async function loadHealthSettings() {
   if (mongoose.connection.readyState !== 1) return null;
@@ -166,6 +167,7 @@ export const getHealth = asyncHandler(async (req, res) => {
     : null;
 
   const maintenance = settings?.maintenance || {};
+  const nexguardMetrics = getNexguardMetrics();
 
   // Proper healthy/degraded check
   const dbOk = database.status === 'up' || database.status === 'connected';
@@ -209,6 +211,12 @@ export const getHealth = asyncHandler(async (req, res) => {
     livekit: {
       status: env.LIVEKIT_API_KEY ? 'configured' : 'missing',
       url: env.LIVEKIT_URL,
+    },
+    nexguard: {
+      status: env.NEXGUARD_API_KEY ? 'configured' : 'missing',
+      baseUrl: env.NEXGUARD_BASE_URL,
+      allowed: nexguardMetrics.allowed,
+      blocked: nexguardMetrics.blocked,
     },
     socket: {
       status: 'up',
