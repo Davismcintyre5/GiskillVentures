@@ -1,7 +1,8 @@
+import { lazy, Suspense } from 'react';
 import { Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import TeacherLayout from '@/layouts/teacher/teacherLayout';
-import ComingSoon from './comingSoon';
+import { Spinner } from '@/components/ui';
 
 import TeacherLoginPage from '@/pages/teacher/auth/TeacherLoginPage';
 import TeacherForgotPasswordPage from '@/pages/teacher/auth/TeacherForgotPasswordPage';
@@ -19,6 +20,9 @@ import TeacherAssessmentsPage from '@/pages/teacher/assessments/TeacherAssessmen
 import TeacherWorkPage from '@/pages/teacher/work/TeacherWorkPage';
 import TeacherNotificationsPage from '@/pages/teacher/notifications/TeacherNotificationsPage';
 import TeacherMaterialsPage from '@/pages/teacher/materials/TeacherMaterialsPage';
+import LiveSessionsPage from '@/pages/liveSessions/LiveSessionsPage';
+
+const LiveSessionRoomPage = lazy(() => import('@/pages/liveSessions/LiveSessionRoomPage'));
 
 export const teacherRoutes = (
   <>
@@ -40,7 +44,12 @@ export const teacherRoutes = (
         <Route path="students" element={<TeacherStudentsPage />} />
 
         <Route path="materials" element={<TeacherMaterialsPage />} />
-        <Route path="live-sessions" element={<ComingSoon title="Live Sessions" />} />
+        <Route path="live-sessions" element={<LiveSessionsPage role="trainer" />} />
+        <Route path="live-sessions/:sessionId" element={
+          <Suspense fallback={<div className="flex justify-center py-16"><Spinner size="lg" /></div>}>
+            <LiveSessionRoomPage role="trainer" />
+          </Suspense>
+        } />
         <Route path="assessments" element={<TeacherAssessmentsPage />} />
         <Route path="work" element={<TeacherWorkPage />} />
         <Route path="grading" element={<Navigate to="/teacher/assessments" replace />} />

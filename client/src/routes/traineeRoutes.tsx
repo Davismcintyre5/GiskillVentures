@@ -1,6 +1,8 @@
+import { lazy, Suspense } from 'react';
 import { Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import StudentLayout from '@/layouts/student/studentLayout';
+import { Spinner } from '@/components/ui';
 
 import TraineeLoginPage from '@/pages/student/auth/TraineeLoginPage';
 import TraineeRegisterPage from '@/pages/student/auth/TraineeRegisterPage';
@@ -20,7 +22,9 @@ import ResultsPage from '@/pages/student/results/ResultsPage';
 import MyCertificatesPage from '@/pages/student/certificates/MyCertificatesPage';
 import TraineeWorkPage from '@/pages/student/work/TraineeWorkPage';
 import StudyMaterialsPage from '@/pages/student/materials/StudyMaterialsPage';
-import ComingSoon from './comingSoon';
+import LiveSessionsPage from '@/pages/liveSessions/LiveSessionsPage';
+
+const LiveSessionRoomPage = lazy(() => import('@/pages/liveSessions/LiveSessionRoomPage'));
 
 export const traineeRoutes = (
   <>
@@ -39,7 +43,12 @@ export const traineeRoutes = (
         <Route path="courses" element={<MyCoursesPage />} />
         <Route path="courses/:id" element={<CourseViewPage />} />
         <Route path="courses/:id/lessons/:lessonId" element={<TraineeLessonPage />} />
-        <Route path="live-sessions" element={<ComingSoon title="Live Sessions" />} />
+        <Route path="live-sessions" element={<LiveSessionsPage role="trainee" />} />
+        <Route path="live-sessions/:sessionId" element={
+          <Suspense fallback={<div className="flex justify-center py-16"><Spinner size="lg" /></div>}>
+            <LiveSessionRoomPage role="trainee" />
+          </Suspense>
+        } />
         <Route path="payments" element={<TraineePaymentsPage />} />
         <Route path="notifications" element={<TraineeNotificationsPage />} />
         <Route path="progress" element={<ProgressPage />} />

@@ -1,80 +1,63 @@
 import cron from 'node-cron';
 import LiveSession from '../models/LiveSession.js';
-import Enrollment from '../models/Enrollment.js';
-import { getBrand } from '../config/brand.js';
-import { dispatch } from '../utils/dispatcher.js';
-import emailService from '../services/emailService.js';
-import smsService from '../services/smsService.js';
-import { formatDateTime } from '../utils/date.js';
-import { LIVE_SESSION_STATUS, ENROLLMENT_STATUS } from '../utils/constants.js';
+import { notifySessionTrainees } from '../services/liveSessionNotificationService.js';
 import logger from '../utils/logger.js';
 
-const CRON = '*/15 * * * *';
+const CRON = '* * * * *';
+const REMINDER_WINDOW_MS = 2 * 60 * 1000;
+const REMINDERS = [
+  { key: 'reminder_1h', minutesBefore: 60 },
+  { key: 'reminder_10m', minutesBefore: 10 },
+];
 
 const run = async () => {
   const now = new Date();
-  const windowStart = new Date(now.getTime() + 55 * 60 * 1000);
-  const windowEnd = new Date(now.getTime() + 65 * 60 * 1000);
-
   const sessions = await LiveSession.find({
-    status: LIVE_SESSION_STATUS.SCHEDULED,
-    reminderSentAt: null,
-    scheduledAt: { $gte: windowStart, $lte: windowEnd },
+    status: 'scheduled',
+    scheduledAt: {
+      $gte: new Date(now.getTime() - REMINDER_WINDOW_MS),
+      $lte: new Date(now.getTime() + 60 * 60 * 1000 + REMINDER_WINDOW_MS),
+    },
   })
     .populate('course', 'title')
     .lean();
 
-  if (sessions.length === 0) return;
+  for (const session of sessions) {
+    for (const reminder of REMINDERS) {
+      const dueAt = new Date(session.scheduledAt.getTime() - reminder.minutesBefore * 60 * 1000);
+      const timeUntilDue = dueAt.getTime() - now.getTime();
+      if (timeUntilDue > 0 || timeUntilDue < -REMINDER_WINDOW_MS) continue;
 
-  const brand = await getBrand();
+      const claimFilter = {
+        _id: session._id,
+        status: 'scheduled',
+        remindersSentAt: { $ne: reminder.key },
+      };
+      if (reminder.key === 'reminder_1h') claimFilter.reminderSentAt = null;
+      const claim = await LiveSession.updateOne(
+        claimFilter,
+        { $addToSet: { remindersSentAt: reminder.key } },
+      );
+      if (!claim.modifiedCount) continue;
 
-  for (const s of sessions) {
-    const enrollments = await Enrollment.find({
-      course: s.course?._id,
-      status: ENROLLMENT_STATUS.ACTIVE,
-    })
-      .populate('trainee', 'name email phone userId')
-      .lean();
-
-    const timeFormatted = formatDateTime(s.scheduledAt);
-
-    for (const e of enrollments) {
-      if (!e.trainee) continue;
-
-      if (e.trainee.email) {
-        dispatch(
-          () =>
-            emailService.liveSessionReminder({
-              to: e.trainee.email,
-              brand,
-              name: e.trainee.name,
-              courseName: s.course?.title || 'Course',
-              scheduledAtFormatted: timeFormatted,
-              joinUrl: `${brand.domain}/trainee/live-sessions`,
-            }),
-          { occasion: 'liveSessionReminder', sessionId: String(s._id), traineeId: String(e.trainee._id) },
+      try {
+        await notifySessionTrainees(session, reminder.key);
+      } catch (err) {
+        await LiveSession.updateOne(
+          { _id: session._id },
+          { $pull: { remindersSentAt: reminder.key } },
         );
-      }
-
-      if (e.trainee.phone) {
-        dispatch(
-          () =>
-            smsService.liveSessionReminder({
-              to: e.trainee.phone,
-              brand,
-              name: e.trainee.name,
-              courseName: s.course?.title || 'Course',
-              timeFormatted,
-            }),
-          { occasion: 'liveSessionReminderSms', sessionId: String(s._id), traineeId: String(e.trainee._id) },
+        logger.error(
+          { err, sessionId: String(session._id), reminder: reminder.key },
+          'Failed to send live session reminder',
         );
       }
     }
-
-    await LiveSession.updateOne({ _id: s._id }, { $set: { reminderSentAt: new Date() } });
   }
 
-  logger.info({ sessions: sessions.length }, 'liveSessionReminders: done');
+  if (sessions.length) {
+    logger.info({ sessions: sessions.length }, 'liveSessionReminders: done');
+  }
 };
 
 export const liveSessionRemindersScheduler = {

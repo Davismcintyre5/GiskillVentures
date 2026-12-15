@@ -142,6 +142,9 @@ export const liveSessionScheduled = ({ to, brand, ...rest }) =>
 export const liveSessionReminder = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.liveSessionReminder({ brand, ...rest }) });
 
+export const liveSessionStarted = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.liveSessionStarted({ brand, ...rest }) });
+
 export const liveSessionCancelled = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.liveSessionCancelled({ brand, ...rest }) });
 
@@ -211,6 +214,7 @@ export default {
   transcript,
   liveSessionScheduled,
   liveSessionReminder,
+  liveSessionStarted,
   liveSessionCancelled,
   newMaterialUploaded,
   assignmentDueSoon,

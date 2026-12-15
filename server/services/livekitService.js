@@ -16,18 +16,22 @@ export const ensureRoom = async (roomSuffix) => {
   }
 };
 
-export const issueToken = ({ identity, roomName, metadata = {} }) => {
-  const at = createAccessToken(identity, roomName, metadata);
+export const issueToken = async ({ identity, roomName, metadata = {}, ttl = '2h' }) => {
+  const at = createAccessToken(identity, roomName, metadata, ttl);
   return at.toJwt();
 };
 
 export const deleteRoom = async (roomSuffix) => {
   const name = buildRoomName(roomSuffix);
   try {
+    const rooms = await roomService.listRooms([name]);
+    if (rooms.length === 0) return true;
     await roomService.deleteRoom(name);
     logger.info({ room: name }, 'LiveKit room deleted');
+    return true;
   } catch (err) {
     logger.error({ err, room: name }, 'Failed to delete room');
+    throw err;
   }
 };
 

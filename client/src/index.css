@@ -70,3 +70,84 @@ a {
 button {
   font-family: inherit;
 }
+
+.meeting-participant-gallery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 0.5rem) / 2);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+
+.meeting-participant-gallery > * {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 639px) {
+  .meeting-participant-gallery--few {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    scroll-snap-type: none;
+  }
+
+  .meeting-participant-gallery--few > * {
+    scroll-snap-align: none;
+  }
+
+  .meeting-participant-gallery--few > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 640px) {
+  .meeting-participant-gallery {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    overflow: auto;
+    scroll-snap-type: none;
+  }
+
+  .meeting-participant-gallery > * {
+    scroll-snap-align: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .meeting-participant-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.speaker-card-active {
+  animation: speaker-card-shake 900ms ease-in-out infinite;
+  box-shadow: 0 0 18px rgb(52 211 153 / 35%);
+}
+
+@keyframes speaker-card-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-1px);
+  }
+  40%,
+  80% {
+    transform: translateX(1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speaker-card-active {
+    animation: none;
+  }
+}

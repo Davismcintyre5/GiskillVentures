@@ -10,10 +10,10 @@ export const roomService = new RoomServiceClient(
 export const buildRoomName = (suffix) =>
   `${env.LIVEKIT_ROOM_PREFIX}-${suffix}`;
 
-export const createAccessToken = (identity, roomName, metadata = {}) => {
+export const createAccessToken = (identity, roomName, metadata = {}, ttl = '2h') => {
   const at = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
     identity,
-    ttl: '2h',
+    ttl,
     metadata: JSON.stringify(metadata),
   });
   at.addGrant({

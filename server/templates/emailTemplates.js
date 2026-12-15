@@ -472,27 +472,62 @@ export const transcript = ({ brand, name, pdfUrl }) =>
 
 /* ─── ONLINE TRAINING (6) ───────────────────────────────────────── */
 
-export const liveSessionScheduled = ({ brand, name, courseName, scheduledAtFormatted, icsUrl }) =>
+export const liveSessionScheduled = ({
+  brand,
+  name,
+  courseName,
+  sessionTitle,
+  description,
+  scheduledAtFormatted,
+  durationMinutes,
+  joinUrl,
+}) =>
   build({
     brand,
     title: 'Live session scheduled',
-    preheader: `Live session on ${scheduledAtFormatted}.`,
+    preheader: `${sessionTitle || courseName} on ${scheduledAtFormatted}.`,
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
-      p(`A live session for ${strong(courseName)} is scheduled for ${strong(scheduledAtFormatted)}.`),
-    ctaLabel: 'Add to calendar',
-    ctaUrl: icsUrl,
+      p(`${strong(sessionTitle || 'Live session')} for ${strong(courseName)} is scheduled for ${strong(scheduledAtFormatted)}.`) +
+      p(`Duration: ${strong(`${durationMinutes} minutes`)}`) +
+      (description ? p(escapeHtml(description)) : ''),
+    ctaLabel: 'View session',
+    ctaUrl: joinUrl,
   });
 
-export const liveSessionReminder = ({ brand, name, courseName, scheduledAtFormatted, joinUrl }) =>
+export const liveSessionReminder = ({
+  brand,
+  name,
+  courseName,
+  sessionTitle,
+  description,
+  scheduledAtFormatted,
+  durationMinutes,
+  reminderLabel = 'Your live session is coming up',
+  joinUrl,
+}) =>
   build({
     brand,
-    title: 'Live session reminder',
-    preheader: `Your live session starts at ${scheduledAtFormatted}.`,
+    title: reminderLabel,
+    preheader: `${sessionTitle || courseName} starts at ${scheduledAtFormatted}.`,
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
-      p(`Your live session for ${strong(courseName)} starts at ${strong(scheduledAtFormatted)}.`),
+      p(`${strong(sessionTitle || 'Live session')} for ${strong(courseName)} starts at ${strong(scheduledAtFormatted)}.`) +
+      p(`Duration: ${strong(`${durationMinutes} minutes`)}`) +
+      (description ? p(escapeHtml(description)) : ''),
     ctaLabel: 'Join session',
+    ctaUrl: joinUrl,
+  });
+
+export const liveSessionStarted = ({ brand, name, courseName, sessionTitle, joinUrl }) =>
+  build({
+    brand,
+    title: 'Your live session is starting now',
+    preheader: `${sessionTitle || courseName} has started.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`${strong(sessionTitle || 'Your live session')} for ${strong(courseName)} is live now. Join your trainer and coursemates.`),
+    ctaLabel: 'Join live session',
     ctaUrl: joinUrl,
   });
 
@@ -698,6 +733,7 @@ export default {
   transcript,
   liveSessionScheduled,
   liveSessionReminder,
+  liveSessionStarted,
   liveSessionCancelled,
   newMaterialUploaded,
   assignmentDueSoon,

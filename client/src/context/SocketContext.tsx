@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { getAccessToken } from '@/api/axios';
+import { useAuth } from '@/hooks/useAuth';
 
 interface SocketContextValue {
   socket: Socket | null;
@@ -18,20 +20,29 @@ export const SocketContext = createContext<SocketContextValue>({
   connected: false,
 });
 
-const URL = import.meta.env.VITE_SOCKET_URL || '';
+const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const URL = import.meta.env.VITE_SOCKET_URL
+  || apiUrl.replace(/\/api\/?$/, '')
+  || window.location.origin;
 
 export const SocketProvider = ({ children }: { children: ReactNode }) => {
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const [, force] = useState(0);
+  const { user, isLoading } = useAuth();
 
   useEffect(() => {
+    if (isLoading) return;
     if (!URL) {
-      console.warn('[socket] VITE_SOCKET_URL missing — socket disabled');
       return;
     }
+    if (!user) return;
+
+    const token = getAccessToken();
+    if (!token) return;
 
     const socket = io(URL, {
+      auth: { token },
       withCredentials: true,
       transports: ['websocket', 'polling'],
       autoConnect: false,
@@ -66,7 +77,7 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
       socketRef.current = null;
       setConnected(false);
     };
-  }, []);
+  }, [isLoading, user]);
 
   const value = useMemo(
     () => ({ socket: socketRef.current, connected }),

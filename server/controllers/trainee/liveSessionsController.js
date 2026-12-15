@@ -5,38 +5,67 @@ import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
 import livekitService from '../../services/livekitService.js';
 import env from '../../config/env.js';
+import User from '../../models/User.js';
+import Trainee from '../../models/Trainee.js';
 
-export const getLiveSessionToken = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-  const traineeId = req.user.traineeRef;
-
-  const session = await LiveSession.findById(id);
+const getEnrolledSession = async (id, traineeId) => {
+  const session = await LiveSession.findById(id)
+    .populate('course', 'title')
+    .populate('trainer', 'name photoUrl')
+    .lean();
   if (!session) throw ApiError.notFound('Live session not found');
 
-  if (session.status === 'cancelled' || session.status === 'ended') {
-    throw ApiError.badRequest('This session is no longer active');
+  const enrollment = await Enrollment.findOne({
+    trainee: traineeId,
+    course: session.course?._id,
+    status: 'active',
+  }).lean();
+  if (!enrollment) throw ApiError.forbidden('You are not enrolled in this course');
+  return session;
+};
+
+export const getMySessions = asyncHandler(async (req, res) => {
+  const enrollments = await Enrollment.find({
+    trainee: req.user.traineeRef,
+    status: 'active',
+  }).select('course').lean();
+  const courseIds = enrollments.map((enrollment) => enrollment.course);
+
+  const sessions = await LiveSession.find({ course: { $in: courseIds } })
+    .populate('course', 'title')
+    .populate('trainer', 'name photoUrl')
+    .sort({ scheduledAt: -1 })
+    .lean();
+
+  return success(res, sessions, 'OK');
+});
+
+export const getSessionDetails = asyncHandler(async (req, res) => {
+  const session = await getEnrolledSession(req.params.id, req.user.traineeRef);
+  return success(res, session, 'OK');
+});
+
+export const getLiveSessionToken = asyncHandler(async (req, res) => {
+  const session = await getEnrolledSession(req.params.id, req.user.traineeRef);
+  if (session.status !== 'live') {
+    throw ApiError.badRequest('The trainer has not started this session yet');
   }
 
-  const enrollment = await Enrollment.findOne({ 
-    trainee: traineeId, 
-    course: session.course,
-    status: 'active' 
-  });
-  
-  if (!enrollment) {
-    throw ApiError.forbidden('You are not enrolled in this course');
-  }
+  const [user, trainee] = await Promise.all([
+    User.findById(req.user.id).select('name avatarUrl').lean(),
+    Trainee.findById(req.user.traineeRef).select('photoUrl').lean(),
+  ]);
+  const roomName = await livekitService.ensureRoom(session.roomName);
 
-  const roomName = session.roomName;
-  const identity = `trainee_${traineeId}`;
-  const metadata = { name: req.user.name, role: 'trainee' };
-
-  await livekitService.ensureRoom(roomName);
-
-  const token = livekitService.issueToken({
-    identity,
+  const token = await livekitService.issueToken({
+    identity: `trainee_${req.user.traineeRef}`,
     roomName,
-    metadata,
+    ttl: `${session.durationMinutes + 30}m`,
+    metadata: {
+      name: user?.name || 'Trainee',
+      role: 'trainee',
+      avatarUrl: user?.avatarUrl || trainee?.photoUrl || '',
+    },
   });
 
   return success(res, {
@@ -46,4 +75,4 @@ export const getLiveSessionToken = asyncHandler(async (req, res) => {
   }, 'LiveKit token generated');
 });
 
-export default { getLiveSessionToken };
+export default { getMySessions, getSessionDetails, getLiveSessionToken };
