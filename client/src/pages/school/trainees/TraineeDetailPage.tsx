@@ -74,15 +74,13 @@ export default function TraineeDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {detail.admissionLetterAvailable && (
-            <Button
-              variant="outline"
-              loading={admissionLetterMutation.isPending}
-              onClick={() => admissionLetterMutation.mutate()}
-            >
-              Download Admission Letter
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            loading={admissionLetterMutation.isPending}
+            onClick={() => admissionLetterMutation.mutate()}
+          >
+            Download Admission Letter
+          </Button>
           <Button variant="outline" onClick={() => navigate(`/school/trainees/${id}/edit`)}>
             Edit Profile
           </Button>

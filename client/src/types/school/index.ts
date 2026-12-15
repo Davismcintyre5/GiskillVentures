@@ -48,6 +48,18 @@ export interface School {
   faviconUrl: string;
   stampUrl: string;
   letterheadUrl: string;
+  certificateTemplateUrl: string;
+  receiptTemplateUrl: string;
+  directorSignatureUrl: string;
+  autoSignDocuments: {
+    enabled: boolean;
+    receipt: boolean;
+    certificate: boolean;
+    offerLetter: boolean;
+    admissionLetter: boolean;
+    courseBrochure: boolean;
+    courseFeeStructure: boolean;
+  };
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;

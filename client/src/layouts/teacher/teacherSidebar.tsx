@@ -19,7 +19,8 @@ const NAV_GROUPS = [
       { label: 'Materials', to: ROUTES.TEACHER_MATERIALS },
       { label: 'Live Sessions', to: ROUTES.TEACHER_LIVE_SESSIONS },
       { label: 'Trainees', to: ROUTES.TEACHER_STUDENTS },
-      { label: 'Grading', to: ROUTES.TEACHER_GRADING },
+      { label: 'Assessments', to: ROUTES.TEACHER_ASSESSMENTS },
+      { label: 'Assignments & Quizzes', to: ROUTES.TEACHER_WORK },
     ],
   },
   {

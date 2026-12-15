@@ -165,6 +165,8 @@ const build = ({ brand, title, preheader, bodyHtml, ctaLabel, ctaUrl, infoBox, f
 const p = (text, style = '') => `<p style="margin:0 0 14px 0;${style}">${text}</p>`;
 const strong = (t) => `<strong style="color:#0f172a;">${escapeHtml(t)}</strong>`;
 const kv = (label, value) => `<div style="margin:0 0 6px 0;"><span style="color:#64748b;">${escapeHtml(label)}:</span> <strong style="color:#0f172a;">${escapeHtml(value)}</strong></div>`;
+const appLink = (brand, path = '') =>
+  `${(brand.appUrl || `https://${brand.domain}`).replace(/\/+$/, '')}${path}`;
 
 /* ─── APPLICANT / ADMISSION (7) ─────────────────────────────────── */
 
@@ -178,7 +180,7 @@ export const applicationReceived = ({ brand, name, courseName }) =>
       p(`We received your application${courseName ? ` for ${strong(courseName)}` : ''}. Our team will review it and get back to you shortly.`) +
       p(`You don't need to do anything right now.`),
     ctaLabel: 'Visit our website',
-    ctaUrl: `https://${brand.domain}`,
+    ctaUrl: appLink(brand),
   });
 
 export const adminApplicationSubmitted = ({ brand, name, email, phone, courseName, message }) =>
@@ -233,7 +235,7 @@ export const offerLetter = ({ brand, name, courseName, referenceNumber, download
     footNote: `Need to download the offer letter first? <a href="${escapeHtml(downloadUrl)}" style="color:#D97706;text-decoration:underline;">Click here to download the PDF</a>.`,
   });
 
-export const admissionLetter = ({ brand, name, admissionNumber, courseName, pdfUrl }) =>
+export const admissionLetter = ({ brand, name, admissionNumber, courseName, admissionLetterUrl }) =>
   build({
     brand,
     title: 'Your admission letter',
@@ -241,10 +243,11 @@ export const admissionLetter = ({ brand, name, admissionNumber, courseName, pdfU
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
       p(`You have been admitted to ${strong(courseName)}.`) +
+      p(`Your admission letter is ready. Open the app to download it.`) +
       p(`Keep your admission number safe — you'll need it to register on the trainee portal.`),
     infoBox: kv('Admission number', admissionNumber),
-    ctaLabel: 'Download admission letter',
-    ctaUrl: pdfUrl,
+    ctaLabel: 'Open admission letter',
+    ctaUrl: admissionLetterUrl,
   });
 
 export const portalRegistrationReminder = ({ brand, name, admissionNumber, registerUrl }) =>
@@ -274,19 +277,20 @@ export const welcomeToPortal = ({ brand, name, loginUrl }) =>
 
 /* ─── PAYMENT (6) ───────────────────────────────────────────────── */
 
-export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo, pdfUrl }) =>
+export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo }) =>
   build({
     brand,
     title: 'Payment receipt',
     preheader: `Payment of ${amountFormatted} received.`,
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
-      p(`We received your payment of ${strong(amountFormatted)}. Thank you.`),
+      p(`We received your payment of ${strong(amountFormatted)}. Thank you.`) +
+      p(`Log in to the trainee app to view and download your receipt.`),
     infoBox:
       kv('Receipt Number', receiptNo) +
       kv('Amount Paid', amountFormatted),
-    ctaLabel: 'Download receipt',
-    ctaUrl: pdfUrl,
+    ctaLabel: 'Open payments',
+    ctaUrl: appLink(brand, '/trainee/payments'),
   });
 
 export const adminOnlineAdmissionCompleted = ({
@@ -429,15 +433,18 @@ export const assessmentResult = ({ brand, name, courseName, score, maxScore, pas
 export const courseCompleted = ({ brand, name, courseName }) =>
   build({
     brand,
-    title: 'Course completed',
-    preheader: `You completed ${courseName}.`,
+    title: 'Course completed — certificate under review',
+    preheader: `Congratulations on completing ${courseName}.`,
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
       p(`Congratulations — you completed ${strong(courseName)}!`) +
-      p(`Your certificate is being prepared and will be available shortly.`),
+      p(`Your certificate is ready for admin review and will be available in your trainee portal after approval.`) +
+      p(`Please make sure all course fees and payments are complete.`),
+    ctaLabel: 'Review your payments',
+    ctaUrl: appLink(brand, '/trainee/payments'),
   });
 
-export const certificateIssued = ({ brand, name, courseName, certificateNo, pdfUrl }) =>
+export const certificateIssued = ({ brand, name, courseName, certificateNo }) =>
   build({
     brand,
     title: 'Certificate issued',
@@ -445,10 +452,10 @@ export const certificateIssued = ({ brand, name, courseName, certificateNo, pdfU
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
       p(`Your certificate for ${strong(courseName)} is ready.`) +
-      p(`Share it with clients and employers — each certificate has a verifiable ID.`),
+      p(`Log in to your trainee portal to download it. Share it with clients and employers — each certificate has a verifiable ID.`),
     infoBox: kv('Certificate number', certificateNo),
-    ctaLabel: 'Download certificate',
-    ctaUrl: pdfUrl,
+    ctaLabel: 'Open trainee portal',
+    ctaUrl: appLink(brand, '/trainee/certificates'),
   });
 
 export const transcript = ({ brand, name, pdfUrl }) =>

@@ -31,7 +31,6 @@ export const getTrainee = async (id: string) => {
   const res = await request<ApiResponse<{
     trainee: any;
     enrollments: any[];
-    admissionLetterAvailable: boolean;
   }>>({ url: `/school/trainees/${id}`, method: 'GET' });
   return res.data;
 };

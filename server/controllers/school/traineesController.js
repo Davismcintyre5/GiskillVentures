@@ -15,6 +15,14 @@ import { createAdmissionLetterPdf } from '../../services/admissionLetterPdfServi
 export const listTrainees = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const filter = {};
+
+  if (req.query.courseId) {
+    const enrolledTraineeIds = await Enrollment.distinct('trainee', {
+      course: req.query.courseId,
+      status: { $in: ['active', 'completed'] },
+    });
+    filter._id = { $in: enrolledTraineeIds };
+  }
   
   if (req.query.search) {
     filter.$or = [
@@ -51,25 +59,36 @@ export const getTrainee = asyncHandler(async (req, res) => {
   const trainee = await Trainee.findById(req.params.id).lean();
   if (!trainee) throw ApiError.notFound('Trainee not found');
 
-  const [enrollments, admissionLetter] = await Promise.all([
-    Enrollment.find({ trainee: trainee._id })
-      .populate('course', 'title slug feeCents')
-      .lean(),
-    Applicant.exists({ traineeId: trainee._id, status: 'accepted' }),
-  ]);
+  const enrollments = await Enrollment.find({ trainee: trainee._id })
+    .populate('course', 'title slug feeCents')
+    .lean();
 
-  return success(res, { trainee, enrollments, admissionLetterAvailable: Boolean(admissionLetter) });
+  return success(res, { trainee, enrollments });
 });
 
 export const downloadTraineeAdmissionLetter = asyncHandler(async (req, res) => {
-  const trainee = await Trainee.findById(req.params.id).select('_id admissionNumber').lean();
+  const trainee = await Trainee.findById(req.params.id).lean();
   if (!trainee) throw ApiError.notFound('Trainee not found');
 
-  const applicant = await Applicant.findOne({ traineeId: trainee._id, status: 'accepted' })
+  const onlineApplicant = await Applicant.findOne({ traineeId: trainee._id, status: 'accepted' })
     .populate('courseId')
     .populate('traineeId', 'admissionNumber admissionDate')
     .lean();
-  if (!applicant?.traineeId) throw ApiError.notFound('Admission letter is not available for this trainee');
+  let applicant = onlineApplicant?.traineeId ? onlineApplicant : null;
+
+  if (!applicant) {
+    const enrollment = await Enrollment.findOne({ trainee: trainee._id })
+      .populate('course', 'title')
+      .sort({ enrolledAt: 1 })
+      .lean();
+    applicant = {
+      name: trainee.name,
+      courseId: enrollment?.course || null,
+      courseName: enrollment?.course?.title || 'General Admission',
+      referenceNumber: trainee.admissionNumber,
+      traineeId: trainee,
+    };
+  }
 
   const school = await School.findOne().lean();
   const pdfBuffer = await createAdmissionLetterPdf(school, applicant);

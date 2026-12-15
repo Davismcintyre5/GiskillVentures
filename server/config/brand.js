@@ -4,6 +4,7 @@ import { getSchoolConfig, getSchoolConfigSync } from './adminConfig.js';
 const buildBrand = (school) => ({
   slug: env.APP_SLUG,
   domain: env.APP_DOMAIN,
+  appUrl: env.APP_URL.replace(/\/+$/, ''),
   version: env.APP_VERSION,
   name: school.name,
   shortName: school.shortName,

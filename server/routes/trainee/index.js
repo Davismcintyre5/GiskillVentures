@@ -5,6 +5,11 @@ import coursesRoutes from './coursesRoutes.js';
 import liveSessionsRoutes from './liveSessionsRoutes.js';
 import profileRoutes from './profileRoutes.js';
 import notificationsRoutes from './notificationsRoutes.js';
+import paymentsRoutes from './paymentsRoutes.js';
+import progressRoutes from './progressRoutes.js';
+import resultsRoutes from './resultsRoutes.js';
+import certificatesRoutes from './certificatesRoutes.js';
+import workRoutes from './workRoutes.js';
 
 const router = Router();
 
@@ -13,5 +18,10 @@ router.use('/courses', coursesRoutes);
 router.use('/live-sessions', liveSessionsRoutes);
 router.use('/profile', profileRoutes);
 router.use('/notifications', notificationsRoutes);
+router.use('/payments', paymentsRoutes);
+router.use('/progress', progressRoutes);
+router.use('/results', resultsRoutes);
+router.use('/certificates', certificatesRoutes);
+router.use('/work', workRoutes);
 
 export default router;

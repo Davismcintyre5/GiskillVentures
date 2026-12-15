@@ -1,5 +1,8 @@
 import PdfPrinter from 'pdfmake';
 import fontVfs from 'pdfmake/build/vfs_fonts.js';
+import env from '../config/env.js';
+import { loadBrandAsset } from './brandAssetService.js';
+import { loadDirectorSignature } from './documentSignatureService.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -9,6 +12,7 @@ const ROBOTO = {
 };
 
 const printer = new PdfPrinter({ Roboto: ROBOTO });
+const A4_LANDSCAPE = { width: 842, height: 595 };
 
 const renderPdf = (definition) =>
   new Promise((resolve, reject) => {
@@ -20,7 +24,7 @@ const renderPdf = (definition) =>
     document.end();
   });
 
-export const generateCertificatePdf = async ({ school, certificate }) => {
+const generateDefaultCertificatePdf = async ({ school, certificate, directorSignature }) => {
   const primaryColor =
     typeof school?.primaryColor === 'string' && /^#[0-9a-f]{6}$/i.test(school.primaryColor)
       ? school.primaryColor
@@ -75,6 +79,19 @@ export const generateCertificatePdf = async ({ school, certificate }) => {
         ],
         margin: [0, 30, 0, 0],
       },
+      ...(directorSignature ? [{
+        columns: [
+          {
+            stack: [
+              { image: directorSignature.dataUri, fit: [110, 42] },
+              { text: 'Director', style: 'metaLabel' },
+            ],
+            width: 130,
+          },
+          { text: '' },
+        ],
+        margin: [0, 18, 0, 0],
+      }] : []),
     ],
     styles: {
       schoolName: { fontSize: 15, bold: true, characterSpacing: 1.2 },
@@ -89,4 +106,136 @@ export const generateCertificatePdf = async ({ school, certificate }) => {
       metaLabel: { fontSize: 7, color: '#64748B', margin: [0, 3, 0, 0], characterSpacing: 0.6 },
     },
   });
+};
+
+const createVerificationUrl = (verificationId) => {
+  const url = new URL('/verify', env.APP_URL);
+  url.searchParams.set('verificationId', verificationId);
+  return url.toString();
+};
+
+const generateTemplatedCertificatePdf = async ({
+  school,
+  certificate,
+  template,
+  stamp,
+  directorSignature,
+}) => {
+  const issuedDate = new Date(certificate.issuedAt || new Date()).toLocaleDateString('en-KE', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+  const verificationUrl = createVerificationUrl(certificate.verificationId);
+  const images = stamp?.type === 'image' ? { stamp: stamp.dataUri } : {};
+
+  return renderPdf({
+    pageSize: 'A4',
+    pageOrientation: 'landscape',
+    pageMargins: 0,
+    images,
+    background: {
+      image: template.dataUri,
+      width: A4_LANDSCAPE.width,
+      height: A4_LANDSCAPE.height,
+    },
+    defaultStyle: { font: 'Roboto', color: '#162A45' },
+    info: {
+      title: `Certificate ${certificate.certificateNo}`,
+      author: school?.name || 'Giskill Ventures',
+      subject: `Course completion certificate for ${certificate.trainee.name}`,
+    },
+    content: [
+      // NOTE: in pdfmake a text node's `width` is ignored, so centred text is centred
+      // between `x` and the page's right edge. Using x: 0 centres on the page (421pt = 148.5mm),
+      // which is the centre of the template. Do not change x on centred lines.
+      {
+        text: certificate.trainee.name,
+        absolutePosition: { x: 0, y: 244 },
+        alignment: 'center',
+        fontSize: certificate.trainee.name.length > 40 ? 22 : 28,
+        bold: true,
+        color: '#162A45',
+      },
+      {
+        text: certificate.course.title,
+        absolutePosition: { x: 0, y: 319 },
+        alignment: 'center',
+        fontSize: certificate.course.title.length > 48 ? 17 : 22,
+        bold: true,
+        color: '#162A45',
+      },
+      {
+        text: `Issued ${issuedDate}`,
+        absolutePosition: { x: 0, y: 354 },
+        alignment: 'center',
+        fontSize: 11,
+        color: '#475569',
+      },
+      ...(directorSignature
+        ? [{
+            image: directorSignature.dataUri,
+            fit: [108, 40],
+            absolutePosition: { x: 118, y: 465 },
+          }]
+        : []),
+      {
+        text: `Certificate No. ${certificate.certificateNo}`,
+        absolutePosition: { x: 0, y: 374 },
+        alignment: 'center',
+        fontSize: 9,
+        color: '#475569',
+      },
+      // Stamp slot on the template: 44 x 22 mm, centred at x = 421pt, bottom 2pt above the line
+      ...(stamp?.type === 'image'
+        ? [{
+            image: 'stamp',
+            absolutePosition: { x: 390, y: 443 },
+            fit: [62, 62],
+          }]
+        : []),
+      // QR box on the template is centred at (612pt, 486.4pt). With fit 66 the QR draws 66pt square
+      // (33 modules x 2pt), so the top-left corner is centre minus 33pt.
+      {
+        qr: verificationUrl,
+        fit: 66,
+        foreground: '#162A45',
+        background: '#FFFFFF',
+        absolutePosition: { x: 579, y: 453.4 },
+      },
+      {
+        text: certificate.verificationId,
+        absolutePosition: { x: 662, y: 514 },
+        width: 155,
+        fontSize: 8,
+        color: '#475569',
+      },
+    ],
+  });
+};
+
+export const generateCertificatePdf = async ({ school, certificate }) => {
+  const directorSignature = await loadDirectorSignature(school, 'certificate');
+  if (!school?.certificateTemplateUrl) {
+    return generateDefaultCertificatePdf({ school, certificate, directorSignature });
+  }
+
+  const template = await loadBrandAsset(
+    school.certificateTemplateUrl,
+    'certificate template',
+    false,
+    'certificate',
+  );
+  if (!template || template.type !== 'image') {
+    throw new Error('Configured certificate template could not be loaded');
+  }
+
+  const stamp = school.stampUrl
+    ? await loadBrandAsset(school.stampUrl, 'stamp', false, 'certificate')
+    : null;
+  if (school.stampUrl && (!stamp || stamp.type !== 'image')) {
+    throw new Error('Configured certificate stamp could not be loaded');
+  }
+
+  return generateTemplatedCertificatePdf({ school, certificate, template, stamp, directorSignature });
 };

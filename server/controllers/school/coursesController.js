@@ -1,4 +1,6 @@
 import Course from '../../models/Course.js';
+import Enrollment from '../../models/Enrollment.js';
+import AuditLog from '../../models/AuditLog.js';
 import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
@@ -15,7 +17,9 @@ export const listCourses = asyncHandler(async (req, res) => {
   if (req.query.status === 'draft') filter.isPublished = false;
 
   const [items, total] = await Promise.all([
-    Course.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    Course.find(filter)
+      .populate('trainers', 'name email')
+      .sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     Course.countDocuments(filter),
   ]);
 
@@ -23,8 +27,8 @@ export const listCourses = asyncHandler(async (req, res) => {
 });
 
 export const createCourse = asyncHandler(async (req, res) => {
-  const { 
-    title, description, shortDescription, durationWeeks, 
+  const {
+    title, description, shortDescription, durationWeeks,
     feeCents, feeUsdCents, depositCents, category, level, curriculum, intakeMonths,
     clientRateCents, clientRateUsdCents, installmentPlan
   } = req.body;
@@ -65,4 +69,35 @@ export const updateCourse = asyncHandler(async (req, res) => {
   return success(res, course, 'Course updated');
 });
 
-export default { listCourses, createCourse, updateCourse };
+export const deleteCourse = asyncHandler(async (req, res) => {
+  const course = await Course.findById(req.params.id);
+  if (!course) throw ApiError.notFound('Course not found');
+  if (course.isArchived) throw ApiError.badRequest('Course is already archived');
+
+  const activeEnrollments = await Enrollment.countDocuments({
+    course: course._id,
+    status: { $in: ['active', 'completed'] },
+  });
+
+  course.isArchived = true;
+  course.isPublished = false;
+  await course.save();
+
+  await AuditLog.create({
+    actor: req.user.id,
+    actorRole: req.user.role,
+    action: 'archive_course',
+    resource: 'Course',
+    resourceId: course._id,
+    before: { title: course.title, isPublished: true },
+    after: { isArchived: true, isPublished: false, activeEnrollments },
+  });
+
+  const message = activeEnrollments > 0
+    ? `Course archived (${activeEnrollments} existing enrollment${activeEnrollments === 1 ? '' : 's'} preserved)`
+    : 'Course archived';
+
+  return success(res, course, message);
+});
+
+export default { listCourses, createCourse, updateCourse, deleteCourse };

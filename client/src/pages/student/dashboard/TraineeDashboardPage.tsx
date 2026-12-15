@@ -51,7 +51,7 @@ export default function TraineeDashboardPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-6">
           <p className="text-sm font-medium text-text-muted">Active Courses</p>
           <p className="mt-2 text-3xl font-bold text-text">{activeCourses.length}</p>
@@ -65,6 +65,13 @@ export default function TraineeDashboardPage() {
           <p className="mt-2 text-3xl font-bold text-text">
             {formatMoney(dashboard?.totalPaidCents || 0, school?.currency)}
           </p>
+        </Card>
+        <Card className="p-6">
+          <p className="text-sm font-medium text-text-muted">Assignments & Quizzes</p>
+          <p className="mt-2 text-sm text-text-muted">Complete work and view results.</p>
+          <Link to={ROUTES.TRAINEE_WORK} className="text-xs text-primary hover:underline mt-2 inline-block">
+            Open Work
+          </Link>
         </Card>
       </div>
 

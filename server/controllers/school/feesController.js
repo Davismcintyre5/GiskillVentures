@@ -2,10 +2,12 @@ import Enrollment from '../../models/Enrollment.js';
 import Payment from '../../models/Payment.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
-import { PAYMENT_STATUS } from '../../utils/constants.js';
+import { ENROLLMENT_STATUS, PAYMENT_STATUS } from '../../utils/constants.js';
 
 export const getFinanceDashboard = asyncHandler(async (req, res) => {
-  const enrollments = await Enrollment.find({ status: 'active' })
+  const enrollments = await Enrollment.find({
+    status: { $in: [ENROLLMENT_STATUS.ACTIVE, ENROLLMENT_STATUS.COMPLETED] },
+  })
     .populate('course', 'title feeCents')
     .populate('trainee', 'name admissionNumber phone email')
     .lean();

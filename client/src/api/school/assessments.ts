@@ -15,6 +15,33 @@ export interface AssessmentRecord {
   createdAt: string;
 }
 
+export interface CourseProgressLesson {
+  _id: string;
+  title: string;
+  type: string;
+  completed: boolean;
+  completedAt: string | null;
+}
+
+export interface CourseProgressModule {
+  _id: string;
+  title: string;
+  lessons: CourseProgressLesson[];
+  completedLessons: number;
+  totalLessons: number;
+  percent: number;
+}
+
+export interface CourseAssessmentProgress {
+  course: { _id: string; title: string };
+  trainee: { _id: string; name: string; admissionNumber: string };
+  enrollmentStatus: 'active' | 'completed';
+  modules: CourseProgressModule[];
+  totalLessons: number;
+  completedLessons: number;
+  percent: number;
+}
+
 export interface CreatedAssessment {
   _id: string;
 }
@@ -31,6 +58,15 @@ export interface RecordAssessmentPayload {
 
 export const listAssessments = async (params?: { courseId?: string; traineeId?: string }) => {
   const res = await request<ApiResponse<AssessmentRecord[]>>({ url: '/school/assessments', method: 'GET', params });
+  return res.data;
+};
+
+export const getCourseAssessmentProgress = async (params: { courseId: string; traineeId: string }) => {
+  const res = await request<ApiResponse<CourseAssessmentProgress>>({
+    url: '/school/assessments/progress',
+    method: 'GET',
+    params,
+  });
   return res.data;
 };
 

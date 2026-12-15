@@ -6,7 +6,7 @@ import { success } from '../../utils/apiResponse.js';
 
 export const listModules = asyncHandler(async (req, res) => {
   const modules = await Module.find({ course: req.params.courseId }).sort({ order: 1 }).lean();
-  return success(res, modules);
+  return success(res, modules, 'OK');
 });
 
 export const createModule = asyncHandler(async (req, res) => {
@@ -22,7 +22,8 @@ export const createModule = asyncHandler(async (req, res) => {
     course: courseId,
     title,
     description,
-    order: count, // Append to end
+    order: count,
+    isPublished: true,
   });
 
   return success(res, module, 'Module created');
@@ -45,7 +46,6 @@ export const deleteModule = asyncHandler(async (req, res) => {
   const module = await Module.findById(req.params.id);
   if (!module) throw ApiError.notFound('Module not found');
 
-  // Note: In a full app, you might want to delete lessons too or block deletion if it has lessons.
   await module.deleteOne();
   return success(res, null, 'Module deleted');
 });

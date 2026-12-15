@@ -17,6 +17,10 @@ export const listStaff = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const filter = { role: { $in: ['trainer', 'admin', 'accountant'] } };
   
+  if (req.query.role) {
+    filter.role = req.query.role;
+  }
+  
   if (req.query.search) {
     filter.$or = [
       { name: { $regex: req.query.search, $options: 'i' } },
@@ -29,7 +33,7 @@ export const listStaff = asyncHandler(async (req, res) => {
     User.countDocuments(filter),
   ]);
 
-  return success(res, items, 'OK', buildMeta(total, page, limit));
+  return success(res, { items, meta: buildMeta(total, page, limit) }, 'OK');
 });
 
 export const createStaff = asyncHandler(async (req, res) => {

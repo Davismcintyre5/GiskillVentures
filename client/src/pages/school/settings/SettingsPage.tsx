@@ -22,7 +22,31 @@ const BRAND_ASSETS: Array<{ key: SchoolBrandAssetKey; label: string; accept: str
   { key: 'logoLightUrl', label: 'Light Logo', accept: 'image/jpeg,image/png,image/webp' },
   { key: 'faviconUrl', label: 'Favicon', accept: 'image/jpeg,image/png,image/webp' },
   { key: 'stampUrl', label: 'Stamp', accept: 'image/jpeg,image/png,image/webp' },
+  { key: 'certificateTemplateUrl', label: 'Certificate Template', accept: 'image/jpeg,image/png,image/webp' },
+  { key: 'receiptTemplateUrl', label: 'Receipt Template', accept: 'image/jpeg,image/png,image/webp' },
+  { key: 'directorSignatureUrl', label: 'Director Signature', accept: 'image/jpeg,image/png,image/webp' },
   { key: 'letterheadUrl', label: 'Letterhead', accept: 'image/jpeg,image/png,image/webp,application/pdf' },
+];
+
+type AutoSignDocumentKey = Exclude<keyof School['autoSignDocuments'], 'enabled'>;
+
+const DEFAULT_AUTO_SIGN_DOCUMENTS: School['autoSignDocuments'] = {
+  enabled: false,
+  receipt: false,
+  certificate: false,
+  offerLetter: false,
+  admissionLetter: false,
+  courseBrochure: false,
+  courseFeeStructure: false,
+};
+
+const SIGNABLE_DOCUMENTS: Array<{ key: AutoSignDocumentKey; label: string }> = [
+  { key: 'receipt', label: 'Payment Receipts' },
+  { key: 'certificate', label: 'Certificates' },
+  { key: 'offerLetter', label: 'Offer Letters' },
+  { key: 'admissionLetter', label: 'Admission Letters' },
+  { key: 'courseBrochure', label: 'Course Brochures' },
+  { key: 'courseFeeStructure', label: 'Course Fee Structures' },
 ];
 
 type BrandAssetPreview = { url: string; mimeType: string };
@@ -83,6 +107,17 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(file);
     assetPreviewUrls.current.set(assetKey, url);
     setAssetPreviews((current) => ({ ...current, [assetKey]: { url, mimeType: file.type } }));
+  };
+
+  const setAutoSignDocument = (key: keyof School['autoSignDocuments'], enabled: boolean) => {
+    setBrandingForm((current) => ({
+      ...current,
+      autoSignDocuments: {
+        ...DEFAULT_AUTO_SIGN_DOCUMENTS,
+        ...current.autoSignDocuments,
+        [key]: enabled,
+      },
+    }));
   };
 
   const brandAssetUploadMutation = useMutation({
@@ -174,6 +209,10 @@ export default function SettingsPage() {
       faviconUrl: brandingForm.faviconUrl,
       stampUrl: brandingForm.stampUrl,
       letterheadUrl: brandingForm.letterheadUrl,
+      certificateTemplateUrl: brandingForm.certificateTemplateUrl,
+      receiptTemplateUrl: brandingForm.receiptTemplateUrl,
+      directorSignatureUrl: brandingForm.directorSignatureUrl,
+      autoSignDocuments: brandingForm.autoSignDocuments,
       primaryColor: brandingForm.primaryColor,
       secondaryColor: brandingForm.secondaryColor,
       accentColor: brandingForm.accentColor,
@@ -273,12 +312,19 @@ export default function SettingsPage() {
                 || (!localPreview && /\.pdf(?:$|[?#])/i.test(url));
               const isUploading = brandAssetUploadMutation.isPending
                 && brandAssetUploadMutation.variables?.assetKey === key;
+              const assetHint = isUploading
+                ? 'Uploading...'
+                : key === 'receiptTemplateUrl'
+                  ? 'Use an A5 portrait background with blank space for receipt details. Save Branding to apply.'
+                  : key === 'directorSignatureUrl'
+                    ? 'A transparent PNG is recommended for the director signature.'
+                  : 'Upload, preview, then save Branding to apply.';
 
               return (
                 <div key={key} className="space-y-3 rounded border border-border p-4">
                   <FormField
                     label={`Upload ${label}`}
-                    hint={isUploading ? 'Uploading...' : 'Upload, preview, then save Branding to apply.'}
+                    hint={assetHint}
                     error={assetErrors[key]}
                   >
                     <Input
@@ -319,6 +365,32 @@ export default function SettingsPage() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="font-semibold text-text">Auto Sign Documents</h2>
+                <p className="text-sm text-text-muted">
+                  Enable automatic signing, then choose which generated documents to sign.
+                </p>
+              </div>
+              <Switch
+                checked={brandingForm.autoSignDocuments?.enabled ?? false}
+                onCheckedChange={(enabled) => setAutoSignDocument('enabled', enabled)}
+              />
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {SIGNABLE_DOCUMENTS.map(({ key, label }) => (
+                <div key={key} className="flex items-center justify-between gap-4 rounded border border-border p-3">
+                  <span className="text-sm font-medium text-text">{label}</span>
+                  <Switch
+                    checked={brandingForm.autoSignDocuments?.[key] ?? false}
+                    onCheckedChange={(enabled) => setAutoSignDocument(key, enabled)}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
           <h2 className="border-t border-border pt-5 text-lg font-semibold text-text">Contact & Locale</h2>

@@ -38,21 +38,28 @@ export default function TeacherDashboardPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-6">
           <p className="text-sm font-medium text-text-muted">Assigned Courses</p>
           <p className="mt-2 text-3xl font-bold text-text">{dashboard?.totalCourses || 0}</p>
         </Card>
         <Card className="p-6">
-          <p className="text-sm font-medium text-text-muted">Pending Grading</p>
+          <p className="text-sm font-medium text-text-muted">Pending Assessments</p>
           <p className="mt-2 text-3xl font-bold text-accent">{dashboard?.pendingGrading || 0}</p>
           {dashboard?.pendingGrading ? (
-            <Link to={ROUTES.TEACHER_GRADING} className="text-xs text-primary hover:underline mt-2 inline-block">Go to Grading</Link>
+            <Link to={ROUTES.TEACHER_ASSESSMENTS} className="text-xs text-primary hover:underline mt-2 inline-block">Go to Assessments</Link>
           ) : null}
         </Card>
         <Card className="p-6">
           <p className="text-sm font-medium text-text-muted">Upcoming Live Sessions</p>
           <p className="mt-2 text-3xl font-bold text-text">{dashboard?.upcomingSessions || 0}</p>
+        </Card>
+        <Card className="p-6">
+          <p className="text-sm font-medium text-text-muted">Assignments & Quizzes</p>
+          <p className="mt-2 text-sm text-text-muted">Upload course work and review submissions.</p>
+          <Link to={ROUTES.TEACHER_WORK} className="text-xs text-primary hover:underline mt-2 inline-block">
+            Open Work
+          </Link>
         </Card>
       </div>
 

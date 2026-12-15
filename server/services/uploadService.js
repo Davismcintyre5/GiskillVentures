@@ -24,6 +24,9 @@ export const uploadImage = (buffer, { folder = 'images', publicId } = {}) =>
 export const uploadPdf = (buffer, { folder = 'pdfs', publicId } = {}) =>
   uploadBuffer(buffer, { folder, resourceType: 'raw', publicId, format: 'pdf' });
 
+export const uploadRaw = (buffer, { folder = 'files', publicId } = {}) =>
+  uploadBuffer(buffer, { folder, resourceType: 'raw', publicId });
+
 export const uploadVideo = (buffer, { folder = 'videos', publicId } = {}) =>
   uploadBuffer(buffer, { folder, resourceType: 'video', publicId });
 
@@ -46,4 +49,4 @@ export const signedUrl = (publicId, { resourceType = 'image', expiresInSeconds =
     expires_at: Math.floor(Date.now() / 1000) + expiresInSeconds,
   });
 
-export default { uploadImage, uploadPdf, uploadVideo, uploadJson, deleteAsset, signedUrl };
+export default { uploadImage, uploadPdf, uploadRaw, uploadVideo, uploadJson, deleteAsset, signedUrl };

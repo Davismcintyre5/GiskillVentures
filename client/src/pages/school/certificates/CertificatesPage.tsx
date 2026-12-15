@@ -1,36 +1,24 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getTrainee, listTrainees } from '@/api/school/trainees';
 import {
   downloadCertificatePdf,
-  issueCertificate,
   listCertificates,
+  releaseCertificate,
   type CertificateRecord,
 } from '@/api/school/certificates';
 import { QUERY_KEYS } from '@/utils/constants';
 import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
+import { formatMoney } from '@/utils/formatMoney';
 import { downloadBlob } from '@/utils/download';
-import { Alert, Badge, Button, Card, EmptyState, FormField, Input, Modal, Select, Spinner } from '@/components/ui';
-import type { Trainee } from '@/types/school';
-
-type CompletedEnrollmentOption = {
-  status: string;
-  course: { _id: string; title: string } | null;
-};
-
-type CompletedEnrollmentWithCourse = Omit<CompletedEnrollmentOption, 'course'> & {
-  course: NonNullable<CompletedEnrollmentOption['course']>;
-};
+import { Alert, Badge, Button, Card, EmptyState, Input, Spinner } from '@/components/ui';
 
 export default function CertificatesPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [selectedTraineeId, setSelectedTraineeId] = useState('');
-  const [selectedCourseId, setSelectedCourseId] = useState('');
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
+  const [expandedCertificateId, setExpandedCertificateId] = useState<string | null>(null);
 
   const {
     data: certificates,
@@ -41,43 +29,17 @@ export default function CertificatesPage() {
     queryKey: QUERY_KEYS.CERTIFICATES,
     queryFn: listCertificates,
   });
-  const {
-    data: traineesData,
-    isLoading: isLoadingTrainees,
-    isError: isTraineesError,
-    error: traineesError,
-  } = useQuery({
-    queryKey: [...QUERY_KEYS.STUDENTS, 'certificate-options'],
-    queryFn: () => listTrainees({ limit: 100 }),
-  });
-  const {
-    data: traineeDetail,
-    isLoading: isLoadingEnrollments,
-    isError: isEnrollmentsError,
-    error: enrollmentsError,
-  } = useQuery({
-    queryKey: ['certificate-enrollments', selectedTraineeId],
-    queryFn: () => getTrainee(selectedTraineeId),
-    enabled: Boolean(selectedTraineeId),
-  });
-
-  const trainees: Trainee[] = traineesData?.items || [];
-  const traineeEnrollments = (traineeDetail?.enrollments || []) as CompletedEnrollmentOption[];
-  const completedEnrollments = traineeEnrollments.filter(
-    (enrollment): enrollment is CompletedEnrollmentWithCourse =>
-      enrollment.status === 'completed' && enrollment.course !== null && Boolean(enrollment.course._id),
-  );
-
-  const issueMutation = useMutation({
-    mutationFn: () => issueCertificate({ traineeId: selectedTraineeId, courseId: selectedCourseId }),
+  const releaseMutation = useMutation({
+    mutationFn: releaseCertificate,
     onSuccess: () => {
-      toast({ title: 'Certificate issued', variant: 'success' });
+      toast({ title: 'Certificate released', message: 'The trainee has been notified.', variant: 'success' });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CERTIFICATES });
-      setIsModalOpen(false);
-      setSelectedTraineeId('');
-      setSelectedCourseId('');
     },
-    onError: (error) => toast({ title: 'Could not issue certificate', message: errorMessage(error), variant: 'danger' }),
+    onError: (error) => toast({
+      title: 'Could not release certificate',
+      message: errorMessage(error),
+      variant: 'danger',
+    }),
   });
 
   const filteredCertificates = useMemo(() => {
@@ -104,19 +66,6 @@ export default function CertificatesPage() {
     }
   };
 
-  const handleIssue = () => {
-    setSelectedTraineeId('');
-    setSelectedCourseId('');
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    if (issueMutation.isPending) return;
-    setIsModalOpen(false);
-    setSelectedTraineeId('');
-    setSelectedCourseId('');
-  };
-
   if (isLoadingCertificates) return <div className="p-12 flex justify-center"><Spinner size="lg" /></div>;
   if (isCertificatesError) {
     return <div className="p-12"><Alert variant="danger" title="Certificates Error">{errorMessage(certificatesError)}</Alert></div>;
@@ -127,14 +76,9 @@ export default function CertificatesPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text">Certificates</h1>
-          <p className="mt-1 text-sm text-text-muted">Issue course certificates and download issued copies.</p>
+          <p className="mt-1 text-sm text-text-muted">Review course completion, fees, and assessments before releasing certificates.</p>
         </div>
-        <Button variant="primary" onClick={handleIssue}>Issue Certificate</Button>
       </div>
-
-      {isTraineesError && (
-        <Alert variant="danger" title="Could not load trainees">{errorMessage(traineesError)}</Alert>
-      )}
 
       <Card className="overflow-hidden">
         <div className="border-b border-border p-5">
@@ -152,6 +96,7 @@ export default function CertificatesPage() {
                 <th className="px-5 py-3 font-medium text-text-muted">Certificate No.</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Trainee</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Course</th>
+                <th className="px-5 py-3 font-medium text-text-muted text-right">Fee balance</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Issued</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Verification ID</th>
                 <th className="px-5 py-3 font-medium text-text-muted">Status</th>
@@ -160,101 +105,146 @@ export default function CertificatesPage() {
             </thead>
             <tbody className="divide-y divide-border">
               {filteredCertificates.map((certificate: CertificateRecord) => (
-                <tr key={certificate._id} className="hover:bg-surface-muted">
+                <Fragment key={certificate._id}>
+                <tr className="hover:bg-surface-muted">
                   <td className="px-5 py-3 font-mono text-xs font-medium text-text">{certificate.certificateNo}</td>
                   <td className="px-5 py-3">
                     <p className="font-medium text-text">{certificate.trainee?.name || 'Unknown'}</p>
                     <p className="text-xs text-text-muted">{certificate.trainee?.admissionNumber || '—'}</p>
                   </td>
                   <td className="px-5 py-3 text-text-muted">{certificate.course?.title || '—'}</td>
+                  <td className="px-5 py-3 text-right font-mono">
+                    <span className={certificate.feeSummary.balanceCents > 0 ? 'text-danger' : 'text-success'}>
+                      {formatMoney(certificate.feeSummary.balanceCents)}
+                    </span>
+                  </td>
                   <td className="whitespace-nowrap px-5 py-3 text-text-muted">
-                    {new Date(certificate.issuedAt).toLocaleDateString()}
+                    {certificate.status === 'pending' || !certificate.issuedAt
+                      ? 'Pending review'
+                      : new Date(certificate.issuedAt).toLocaleDateString()}
                   </td>
                   <td className="px-5 py-3 font-mono text-xs text-text-muted">{certificate.verificationId}</td>
                   <td className="px-5 py-3">
-                    <Badge variant={certificate.status === 'issued' ? 'success' : 'danger'}>
+                    <Badge variant={
+                      certificate.status === 'issued' ? 'success' :
+                      certificate.status === 'pending' ? 'warning' : 'danger'
+                    }>
                       {certificate.status}
                     </Badge>
                   </td>
                   <td className="px-5 py-3 text-right">
-                    {certificate.status === 'issued' && (
+                    <div className="flex justify-end gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        loading={isDownloading === certificate._id}
-                        onClick={() => handleDownload(certificate._id, certificate.certificateNo)}
+                        onClick={() => setExpandedCertificateId((current) =>
+                          current === certificate._id ? null : certificate._id
+                        )}
                       >
-                        Download PDF
+                        {expandedCertificateId === certificate._id ? 'Hide details' : 'Review details'}
                       </Button>
-                    )}
+                      {certificate.status === 'pending' && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={
+                            certificate.feeSummary.balanceCents > 0 ||
+                            expandedCertificateId !== certificate._id
+                          }
+                          title={
+                            expandedCertificateId !== certificate._id
+                              ? 'Review fee and assessment details before release'
+                              : undefined
+                          }
+                          loading={releaseMutation.isPending && releaseMutation.variables === certificate._id}
+                          onClick={() => releaseMutation.mutate(certificate._id)}
+                        >
+                          Release
+                        </Button>
+                      )}
+                      {certificate.status === 'issued' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          loading={isDownloading === certificate._id}
+                          onClick={() => handleDownload(certificate._id, certificate.certificateNo)}
+                        >
+                          Download PDF
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
+                {expandedCertificateId === certificate._id && (
+                  <tr className="bg-surface-muted/40">
+                    <td colSpan={8} className="px-5 py-4">
+                      <div className="grid gap-5 lg:grid-cols-2">
+                        <section>
+                          <h3 className="font-semibold text-text">Fee review</h3>
+                          <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">
+                            <div>
+                              <dt className="text-text-muted">Expected</dt>
+                              <dd className="font-medium text-text">{formatMoney(certificate.feeSummary.expectedCents)}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-text-muted">Paid</dt>
+                              <dd className="font-medium text-success">{formatMoney(certificate.feeSummary.paidCents)}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-text-muted">Balance</dt>
+                              <dd className={`font-medium ${certificate.feeSummary.balanceCents > 0 ? 'text-danger' : 'text-success'}`}>
+                                {formatMoney(certificate.feeSummary.balanceCents)}
+                              </dd>
+                            </div>
+                          </dl>
+                          {certificate.status === 'pending' && certificate.feeSummary.balanceCents > 0 && (
+                            <p className="mt-3 text-sm text-danger">
+                              Clear the outstanding fees before releasing this certificate.
+                            </p>
+                          )}
+                        </section>
+                        <section>
+                          <h3 className="font-semibold text-text">Assessment review</h3>
+                          {certificate.assessments.length === 0 ? (
+                            <p className="mt-2 text-sm text-text-muted">No recorded assessments for this course.</p>
+                          ) : (
+                            <ul className="mt-2 space-y-3">
+                              {certificate.assessments.map((assessment) => (
+                                <li key={assessment._id} className="rounded border border-border p-3 text-sm">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-medium text-text">{assessment.title}</span>
+                                    <Badge variant={assessment.passed ? 'success' : 'warning'}>
+                                      {assessment.score === null
+                                        ? 'Not scored'
+                                        : `${assessment.score} / ${assessment.maxScore}`}
+                                    </Badge>
+                                  </div>
+                                  <p className="mt-1 text-xs capitalize text-text-muted">{assessment.type}</p>
+                                  {assessment.feedback && (
+                                    <p className="mt-2 text-sm text-text-muted">{assessment.feedback}</p>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </section>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
         </div>
         {filteredCertificates.length === 0 && (
           <EmptyState
-            title={search ? 'No matching certificates' : 'No certificates issued'}
-            description={search ? undefined : 'Completed course enrollments are eligible for a certificate.'}
+            title={search ? 'No matching certificates' : 'No certificates yet'}
+            description={search ? undefined : 'Completed courses automatically create certificates for admin review.'}
           />
         )}
       </Card>
 
-      <Modal open={isModalOpen} onClose={closeModal} title="Issue Certificate">
-        <div className="space-y-4">
-          <FormField label="Trainee" required>
-            <Select
-              value={selectedTraineeId}
-              placeholder={isLoadingTrainees ? 'Loading trainees...' : '-- Select trainee --'}
-              onChange={(event) => {
-                setSelectedTraineeId(event.target.value);
-                setSelectedCourseId('');
-              }}
-              options={trainees.map((trainee) => ({
-                value: trainee._id,
-                label: `${trainee.name} (${trainee.admissionNumber})`,
-              }))}
-            />
-          </FormField>
-          <FormField label="Completed course" required>
-            <Select
-              value={selectedCourseId}
-              placeholder={
-                !selectedTraineeId
-                  ? 'Select a trainee first'
-                  : isLoadingEnrollments
-                    ? 'Loading completed courses...'
-                    : '-- Select completed course --'
-              }
-              disabled={!selectedTraineeId || isLoadingEnrollments || completedEnrollments.length === 0}
-              onChange={(event) => setSelectedCourseId(event.target.value)}
-              options={completedEnrollments.map((enrollment) => ({
-                value: enrollment.course._id,
-                label: enrollment.course.title,
-              }))}
-            />
-          </FormField>
-          {isEnrollmentsError && (
-            <Alert variant="danger" title="Could not load completed courses">{errorMessage(enrollmentsError)}</Alert>
-          )}
-          {selectedTraineeId && !isLoadingEnrollments && !isEnrollmentsError && completedEnrollments.length === 0 && (
-            <p className="text-sm text-text-muted">This trainee has no completed courses eligible for certification.</p>
-          )}
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="ghost" onClick={closeModal}>Cancel</Button>
-            <Button
-              type="button"
-              variant="primary"
-              disabled={!selectedTraineeId || !selectedCourseId || isEnrollmentsError}
-              loading={issueMutation.isPending}
-              onClick={() => issueMutation.mutate()}
-            >
-              Issue Certificate
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

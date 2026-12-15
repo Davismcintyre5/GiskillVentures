@@ -1,6 +1,10 @@
 import PdfPrinter from 'pdfmake';
 import fontVfs from 'pdfmake/build/vfs_fonts.js';
+import Payment from '../models/Payment.js';
+import { PAYMENT_STATUS } from '../utils/constants.js';
 import { formatMoney } from '../utils/money.js';
+import { loadBrandAsset } from './brandAssetService.js';
+import { loadDirectorSignature } from './documentSignatureService.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -21,11 +25,128 @@ const renderPdf = (definition) =>
     doc.end();
   });
 
+const ONES = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+  'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
+  'seventeen', 'eighteen', 'nineteen',
+];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const SCALES = ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion'];
+const CURRENCY_NAMES = {
+  KES: 'Kenya Shillings',
+  USD: 'US Dollars',
+  GBP: 'Pounds',
+  EUR: 'Euros',
+};
+
+const wordsBelowThousand = (value) => {
+  const words = [];
+  if (value >= 100) {
+    words.push(ONES[Math.floor(value / 100)], 'hundred');
+    value %= 100;
+    if (value) words.push('and');
+  }
+  if (value >= 20) {
+    const tens = TENS[Math.floor(value / 10)];
+    const units = value % 10;
+    words.push(units ? `${tens}-${ONES[units]}` : tens);
+  } else if (value > 0) {
+    words.push(ONES[value]);
+  }
+  return words.join(' ');
+};
+
+const integerToWords = (value) => {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError('Receipt amount must be a non-negative safe integer');
+  }
+  if (value === 0) return ONES[0];
+
+  const groups = [];
+  let scale = 0;
+  while (value > 0) {
+    const group = value % 1000;
+    if (group) {
+      if (scale >= SCALES.length) throw new RangeError('Receipt amount is too large to spell out');
+      groups.unshift(`${wordsBelowThousand(group)}${SCALES[scale] ? ` ${SCALES[scale]}` : ''}`);
+    }
+    value = Math.floor(value / 1000);
+    scale += 1;
+  }
+  return groups.join(', ');
+};
+
+const amountInWords = (amountCents, currency) => {
+  const roundedCents = Math.round(amountCents);
+  const majorUnits = Math.floor(roundedCents / 100);
+  const minorUnits = roundedCents % 100;
+  const currencyName = CURRENCY_NAMES[currency] || currency;
+  const minorName = minorUnits === 1 ? 'cent' : 'cents';
+  const words = `${currencyName} ${integerToWords(majorUnits)}${
+    minorUnits ? ` and ${integerToWords(minorUnits)} ${minorName}` : ''
+  } only`;
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+const getReceiptTotals = async (payment) => {
+  const enrollmentFee = Number(payment.enrollment?.feeAtEnrollmentCents);
+  const courseFee = Number(payment.course?.feeCents);
+  const totalFeesCents = Number.isFinite(enrollmentFee) && enrollmentFee > 0
+    ? enrollmentFee
+    : Number.isFinite(courseFee) && courseFee > 0
+      ? courseFee
+      : 0;
+  const traineeId = payment.trainee?._id || payment.trainee;
+  const courseId = payment.course?._id || payment.course;
+  const paidAt = payment.paidAt || payment.createdAt;
+
+  if (!traineeId || !courseId) {
+    return {
+      totalFeesCents,
+      amountPaidCents: payment.amountCents,
+      balanceCents: Math.max(0, totalFeesCents - payment.amountCents),
+    };
+  }
+
+  const match = {
+    trainee: traineeId,
+    course: courseId,
+    status: PAYMENT_STATUS.COMPLETED,
+  };
+  if (paidAt) {
+    match.$or = [
+      { paidAt: { $lte: paidAt } },
+      { paidAt: null, createdAt: { $lte: paidAt } },
+    ];
+  }
+  const [paidTotals] = await Payment.aggregate([
+    { $match: match },
+    { $group: { _id: null, amountPaidCents: { $sum: '$amountCents' } } },
+  ]);
+  const amountPaidToDate = paidTotals?.amountPaidCents ?? payment.amountCents;
+
+  return {
+    totalFeesCents,
+    amountPaidCents: payment.amountCents,
+    balanceCents: Math.max(0, totalFeesCents - amountPaidToDate),
+  };
+};
+
 export const generateReceiptPdf = async ({ school, payment }) => {
   const primaryColor = school?.primaryColor || '#162A45';
+  const currency = payment.currency || school?.currency || 'KES';
+  const { totalFeesCents, amountPaidCents, balanceCents } = await getReceiptTotals(payment);
   const generatedDate = new Date(payment.paidAt).toLocaleDateString('en-KE', {
     day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
   });
+  let template = null;
+  if (school?.receiptTemplateUrl) {
+    template = await loadBrandAsset(school.receiptTemplateUrl, 'receipt template', false, 'receipt');
+    if (!template || template.type !== 'image') {
+      throw new Error('Configured receipt template could not be loaded');
+    }
+  }
+  const directorSignature = await loadDirectorSignature(school, 'receipt');
 
   const content = [
     { text: school?.name || 'Payment Receipt', style: 'title', color: primaryColor },
@@ -50,18 +171,49 @@ export const generateReceiptPdf = async ({ school, payment }) => {
 
     {
       table: {
-        widths: ['*'],
+        widths: ['*', '*', '*'],
         body: [
-          [{ text: 'AMOUNT PAID', style: 'amountLabel' }],
-          [{ text: formatMoney(payment.amountCents, payment.currency), style: 'amountValue', color: primaryColor }],
+          [
+            { text: 'TOTAL FEES', style: 'amountLabel' },
+            { text: 'AMOUNT PAID', style: 'amountLabel' },
+            { text: 'BALANCE', style: 'amountLabel' },
+          ],
+          [
+            { text: formatMoney(totalFeesCents, currency), style: 'amountValue', color: primaryColor },
+            { text: formatMoney(amountPaidCents, currency), style: 'amountValue', color: primaryColor },
+            { text: formatMoney(balanceCents, currency), style: 'amountValue', color: primaryColor },
+          ],
         ],
       },
       layout: {
         hLineWidth: () => 1, vLineWidth: () => 1,
         hLineColor: () => '#D8DEE8', vLineColor: () => '#D8DEE8',
       },
-      margin: [0, 0, 0, 30],
+      margin: [0, 0, 0, 12],
     },
+
+    {
+      text: [
+        { text: 'Amount in Words (Paid Amount): ', bold: true },
+        { text: amountInWords(amountPaidCents, currency) },
+      ],
+      fontSize: 9,
+      margin: [0, 0, 0, 18],
+    },
+
+    ...(directorSignature ? [{
+      columns: [
+        { width: '*', text: '' },
+        {
+          width: 120,
+          stack: [
+            { image: directorSignature.dataUri, fit: [110, 38], alignment: 'center' },
+            { text: 'Director', fontSize: 8, alignment: 'center', color: '#64748B' },
+          ],
+        },
+      ],
+      margin: [0, 0, 0, 12],
+    }] : []),
 
     { text: 'Thank you for your payment.', style: 'footerText', alignment: 'center' },
     { text: 'This is a computer-generated receipt.', style: 'footerSub', alignment: 'center', margin: [0, 5, 0, 0] },
@@ -71,6 +223,13 @@ export const generateReceiptPdf = async ({ school, payment }) => {
     pageSize: 'A5',
     pageMargins: [40, 40, 40, 40],
     defaultStyle: { font: 'Roboto', fontSize: 10 },
+    ...(template ? {
+      background: {
+        image: template.dataUri,
+        width: 420,
+        height: 595,
+      },
+    } : {}),
     content,
     styles: {
       title: { fontSize: 18, bold: true },
@@ -79,7 +238,7 @@ export const generateReceiptPdf = async ({ school, payment }) => {
       value: { fontSize: 10, color: '#1E293B' },
       valueBold: { fontSize: 10, bold: true, color: '#1E293B' },
       amountLabel: { fontSize: 10, bold: true, color: '#64748B', alignment: 'center' },
-      amountValue: { fontSize: 20, bold: true, alignment: 'center' },
+      amountValue: { fontSize: 11, bold: true, alignment: 'center' },
       footerText: { fontSize: 10, italics: true },
       footerSub: { fontSize: 8, color: '#94A3B8' },
     },

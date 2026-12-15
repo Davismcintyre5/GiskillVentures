@@ -55,6 +55,19 @@ const operationsSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const autoSignDocumentsSchema = new mongoose.Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    receipt: { type: Boolean, default: false },
+    certificate: { type: Boolean, default: false },
+    offerLetter: { type: Boolean, default: false },
+    admissionLetter: { type: Boolean, default: false },
+    courseBrochure: { type: Boolean, default: false },
+    courseFeeStructure: { type: Boolean, default: false },
+  },
+  { _id: false },
+);
+
 const schoolSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -69,6 +82,10 @@ const schoolSchema = new mongoose.Schema(
     faviconUrl: { type: String, default: '' },
     stampUrl: { type: String, default: '' },
     letterheadUrl: { type: String, default: '' },
+    certificateTemplateUrl: { type: String, default: '' },
+    receiptTemplateUrl: { type: String, default: '' },
+    directorSignatureUrl: { type: String, default: '' },
+    autoSignDocuments: { type: autoSignDocumentsSchema, default: () => ({}) },
     primaryColor: { type: String, default: '#162A45' },
     secondaryColor: { type: String, default: '#2B4C7E' },
     accentColor: { type: String, default: '#D97706' },

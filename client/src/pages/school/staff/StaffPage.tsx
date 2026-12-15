@@ -49,7 +49,7 @@ export default function StaffPage() {
     queryFn: () => listStaff(),
   });
 
-  const staffList: Staff[] = data ?? [];
+  const staffList: Staff[] = data?.items ?? [];
 
   const form = useForm<StaffForm>({
     resolver: zodResolver(staffSchema),

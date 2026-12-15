@@ -14,7 +14,7 @@ import emailService from '../../services/emailService.js';
 import smsService from '../../services/smsService.js';
 import { getBrand } from '../../config/brand.js';
 import env from '../../config/env.js';
-import { getAdmissionLetterUrl } from '../../utils/admissionLetterUrl.js';
+import { getAdmissionLetterAppUrl } from '../../utils/admissionLetterUrl.js';
 
 export const listApplicants = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
@@ -191,7 +191,7 @@ export const admitApplicant = asyncHandler(async (req, res) => {
       name: applicant.name, 
       admissionNumber,
       courseName: applicant.courseName || 'General Admission',
-      pdfUrl: getAdmissionLetterUrl(applicant.referenceNumber),
+      admissionLetterUrl: getAdmissionLetterAppUrl(applicant.referenceNumber),
     }),
     { occasion: 'admissionLetter', traineeId: String(trainee._id) }
   );

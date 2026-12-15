@@ -32,7 +32,7 @@ export const enrollmentConfirmed = ({ brand, name, courseName }) =>
 
 export const courseCompleted = ({ brand, name, courseName }) =>
   trim160(
-    `Congrats ${name}! You completed ${courseName}. Your certificate is being prepared. ${brand.shortName}`,
+    `Congrats ${name}! You completed ${courseName}. Certificate is under admin review. Please clear all fees. ${brand.shortName}`,
   );
 
 export const certificateReady = ({ brand, name, courseName }) =>

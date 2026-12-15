@@ -13,6 +13,9 @@ const brandImageAssets = new Set([
   'logoLightUrl',
   'faviconUrl',
   'stampUrl',
+  'certificateTemplateUrl',
+  'receiptTemplateUrl',
+  'directorSignatureUrl',
 ]);
 const brandAssetKeys = new Set([...brandImageAssets, 'letterheadUrl']);
 
@@ -44,10 +47,11 @@ export const getSchool = asyncHandler(async (req, res) => {
 export const updateSchool = asyncHandler(async (req, res) => {
   const allowed = [
     'name', 'shortName', 'tagline', 'description', 'vision', 'mission',
-    'logoUrl', 'logoDarkUrl', 'logoLightUrl', 'faviconUrl', 'stampUrl', 'letterheadUrl',
+    'logoUrl', 'logoDarkUrl', 'logoLightUrl', 'faviconUrl', 'stampUrl', 'letterheadUrl', 'certificateTemplateUrl', 'receiptTemplateUrl', 'directorSignatureUrl',
     'primaryColor', 'secondaryColor', 'accentColor', 'email', 'phone', 'address',
     'socials', 'hubs', 'admissionPrefix', 'receiptPrefix', 'currency',
     'showUsd', 'exchangeRateUsdToKes', 'fromEmail', 'fromName', 'smsSenderId', 'domain', 'timezone',
+    'autoSignDocuments',
     'studyAbroad', 'sponsorPackages', 'operations'
   ];
 

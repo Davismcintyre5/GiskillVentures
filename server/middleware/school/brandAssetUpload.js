@@ -7,6 +7,9 @@ const imageAssets = new Set([
   'logoLightUrl',
   'faviconUrl',
   'stampUrl',
+  'certificateTemplateUrl',
+  'receiptTemplateUrl',
+  'directorSignatureUrl',
 ]);
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const letterheadTypes = [...imageTypes, 'application/pdf'];

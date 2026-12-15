@@ -1,9 +1,18 @@
 import { Router } from 'express';
-import { listNotifications, markAsRead } from '../../controllers/teacher/notificationsController.js';
+import {
+  deleteAllNotifications,
+  getUnreadCount,
+  listNotifications,
+  markAllAsRead,
+  markAsRead,
+} from '../../controllers/teacher/notificationsController.js';
 
 const router = Router();
 
 router.get('/', listNotifications);
+router.get('/unread-count', getUnreadCount);
+router.patch('/read-all', markAllAsRead);
 router.patch('/:id/read', markAsRead);
+router.delete('/all', deleteAllNotifications);
 
 export default router;

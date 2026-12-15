@@ -26,7 +26,7 @@ export const ENROLLMENT_STATUS = Object.freeze({
 
 export const LESSON_TYPES = Object.freeze(['text', 'video', 'pdf', 'link', 'quiz']);
 export const LIVE_SESSION_STATUS = Object.freeze(['scheduled', 'live', 'ended', 'cancelled']);
-export const CERTIFICATE_STATUS = Object.freeze(['issued', 'revoked']);
+export const CERTIFICATE_STATUS = Object.freeze(['pending', 'issued', 'revoked']);
 export const QUESTION_TYPES = Object.freeze(['mcq', 'short_answer']);
 export const CURRICULUM = Object.freeze(['IGCSE', 'IB', 'A-Level', 'Edexcel', 'none']);
 

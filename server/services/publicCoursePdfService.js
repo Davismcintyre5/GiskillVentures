@@ -1,4 +1,3 @@
-import axios from 'axios';
 import PdfPrinter from 'pdfmake';
 import fontVfs from 'pdfmake/build/vfs_fonts.js';
 import { PDFDocument } from 'pdf-lib';
@@ -7,8 +6,9 @@ import School from '../models/School.js';
 import ApiError from '../utils/apiError.js';
 import logger from '../utils/logger.js';
 import { formatDualMoney } from '../utils/money.js';
+import { loadBrandAsset } from './brandAssetService.js';
+import { loadDirectorSignature } from './documentSignatureService.js';
 
-const MAX_BRAND_ASSET_BYTES = 5 * 1024 * 1024;
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
   bold: Buffer.from(fontVfs['Roboto-Medium.ttf'], 'base64'),
@@ -17,100 +17,6 @@ const ROBOTO = {
 };
 
 const printer = new PdfPrinter({ Roboto: ROBOTO });
-
-const getImageFormat = (buffer) => {
-  if (buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'png';
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpeg';
-  if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'webp';
-  return null;
-};
-
-const getCloudinaryUrl = (value) => {
-  const url = new URL(value);
-  if (
-    url.protocol !== 'https:' ||
-    url.hostname.toLowerCase() !== 'res.cloudinary.com' ||
-    url.port ||
-    url.username ||
-    url.password
-  ) {
-    throw new Error('Unsupported branding asset host');
-  }
-  return url;
-};
-
-const convertWebpUrlToPng = (url) => {
-  const uploadPath = '/upload/';
-  const uploadIndex = url.pathname.indexOf(uploadPath);
-  if (uploadIndex === -1) throw new Error('Unsupported Cloudinary asset URL');
-
-  const prefix = url.pathname.slice(0, uploadIndex + uploadPath.length);
-  const segments = url.pathname.slice(uploadIndex + uploadPath.length).split('/');
-  const versionIndex = segments.findIndex((segment) => /^v\d+$/.test(segment));
-  const transformEnd = versionIndex === -1 ? segments.length - 1 : versionIndex;
-  const transforms = segments.slice(0, transformEnd);
-  let formatFound = false;
-
-  for (let index = 0; index < transforms.length; index += 1) {
-    const parts = transforms[index].split(',');
-    const formatIndex = parts.findIndex((part) => /^f_[a-z0-9]+$/i.test(part));
-    if (formatIndex !== -1) {
-      parts[formatIndex] = 'f_png';
-      formatFound = true;
-      transforms[index] = parts.join(',');
-      break;
-    }
-  }
-
-  if (!formatFound) transforms.push('f_png');
-  const suffix = segments.slice(transformEnd).join('/');
-  url.pathname = `${prefix}${transforms.length ? `${transforms.join('/')}/` : ''}${suffix}`;
-  return url;
-};
-
-const downloadAsset = async (url) => {
-  const response = await axios.get(url.href, {
-    responseType: 'arraybuffer',
-    timeout: 8_000,
-    maxRedirects: 0,
-    maxContentLength: MAX_BRAND_ASSET_BYTES,
-    maxBodyLength: MAX_BRAND_ASSET_BYTES,
-    headers: { Accept: 'image/png,image/jpeg,image/webp,application/pdf' },
-  });
-  return Buffer.from(response.data);
-};
-
-const loadBrandAsset = async (value, assetName, allowPdf = false) => {
-  if (!value) return null;
-
-  try {
-    const url = getCloudinaryUrl(value);
-    let buffer = await downloadAsset(url);
-    if (allowPdf && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
-      return { type: 'pdf', buffer };
-    }
-
-    let format = getImageFormat(buffer);
-    if (format === 'webp') {
-      buffer = await downloadAsset(convertWebpUrlToPng(url));
-      format = getImageFormat(buffer);
-    }
-    if (format !== 'png' && format !== 'jpeg') {
-      throw new Error('Unsupported branding asset format');
-    }
-
-    return {
-      type: 'image',
-      dataUri: `data:image/${format};base64,${buffer.toString('base64')}`,
-    };
-  } catch (error) {
-    const details = axios.isAxiosError(error)
-      ? { status: error.response?.status, code: error.code }
-      : { reason: error instanceof Error ? error.message : 'Unknown asset error' };
-    logger.warn({ asset: assetName, ...details }, 'Unable to load public document branding asset');
-    return null;
-  }
-};
 
 const hexColor = (value, fallback) =>
   typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
@@ -168,10 +74,21 @@ const getStampSection = (school, branding, generatedDate) => {
     style: 'closingText',
   };
 
+  const columns = [issuedBy];
+  if (branding.directorSignature) {
+    columns.push({
+      stack: [
+        { image: branding.directorSignature.dataUri, fit: [100, 40], alignment: 'center' },
+        { text: 'Director', style: 'closingText', alignment: 'center' },
+      ],
+    });
+  }
+  if (branding.stamp) {
+    columns.push({ image: branding.stamp.dataUri, width: 82, height: 82, fit: [82, 82], alignment: 'right' });
+  }
+
   return {
-    columns: branding.stamp
-      ? [issuedBy, { image: branding.stamp.dataUri, width: 82, height: 82, fit: [82, 82], alignment: 'right' }]
-      : [issuedBy],
+    columns,
     columnGap: 12,
     margin: [0, 22, 0, 0],
   };
@@ -396,7 +313,7 @@ export const createPublicCoursePdf = async (type) => {
   const [school, courses] = await Promise.all([
     School.findOne()
       .select(
-        'name shortName tagline description logoUrl logoLightUrl logoDarkUrl stampUrl letterheadUrl primaryColor secondaryColor email phone address currency showUsd exchangeRateUsdToKes',
+        'name shortName tagline description logoUrl logoLightUrl logoDarkUrl stampUrl letterheadUrl directorSignatureUrl autoSignDocuments primaryColor secondaryColor email phone address currency showUsd exchangeRateUsdToKes',
       )
       .lean(),
     Course.find({ isPublished: true, isArchived: false })
@@ -410,15 +327,18 @@ export const createPublicCoursePdf = async (type) => {
   if (!school) throw ApiError.notFound('School profile is unavailable');
   if (!courses.length) throw ApiError.notFound('No published courses are available');
 
-  const [logo, stamp, letterhead] = await Promise.all([
-    loadBrandAsset(school.logoUrl || school.logoLightUrl || school.logoDarkUrl, 'logo'),
-    loadBrandAsset(school.stampUrl, 'stamp'),
-    loadBrandAsset(school.letterheadUrl, 'letterhead', true),
+  const documentType = type === 'brochure' ? 'courseBrochure' : 'courseFeeStructure';
+  const [logo, stamp, letterhead, directorSignature] = await Promise.all([
+    loadBrandAsset(school.logoUrl || school.logoLightUrl || school.logoDarkUrl, 'logo', false, 'public document'),
+    loadBrandAsset(school.stampUrl, 'stamp', false, 'public document'),
+    loadBrandAsset(school.letterheadUrl, 'letterhead', true, 'public document'),
+    loadDirectorSignature(school, documentType),
   ]);
   const branding = {
     logo: logo?.type === 'image' ? logo : null,
     stamp: stamp?.type === 'image' ? stamp : null,
     letterhead,
+    directorSignature,
   };
   const buffer = await generateCoursePdfBuffer({ type, school, courses, branding });
   return {

@@ -24,6 +24,7 @@ const quizSchema = new mongoose.Schema(
     lesson: { type: mongoose.Schema.Types.ObjectId, ref: 'Lesson', default: null },
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
+    attachments: { type: [mongoose.Schema.Types.Mixed], default: [] },
     questions: { type: [questionSchema], default: [] },
     timeLimitMinutes: { type: Number, default: 0 },
     passingPercent: { type: Number, default: 50, min: 0, max: 100 },

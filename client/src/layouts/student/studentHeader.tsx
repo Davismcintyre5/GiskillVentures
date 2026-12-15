@@ -4,6 +4,7 @@ import { AuthContext } from '@/context/AuthContext';
 import { ThemeContext } from '@/context/ThemeContext';
 import { useSchool } from '@/hooks/useSchool';
 import { Avatar, Dropdown } from '@/components/ui';
+import NotificationBell from '@/components/sections/NotificationBell';
 import { ROUTES } from '@/utils/constants';
 
 interface StudentHeaderProps {
@@ -46,6 +47,7 @@ export default function StudentHeader({ onMenuClick }: StudentHeaderProps) {
       </div>
 
       <div className="flex items-center gap-4">
+        <NotificationBell endpoint="/trainee/notifications" viewAllPath="/trainee/notifications" />
         <button
           onClick={toggle}
           className="rounded p-2 text-text-muted hover:bg-surface-muted hover:text-text"

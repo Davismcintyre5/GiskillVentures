@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '@/context/AuthContext';
 import { ThemeContext } from '@/context/ThemeContext';
 import { Avatar, Dropdown } from '@/components/ui';
+import NotificationBell from '@/components/sections/NotificationBell';
 import { ROUTES } from '@/utils/constants';
 
 interface AppHeaderProps {
@@ -70,7 +71,8 @@ export default function AppHeader({ onMenuClick }: AppHeaderProps) {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-4">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-4">
+        <NotificationBell endpoint="/school/notifications" />
         <button
           onClick={toggle}
           className="rounded p-2 text-text-muted hover:bg-surface-muted hover:text-text"

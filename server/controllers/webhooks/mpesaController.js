@@ -11,7 +11,7 @@ import { PAYMENT_STATUS } from '../../utils/constants.js';
 import { dispatch } from '../../utils/dispatcher.js';
 import emailService from '../../services/emailService.js';
 import { getBrand } from '../../config/brand.js';
-import { getAdmissionLetterUrl } from '../../utils/admissionLetterUrl.js';
+import { getAdmissionLetterAppUrl } from '../../utils/admissionLetterUrl.js';
 import { formatMoney } from '../../utils/money.js';
 
 export const handleCallback = asyncHandler(async (req, res) => {
@@ -103,7 +103,7 @@ export const handleCallback = asyncHandler(async (req, res) => {
             name: applicant.name, 
             admissionNumber,
             courseName: applicant.courseId.title,
-            pdfUrl: getAdmissionLetterUrl(applicant.referenceNumber),
+            admissionLetterUrl: getAdmissionLetterAppUrl(applicant.referenceNumber),
           }),
           { occasion: 'admissionLetter', traineeId: String(trainee._id) }
         );

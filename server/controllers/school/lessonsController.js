@@ -7,7 +7,7 @@ import { uploadPdf, uploadVideo } from '../../services/uploadService.js';
 
 export const listLessons = asyncHandler(async (req, res) => {
   const lessons = await Lesson.find({ module: req.params.moduleId }).sort({ order: 1 }).lean();
-  return success(res, lessons);
+  return success(res, lessons, 'OK');
 });
 
 export const createLesson = asyncHandler(async (req, res) => {
@@ -30,6 +30,7 @@ export const createLesson = asyncHandler(async (req, res) => {
     externalLink,
     durationMinutes: durationMinutes || 0,
     order: count,
+    isPublished: true,
     createdBy: req.user.id,
   });
 
@@ -39,7 +40,7 @@ export const createLesson = asyncHandler(async (req, res) => {
 export const uploadFile = asyncHandler(async (req, res) => {
   if (!req.file) throw ApiError.badRequest('No file uploaded');
   
-  const { type } = req.query; // 'pdf' or 'video'
+  const { type } = req.query;
   
   let result;
   if (type === 'video') {

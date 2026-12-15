@@ -6,9 +6,21 @@ export interface CertificateRecord {
   certificateNo: string;
   verificationId: string;
   trainee: { _id: string; name: string; admissionNumber: string };
-  course: { _id: string; title: string };
-  issuedAt: string;
-  status: 'issued' | 'revoked';
+  course: { _id: string; title: string; feeCents?: number };
+  enrollment: { feeAtEnrollmentCents: number; status: string; completedAt: string | null } | null;
+  feeSummary: { expectedCents: number; paidCents: number; balanceCents: number };
+  assessments: Array<{
+    _id: string;
+    type: string;
+    title: string;
+    score: number | null;
+    maxScore: number;
+    passed: boolean;
+    feedback: string;
+    assessedAt: string;
+  }>;
+  issuedAt: string | null;
+  status: 'pending' | 'issued' | 'revoked';
   pdfUrl: string;
 }
 
@@ -26,6 +38,14 @@ export const listCertificates = async () => {
 
 export const issueCertificate = async (payload: { traineeId: string; courseId: string }) => {
   const res = await request<ApiResponse<IssuedCertificate>>({ url: '/school/certificates', method: 'POST', data: payload });
+  return res.data;
+};
+
+export const releaseCertificate = async (certificateId: string) => {
+  const res = await request<ApiResponse<IssuedCertificate>>({
+    url: `/school/certificates/${certificateId}/release`,
+    method: 'PATCH',
+  });
   return res.data;
 };
 

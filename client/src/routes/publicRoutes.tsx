@@ -15,7 +15,9 @@ import LoginChooserPage from '@/pages/public/login/LoginChooserPage';
 import NotFoundPage from '@/pages/public/notFound/NotFoundPage';
 import UnauthorizedPage from '@/pages/public/unauthorized/UnauthorizedPage';
 import OfferLetterPage from '@/pages/public/offerLetter/OfferLetterPage';
+import AdmissionLetterPage from '@/pages/public/admissionLetter/AdmissionLetterPage';
 import AdmitOnlinePage from '@/pages/public/admitOnline/AdmitOnlinePage';
+import VerifyCertificatePage from '@/pages/public/verifyCertificate/VerifyCertificatePage';
 
 const OnlineAdmissionRoute = () => {
   const { flags } = useContext(MaintenanceContext);
@@ -47,6 +49,8 @@ export const publicRoutes = (
     <Route path="/not-found" element={<NotFoundPage />} />
     <Route path="/unauthorized" element={<UnauthorizedPage />} />
     <Route path="/offer-letter" element={<OfferLetterPage />} />
+    <Route path="/admission-letter" element={<AdmissionLetterPage />} />
     <Route path="/admit-online" element={<OnlineAdmissionRoute />} />
+    <Route path="/verify" element={<VerifyCertificatePage />} />
   </Route>
 );

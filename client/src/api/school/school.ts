@@ -18,6 +18,9 @@ export type SchoolBrandAssetKey =
   | 'logoLightUrl'
   | 'faviconUrl'
   | 'stampUrl'
+  | 'certificateTemplateUrl'
+  | 'receiptTemplateUrl'
+  | 'directorSignatureUrl'
   | 'letterheadUrl';
 
 export const uploadSchoolBrandAsset = async (assetKey: SchoolBrandAssetKey, file: File) => {

@@ -17,8 +17,8 @@ const NAV_GROUPS = [
     items: [
       { label: 'My Courses', to: ROUTES.TRAINEE_COURSES },
       { label: 'Progress', to: ROUTES.TRAINEE_PROGRESS },
+      { label: 'Assignments & Quizzes', to: ROUTES.TRAINEE_WORK },
       { label: 'Live Sessions', to: ROUTES.TRAINEE_LIVE_SESSIONS },
-      { label: 'Results', to: ROUTES.TRAINEE_RESULTS },
       { label: 'Certificates', to: ROUTES.TRAINEE_CERTIFICATES },
     ],
   },

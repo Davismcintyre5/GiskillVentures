@@ -66,11 +66,9 @@ export const recordManualPayment = asyncHandler(async (req, res) => {
 
   const brand = await getBrand();
   const amountFormatted = formatMoney(amountCents, brand.currency);
-  const receiptDownloadUrl = `${process.env.API_URL}/api/school/payments/${payment._id}/receipt`;
 
   dispatch(() => emailService.paymentReceipt({ 
-    to: trainee.email, brand, name: trainee.name, amountFormatted, receiptNo, 
-    pdfUrl: receiptDownloadUrl 
+    to: trainee.email, brand, name: trainee.name, amountFormatted, receiptNo,
   }), { occasion: 'paymentReceipt' });
 
   dispatch(() => emailService.adminPaymentRecorded({
@@ -94,7 +92,8 @@ export const recordManualPayment = asyncHandler(async (req, res) => {
 export const downloadReceipt = asyncHandler(async (req, res) => {
   const payment = await Payment.findById(req.params.id)
     .populate('trainee', 'name admissionNumber')
-    .populate('course', 'title')
+    .populate('course', 'title feeCents')
+    .populate('enrollment', 'feeAtEnrollmentCents')
     .populate('method', 'name')
     .lean();
 

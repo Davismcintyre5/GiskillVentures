@@ -11,6 +11,7 @@ const NAV = [
   { label: 'Home', to: ROUTES.HOME },
   { label: 'About', to: ROUTES.ABOUT },
   { label: 'Courses', to: ROUTES.COURSES },
+  { label: 'Verify Certificate', to: ROUTES.VERIFY_CERTIFICATE },
   { label: 'Study Abroad', to: ROUTES.STUDY_ABROAD },
   { label: 'Contact', to: ROUTES.CONTACT },
 ];

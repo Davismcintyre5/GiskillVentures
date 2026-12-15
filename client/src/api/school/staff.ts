@@ -1,18 +1,17 @@
 import { request } from '../axios';
-import type { ApiResponse } from '@/types/common';
+import type { ApiResponse, ID, Paginated, Role } from '@/types/common';
 
 export type Staff = {
-  _id: string;
+  _id: ID;
   name: string;
   email: string;
-  phone: string;
-  role: 'admin' | 'accountant' | 'trainer';
+  role: Extract<Role, 'admin' | 'accountant' | 'trainer'>;
   isActive: boolean;
   lastLoginAt: string | null;
 };
 
 export const listStaff = async (params?: any) => {
-  const res = await request<ApiResponse<Staff[]>>({ url: '/school/staff', method: 'GET', params });
+  const res = await request<ApiResponse<Paginated<Staff>>>({ url: '/school/staff', method: 'GET', params });
   return res.data;
 };
 
