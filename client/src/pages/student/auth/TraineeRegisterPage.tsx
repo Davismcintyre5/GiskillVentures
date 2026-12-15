@@ -11,7 +11,7 @@ import { Button, Input, FormField, Alert, Logo, Card } from '@/components/ui';
 const schema = z.object({
   admissionNumber: z.string().min(3, 'Admission number required'),
   email: z.string().email('Invalid email address'),
-  phone: z.string().min(9, 'Phone required'),
+  phone: z.string().optional(),
   password: z.string().min(8, 'Must be at least 8 characters'),
   confirm: z.string(),
 }).refine((data) => data.password === data.confirm, {
@@ -54,7 +54,7 @@ export default function TraineeRegisterPage() {
         <div className="mb-8 flex flex-col items-center text-center">
           <Logo height={48} className="mb-4" />
           <h1 className="text-2xl font-bold text-text">Create Account</h1>
-          <p className="mt-1 text-sm text-text-muted">Use your admission number to register.</p>
+          <p className="mt-1 text-sm text-text-muted">Use your admission number and email to register.</p>
         </div>
 
         {error && <Alert variant="danger" title="Registration failed" className="mb-6">{error}</Alert>}
@@ -68,7 +68,7 @@ export default function TraineeRegisterPage() {
             <FormField label="Email" required>
               <Input type="email" {...form.register('email')} />
             </FormField>
-            <FormField label="Phone" required>
+            <FormField label="Phone (optional)">
               <Input type="tel" {...form.register('phone')} placeholder="2547XXXXXXXX" />
             </FormField>
             <FormField label="Password" required>

@@ -9,23 +9,19 @@ import { dispatch } from '../../utils/dispatcher.js';
 import emailService from '../../services/emailService.js';
 import env from '../../config/env.js';
 
-const normalizePhone = (p) => {
-  let digits = String(p).replace(/\D/g, '');
-  if (digits.startsWith('0')) digits = `254${digits.slice(1)}`;
-  return digits;
-};
-
 export const register = asyncHandler(async (req, res) => {
-  const { admissionNumber, email, phone, password } = req.body;
+  const { admissionNumber, email, password } = req.body;
 
-  if (!admissionNumber || !email || !phone || !password) {
+  if (!admissionNumber || !email || !password) {
     throw ApiError.badRequest('All fields are required');
   }
   if (password.length < 8) {
     throw ApiError.badRequest('Password must be at least 8 characters');
   }
 
-  const trainee = await Trainee.findOne({ admissionNumber: admissionNumber.toUpperCase() });
+  const normalizedAdmissionNumber = admissionNumber.trim().toUpperCase();
+  const normalizedEmail = email.trim().toLowerCase();
+  const trainee = await Trainee.findOne({ admissionNumber: normalizedAdmissionNumber });
   
   if (!trainee) {
     throw ApiError.badRequest("We couldn't find a matching admission record.");
@@ -35,14 +31,11 @@ export const register = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('This admission number has already been registered.');
   }
 
-  const emailMatch = trainee.email.toLowerCase().trim() === email.toLowerCase().trim();
-  const phoneMatch = normalizePhone(trainee.phone) === normalizePhone(phone);
-
-  if (!emailMatch || !phoneMatch) {
+  if (trainee.email.trim().toLowerCase() !== normalizedEmail) {
     throw ApiError.badRequest("We couldn't find a matching admission record.");
   }
 
-  const existingUser = await User.findOne({ email: email.toLowerCase() });
+  const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
     throw ApiError.badRequest('A user with this email already exists. Please use a different email.');
   }
