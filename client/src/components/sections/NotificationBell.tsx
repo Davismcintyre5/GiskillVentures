@@ -115,7 +115,7 @@ export default function NotificationBell({ endpoint, viewAllPath }: Notification
           <path d="M10 21h4" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-5 text-white">
+          <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-5 text-danger-fg">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}

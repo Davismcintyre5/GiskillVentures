@@ -18,6 +18,7 @@ import TeacherStudentsPage from '@/pages/teacher/students/TeacherStudentsPage';
 import TeacherAssessmentsPage from '@/pages/teacher/assessments/TeacherAssessmentsPage';
 import TeacherWorkPage from '@/pages/teacher/work/TeacherWorkPage';
 import TeacherNotificationsPage from '@/pages/teacher/notifications/TeacherNotificationsPage';
+import TeacherMaterialsPage from '@/pages/teacher/materials/TeacherMaterialsPage';
 
 export const teacherRoutes = (
   <>
@@ -38,7 +39,7 @@ export const teacherRoutes = (
         <Route path="courses/:id/modules/:moduleId/lessons" element={<TeacherLessonsPage />} />
         <Route path="students" element={<TeacherStudentsPage />} />
 
-        <Route path="materials" element={<ComingSoon title="Materials" />} />
+        <Route path="materials" element={<TeacherMaterialsPage />} />
         <Route path="live-sessions" element={<ComingSoon title="Live Sessions" />} />
         <Route path="assessments" element={<TeacherAssessmentsPage />} />
         <Route path="work" element={<TeacherWorkPage />} />

@@ -8,6 +8,7 @@ import liveSessionsRoutes from './liveSessionsRoutes.js';
 import modulesRoutes from './modulesRoutes.js';
 import lessonsRoutes from './lessonsRoutes.js';
 import workRoutes from './workRoutes.js';
+import materialsRoutes from './materialsRoutes.js';
 
 const router = Router();
 
@@ -19,5 +20,6 @@ router.use('/live-sessions', liveSessionsRoutes);
 router.use('/modules', modulesRoutes);
 router.use('/lessons', lessonsRoutes);
 router.use('/work', workRoutes);
+router.use('/materials', materialsRoutes);
 
 export default router;

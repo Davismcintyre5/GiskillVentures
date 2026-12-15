@@ -15,13 +15,13 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-primary text-primary-fg hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary',
   secondary:
-    'bg-secondary text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-secondary',
+    'bg-secondary text-secondary-fg hover:opacity-90 focus-visible:ring-2 focus-visible:ring-secondary',
   accent:
     'bg-accent text-accent-fg hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent',
   ghost:
     'bg-transparent text-text hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-primary',
   danger:
-    'bg-danger text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-danger',
+    'bg-danger text-danger-fg hover:opacity-90 focus-visible:ring-2 focus-visible:ring-danger',
   outline:
     'border border-border bg-transparent text-text hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-primary',
 };

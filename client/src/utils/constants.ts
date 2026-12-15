@@ -76,6 +76,7 @@ export const ROUTES = {
   TRAINEE_CHANGE_PASSWORD: '/trainee/auth/change-password',
   TRAINEE_DASHBOARD: '/trainee/dashboard',
   TRAINEE_COURSES: '/trainee/courses',
+  TRAINEE_MATERIALS: '/trainee/materials',
   TRAINEE_COURSE: (id: string) => `/trainee/courses/${id}`,
   TRAINEE_LESSON: (courseId: string, lessonId: string) =>
     `/trainee/courses/${courseId}/lessons/${lessonId}`,

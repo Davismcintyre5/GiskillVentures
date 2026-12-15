@@ -148,7 +148,7 @@ export default function AssessmentsPage() {
             </div>
             <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-muted ring-1 ring-inset ring-border">
               <div
-                className="h-full bg-primary transition-all dark:bg-sky-400"
+                className="h-full bg-progress transition-all"
                 style={{ width: `${courseProgress?.percent || 0}%` }}
               />
             </div>

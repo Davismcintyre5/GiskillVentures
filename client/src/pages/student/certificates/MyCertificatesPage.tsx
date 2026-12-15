@@ -89,7 +89,7 @@ export default function MyCertificatesPage() {
                     aria-valuenow={percent}
                   >
                     <div
-                      className="h-full bg-primary transition-all dark:bg-sky-400"
+                      className="h-full bg-progress transition-all"
                       style={{ width: `${percent}%` }}
                     />
                   </div>

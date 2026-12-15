@@ -12,6 +12,7 @@ export default {
         },
         secondary: {
           DEFAULT: 'rgb(var(--color-secondary) / <alpha-value>)',
+          fg: 'rgb(var(--color-secondary-fg) / <alpha-value>)',
         },
         accent: {
           DEFAULT: 'rgb(var(--color-accent) / <alpha-value>)',
@@ -22,7 +23,11 @@ export default {
         border: 'rgb(var(--color-border) / <alpha-value>)',
         text: 'rgb(var(--color-text) / <alpha-value>)',
         'text-muted': 'rgb(var(--color-text-muted) / <alpha-value>)',
-        danger: 'rgb(var(--color-danger) / <alpha-value>)',
+        danger: {
+          DEFAULT: 'rgb(var(--color-danger) / <alpha-value>)',
+          fg: 'rgb(var(--color-danger-fg) / <alpha-value>)',
+        },
+        progress: 'rgb(var(--color-progress) / <alpha-value>)',
         success: 'rgb(var(--color-success) / <alpha-value>)',
         warning: 'rgb(var(--color-warning) / <alpha-value>)',
       },

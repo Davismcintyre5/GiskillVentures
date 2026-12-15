@@ -19,6 +19,8 @@ import ProgressPage from '@/pages/student/progress/ProgressPage';
 import ResultsPage from '@/pages/student/results/ResultsPage';
 import MyCertificatesPage from '@/pages/student/certificates/MyCertificatesPage';
 import TraineeWorkPage from '@/pages/student/work/TraineeWorkPage';
+import StudyMaterialsPage from '@/pages/student/materials/StudyMaterialsPage';
+import ComingSoon from './comingSoon';
 
 export const traineeRoutes = (
   <>
@@ -37,10 +39,12 @@ export const traineeRoutes = (
         <Route path="courses" element={<MyCoursesPage />} />
         <Route path="courses/:id" element={<CourseViewPage />} />
         <Route path="courses/:id/lessons/:lessonId" element={<TraineeLessonPage />} />
+        <Route path="live-sessions" element={<ComingSoon title="Live Sessions" />} />
         <Route path="payments" element={<TraineePaymentsPage />} />
         <Route path="notifications" element={<TraineeNotificationsPage />} />
         <Route path="progress" element={<ProgressPage />} />
         <Route path="assignments-quizzes" element={<TraineeWorkPage />} />
+        <Route path="materials" element={<StudyMaterialsPage />} />
         <Route path="work" element={<Navigate to="/trainee/assignments-quizzes" replace />} />
         <Route path="results" element={<ResultsPage />} />
         <Route path="certificates" element={<MyCertificatesPage />} />

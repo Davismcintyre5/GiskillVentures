@@ -10,6 +10,7 @@ import progressRoutes from './progressRoutes.js';
 import resultsRoutes from './resultsRoutes.js';
 import certificatesRoutes from './certificatesRoutes.js';
 import workRoutes from './workRoutes.js';
+import materialsRoutes from './materialsRoutes.js';
 
 const router = Router();
 
@@ -23,5 +24,6 @@ router.use('/progress', progressRoutes);
 router.use('/results', resultsRoutes);
 router.use('/certificates', certificatesRoutes);
 router.use('/work', workRoutes);
+router.use('/materials', materialsRoutes);
 
 export default router;

@@ -16,6 +16,7 @@ const NAV_GROUPS = [
     title: 'Learning',
     items: [
       { label: 'My Courses', to: ROUTES.TRAINEE_COURSES },
+      { label: 'Study Materials', to: ROUTES.TRAINEE_MATERIALS },
       { label: 'Progress', to: ROUTES.TRAINEE_PROGRESS },
       { label: 'Assignments & Quizzes', to: ROUTES.TRAINEE_WORK },
       { label: 'Live Sessions', to: ROUTES.TRAINEE_LIVE_SESSIONS },

@@ -6,8 +6,9 @@
   --color-primary: 22 42 69;        /* #162A45 Deep Navy */
   --color-primary-fg: 255 255 255;
   --color-secondary: 43 76 126;     /* #2B4C7E Slate Blue */
+  --color-secondary-fg: 255 255 255;
   --color-accent: 217 119 6;        /* #D97706 Gold/Amber */
-  --color-accent-fg: 255 255 255;
+  --color-accent-fg: 15 23 42;
 
   --color-surface: 255 255 255;
   --color-surface-muted: 248 250 252;
@@ -16,16 +17,20 @@
   --color-text-muted: 100 116 139;
 
   --color-danger: 220 38 38;
+  --color-danger-fg: 255 255 255;
   --color-success: 22 163 74;
   --color-warning: 234 179 8;
+  --color-progress: 22 42 69;
 }
 
 .dark {
   --color-primary: 43 76 126;
   --color-primary-fg: 255 255 255;
   --color-secondary: 22 42 69;
+  --color-secondary-fg: 255 255 255;
   --color-accent: 245 158 11;
-  --color-accent-fg: 255 255 255;
+  --color-accent-fg: 15 23 42;
+  --color-progress: 56 189 248;
 
   --color-surface: 15 23 42;
   --color-surface-muted: 30 41 59;
@@ -34,6 +39,7 @@
   --color-text-muted: 148 163 184;
 
   --color-danger: 248 113 113;
+  --color-danger-fg: 15 23 42;
   --color-success: 74 222 128;
   --color-warning: 250 204 21;
 }
