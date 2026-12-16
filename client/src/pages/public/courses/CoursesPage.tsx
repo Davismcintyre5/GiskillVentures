@@ -103,12 +103,6 @@ export default function CoursesPage() {
                   {method.code === 'mpesa' && method.config.collectionType === 'buy_goods' && (
                     <p className="mt-2 text-sm text-text-muted">Till number: {method.config.tillNumber}</p>
                   )}
-                  {method.code === 'mpesa' && method.config.collectionType === 'paybill' && (
-                    <dl className="mt-2 space-y-1 text-sm text-text-muted">
-                      <div>Business number: {method.config.businessNumber}</div>
-                      <div>Account number: {method.config.accountNumber}</div>
-                    </dl>
-                  )}
                 </Card>
               ))}
             </div>

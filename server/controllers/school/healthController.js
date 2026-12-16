@@ -134,6 +134,59 @@ function collectMetrics() {
   };
 }
 
+function getMpesaStatus() {
+  const required = [
+    ['MPESA_CONSUMER_KEY', env.MPESA_CONSUMER_KEY],
+    ['MPESA_CONSUMER_SECRET', env.MPESA_CONSUMER_SECRET],
+    ['MPESA_PASSKEY', env.MPESA_PASSKEY],
+    ['MPESA_SHORTCODE', env.MPESA_SHORTCODE],
+    ['MPESA_CALLBACK_URL', env.MPESA_CALLBACK_URL],
+  ];
+
+  if (env.MPESA_TRANSACTION_TYPE === 'CustomerBuyGoodsOnline') {
+    required.push(['MPESA_TILL_NUMBER', env.MPESA_TILL_NUMBER]);
+  }
+
+  const missingVariables = required
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+
+  return {
+    status: missingVariables.length === 0 ? 'configured' : 'missing',
+    environment: env.MPESA_ENV,
+    baseUrl: env.MPESA_BASE_URL,
+    transactionType: env.MPESA_TRANSACTION_TYPE,
+    shortcode: env.MPESA_SHORTCODE,
+    tillNumber: env.MPESA_TILL_NUMBER,
+    callbackUrl: env.MPESA_CALLBACK_URL,
+    missingVariables,
+  };
+}
+
+function getPaystackStatus() {
+  const missingVariables = [
+    ['PAYSTACK_SECRET_KEY', env.PAYSTACK_SECRET_KEY],
+    ['PAYSTACK_WEBHOOK_URL', env.PAYSTACK_WEBHOOK_URL],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  const secretKey = env.PAYSTACK_SECRET_KEY;
+  const environment = secretKey.startsWith('sk_live_')
+    ? 'live'
+    : secretKey.startsWith('sk_test_')
+      ? 'test'
+      : 'unknown';
+
+  return {
+    status: missingVariables.length === 0 ? 'configured' : 'missing',
+    environment,
+    secretKeyConfigured: Boolean(secretKey),
+    callbackUrl: env.PAYSTACK_CALLBACK_URL,
+    webhookUrl: env.PAYSTACK_WEBHOOK_URL,
+    missingVariables,
+  };
+}
+
 export const getHealth = asyncHandler(async (req, res) => {
   const { access } = req.query;
   
@@ -194,6 +247,8 @@ export const getHealth = asyncHandler(async (req, res) => {
     },
     database,
     redis,
+    mpesa: getMpesaStatus(),
+    paystack: getPaystackStatus(),
     cloudinary: {
       status: env.CLOUDINARY_CLOUD_NAME ? 'configured' : 'missing',
       cloud: env.CLOUDINARY_CLOUD_NAME,

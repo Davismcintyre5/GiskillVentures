@@ -27,7 +27,6 @@ const MPESA_FIELDS: ConfigField[] = [
     label: 'M-Pesa option',
     options: [
       { value: 'buy_goods', label: 'Buy Goods' },
-      { value: 'paybill', label: 'Paybill' },
     ],
   },
 ];
@@ -35,10 +34,8 @@ const MPESA_FIELDS: ConfigField[] = [
 const getConfigFields = (method: PaymentMethod, config: Record<string, string>): ConfigField[] => {
   if (method.code === 'bank') return BANK_FIELDS;
   if (method.code === 'mpesa') {
-    if (!config.collectionType) return MPESA_FIELDS;
-    return config.collectionType === 'paybill'
-      ? [...MPESA_FIELDS, { key: 'businessNumber', label: 'Business number' }, { key: 'accountNumber', label: 'Account number' }]
-      : [...MPESA_FIELDS, { key: 'tillNumber', label: 'Till number' }];
+    if (config.collectionType !== 'buy_goods') return MPESA_FIELDS;
+    return [...MPESA_FIELDS, { key: 'tillNumber', label: 'Till number' }];
   }
   return [];
 };

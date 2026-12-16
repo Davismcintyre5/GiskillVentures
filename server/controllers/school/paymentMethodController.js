@@ -4,31 +4,25 @@ import env from '../../config/env.js';
 import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
+import { RETIRED_PAYMENT_METHOD_CODES } from '../../utils/constants.js';
 
-const ONLINE_METHODS = [
-  { name: 'Flutterwave', code: 'flutterwave', type: 'card', mode: 'online', details: '', config: {}, isActive: false },
+const BUILT_IN_METHODS = [
   { name: 'Paystack', code: 'paystack', type: 'card', mode: 'online', details: '', config: {}, isActive: false },
   { name: 'M-Pesa STK Push', code: 'mpesa_stk', type: 'mpesa', mode: 'online', details: '', config: {}, isActive: false },
+  { name: 'Cash', code: 'cash', type: 'cash', mode: 'manual', details: '', config: {}, isActive: false },
 ];
 
 const CONFIG_FIELDS = {
   bank: ['bankName', 'accountName', 'accountNumber', 'branch', 'swiftCode'],
-  mpesa: ['collectionType', 'tillNumber', 'businessNumber', 'accountNumber'],
+  mpesa: ['collectionType', 'tillNumber'],
 };
 
 const ENVIRONMENT_REQUIREMENTS = {
-  flutterwave: {
-    environment: env.FLUTTERWAVE_MODE,
-    required: [
-      ['FLUTTERWAVE_PUBLIC_KEY', env.FLUTTERWAVE_PUBLIC_KEY],
-      ['FLUTTERWAVE_SECRET_KEY', env.FLUTTERWAVE_SECRET_KEY],
-    ],
-  },
   paystack: {
-    environment: env.PAYSTACK_MODE,
+    environment: env.PAYSTACK_SECRET_KEY.startsWith('sk_live_') ? 'live' : 'test',
     required: [
-      ['PAYSTACK_PUBLIC_KEY', env.PAYSTACK_PUBLIC_KEY],
       ['PAYSTACK_SECRET_KEY', env.PAYSTACK_SECRET_KEY],
+      ['PAYSTACK_WEBHOOK_URL', env.PAYSTACK_WEBHOOK_URL],
     ],
   },
   mpesa_stk: {
@@ -66,9 +60,6 @@ const isConfigurationReady = (method) => {
   }
   if (method.code === 'mpesa') {
     if (config.collectionType === 'buy_goods') return Boolean(config.tillNumber?.trim());
-    if (config.collectionType === 'paybill') {
-      return Boolean(config.businessNumber?.trim() && config.accountNumber?.trim());
-    }
     return false;
   }
   return true;
@@ -82,7 +73,7 @@ const filterConfig = (method) => {
   );
   const environmentStatus = getEnvironmentStatus(method.code);
   const name = method.code === 'mpesa'
-    ? `M-Pesa${config.collectionType === 'paybill' ? ' Paybill' : config.collectionType === 'buy_goods' ? ' Buy Goods' : ''}`
+    ? `M-Pesa${config.collectionType === 'buy_goods' ? ' Buy Goods' : ''}`
     : method.name;
 
   return {
@@ -98,7 +89,7 @@ const filterConfig = (method) => {
   };
 };
 
-const getDefaultMethod = (code) => ONLINE_METHODS.find((method) => method.code === code);
+const getDefaultMethod = (code) => BUILT_IN_METHODS.find((method) => method.code === code);
 
 const getMethodForUpdate = async (id) => {
   const defaultMethod = getDefaultMethod(id);
@@ -106,6 +97,9 @@ const getMethodForUpdate = async (id) => {
     if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.notFound('Payment method not found');
     const method = await PaymentMethod.findById(id);
     if (!method) throw ApiError.notFound('Payment method not found');
+    if (RETIRED_PAYMENT_METHOD_CODES.includes(method.code)) {
+      throw ApiError.notFound('Payment method not found');
+    }
     method.archivedAt = null;
     return method;
   }
@@ -130,9 +124,11 @@ const getMethodForUpdate = async (id) => {
 };
 
 export const listMethods = asyncHandler(async (_req, res) => {
-  const methods = await PaymentMethod.find({}).sort({ name: 1 }).lean();
+  const methods = await PaymentMethod.find({
+    code: { $nin: RETIRED_PAYMENT_METHOD_CODES },
+  }).sort({ name: 1 }).lean();
   const presentCodes = new Set(methods.map((method) => method.code));
-  const builtInMethods = ONLINE_METHODS
+  const builtInMethods = BUILT_IN_METHODS
     .filter((method) => !presentCodes.has(method.code))
     .map((method) => ({
       ...method,
@@ -151,12 +147,16 @@ export const listMethods = asyncHandler(async (_req, res) => {
 
 export const createMethod = asyncHandler(async (req, res) => {
   const { name, code, type, details } = req.body;
+  const normalizedCode = String(code || '').trim().toLowerCase();
+  if (RETIRED_PAYMENT_METHOD_CODES.includes(normalizedCode)) {
+    throw ApiError.badRequest('This payment method is no longer supported');
+  }
 
-  const existing = await PaymentMethod.findOne({ code });
+  const existing = await PaymentMethod.findOne({ code: normalizedCode });
   if (existing) throw ApiError.conflict('Method code already exists');
 
   const method = await PaymentMethod.create({
-    name, code, type, details, createdBy: req.user.id,
+    name, code: normalizedCode, type, details, createdBy: req.user.id,
   });
   return success(res, filterConfig(method), 'Payment method created');
 });
@@ -184,8 +184,8 @@ export const updateMethod = asyncHandler(async (req, res) => {
       if (typeof value !== 'string' || value.length > 2000) {
         throw ApiError.badRequest(`${key} must be a string no longer than 2000 characters`);
       }
-      if (key === 'collectionType' && !['buy_goods', 'paybill'].includes(value)) {
-        throw ApiError.badRequest('M-Pesa collection type must be buy_goods or paybill');
+      if (key === 'collectionType' && value !== 'buy_goods') {
+        throw ApiError.badRequest('M-Pesa collection type must be buy_goods');
       }
       method.config = { ...(method.config || {}), [key]: value.trim() };
     }
@@ -194,8 +194,6 @@ export const updateMethod = asyncHandler(async (req, res) => {
       if (method.config.collectionType === 'buy_goods') {
         delete method.config.businessNumber;
         delete method.config.accountNumber;
-      } else if (method.config.collectionType === 'paybill') {
-        delete method.config.tillNumber;
       }
     }
   }

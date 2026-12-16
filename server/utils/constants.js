@@ -18,6 +18,13 @@ export const PAYMENT_STATUS = Object.freeze({
   VOIDED: 'voided',
 });
 
+export const RETIRED_PAYMENT_METHOD_CODES = Object.freeze([
+  'card',
+  'flutterwave',
+  'mpesa_paybill',
+  'stripe',
+]);
+
 export const ENROLLMENT_STATUS = Object.freeze({
   ACTIVE: 'active',
   COMPLETED: 'completed',

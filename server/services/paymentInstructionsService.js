@@ -1,13 +1,12 @@
 import PaymentMethod from '../models/PaymentMethod.js';
 import logger from '../utils/logger.js';
+import { RETIRED_PAYMENT_METHOD_CODES } from '../utils/constants.js';
 
 const PUBLIC_FIELDS = {
   cash: ['name'],
   mpesa_send: ['phone', 'name'],
   mpesa_till: ['tillNumber', 'name'],
-  mpesa_paybill: ['paybillNumber', 'accountNumber', 'name'],
   bank: ['bankName', 'accountName', 'accountNumber', 'branch', 'swift'],
-  stripe: ['publishableKey'],
   mpesa_stk: ['shortcode', 'name'],
 };
 
@@ -134,31 +133,6 @@ function buildInstructions(method, { amount, currency, invoiceNumber }) {
         },
       };
 
-    case 'mpesa_paybill': {
-      const accountNumber = substitute(c.accountNumber || invoiceNumber, vars);
-      return {
-        code: 'mpesa_paybill',
-        mode: 'manual',
-        title: 'M-Pesa Paybill',
-        description: 'Pay via our Paybill number.',
-        steps: [
-          'Go to M-Pesa menu on your phone',
-          'Select "Lipa na M-Pesa"',
-          'Select "Pay Bill"',
-          `Enter business number: ${c.paybillNumber || '[not configured]'}`,
-          `Enter account number: ${accountNumber}`,
-          `Enter amount: ${currency} ${amountStr}`,
-          'Enter your M-Pesa PIN and confirm',
-          "Keep the M-Pesa confirmation code — you'll need it to verify",
-        ],
-        recipient: {
-          paybillNumber: c.paybillNumber || null,
-          accountNumber,
-          name: c.name || null,
-        },
-      };
-    }
-
     case 'bank':
       return {
         code: 'bank',
@@ -184,21 +158,6 @@ function buildInstructions(method, { amount, currency, invoiceNumber }) {
         },
       };
 
-    case 'stripe':
-      return {
-        code: 'stripe',
-        mode: 'auto',
-        title: 'Card (Stripe)',
-        description: 'Pay securely by card.',
-        action: {
-          type: 'stripe',
-          label: 'Pay with card',
-          amount,
-          currency,
-          invoiceNumber,
-        },
-      };
-
     default:
       return null;
   }
@@ -208,7 +167,7 @@ export async function getPaymentInstructions({ amount, currency, invoiceNumber }
   const methods = await PaymentMethod.find({ isActive: true }).sort({ createdAt: 1 }).lean();
 
   const instructions = [];
-  for (const m of methods) {
+  for (const m of methods.filter((method) => !RETIRED_PAYMENT_METHOD_CODES.includes(method.code))) {
     const clean = { ...m, config: sanitizeConfig(m.code, m.config) };
     const built = buildInstructions(clean, { amount, currency, invoiceNumber });
     if (built) instructions.push(built);
@@ -220,12 +179,14 @@ export async function getPaymentInstructions({ amount, currency, invoiceNumber }
 export async function getPublicPaymentMethods() {
   const methods = await PaymentMethod.find({ isActive: true }).sort({ createdAt: 1 }).lean();
 
-  return methods.map((m) => ({
-    code: m.code,
-    label: m.name,
-    mode: m.config?.mode || 'manual',
-    config: sanitizeConfig(m.code, m.config),
-  }));
+  return methods
+    .filter((method) => !RETIRED_PAYMENT_METHOD_CODES.includes(method.code))
+    .map((m) => ({
+      code: m.code,
+      label: m.name,
+      mode: m.config?.mode || 'manual',
+      config: sanitizeConfig(m.code, m.config),
+    }));
 }
 
 export default { getPaymentInstructions, getPublicPaymentMethods };

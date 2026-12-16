@@ -26,6 +26,7 @@ const NAV_GROUPS = [
     title: 'Finance',
     items: [
       { label: 'Fees & Payments', to: ROUTES.SCHOOL_FEES, roles: ['super_admin', 'admin', 'accountant'] },
+      { label: 'Payment Methods', to: ROUTES.SCHOOL_PAYMENT_METHODS, roles: ['super_admin', 'admin', 'accountant'] },
     ],
   },
   {

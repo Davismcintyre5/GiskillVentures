@@ -134,13 +134,13 @@ export default function HealthPage() {
     );
   }
 
-  const { server, database, redis, cloudinary, hdmBridge, livekit, nexguard, maintenance, counts, version, socket, cors } = data;
+  const { server, database, redis, mpesa, paystack, cloudinary, hdmBridge, livekit, nexguard, maintenance, counts, version, socket, cors } = data;
   const mem = server?.memory || {};
   const cpu = server?.cpu || {};
   const isHealthy = data.status === 'healthy';
 
   // Calculate Services Up count
-  const services = [database, redis, cloudinary, hdmBridge, livekit, nexguard, socket, cors];
+  const services = [database, redis, mpesa, paystack, cloudinary, hdmBridge, livekit, nexguard, socket, cors];
   const upCount = services.filter(s => s && OK_STATES.includes(s.status)).length;
   const totalServices = services.length;
 
@@ -200,6 +200,24 @@ export default function HealthPage() {
           <Detail label="Enabled" value={redis?.enabled ? 'Yes' : 'No'} />
           <Detail label="Host" value={redis?.host} mono />
           {redis?.pingMs != null && <Detail label="Ping" value={`${redis.pingMs} ms`} />}
+        </ServiceCard>
+
+        <ServiceCard title="M-Pesa STK" status={mpesa?.status || 'unknown'}>
+          <Detail label="Environment" value={mpesa?.environment} />
+          <Detail label="Base URL" value={mpesa?.baseUrl} mono wrap />
+          <Detail label="Transaction type" value={mpesa?.transactionType} />
+          <Detail label="Shortcode" value={mpesa?.shortcode} />
+          <Detail label="Till number" value={mpesa?.tillNumber} />
+          <Detail label="Callback URL" value={mpesa?.callbackUrl} mono wrap />
+          <Detail label="Missing variables" value={mpesa?.missingVariables?.join(', ')} wrap />
+        </ServiceCard>
+
+        <ServiceCard title="Paystack" status={paystack?.status || 'unknown'}>
+          <Detail label="Environment" value={paystack?.environment} />
+          <Detail label="Secret key" value={paystack?.secretKeyConfigured ? 'Configured' : 'Missing'} />
+          <Detail label="Customer return URL" value={paystack?.callbackUrl} mono wrap />
+          <Detail label="Webhook URL" value={paystack?.webhookUrl} mono wrap />
+          <Detail label="Missing variables" value={paystack?.missingVariables?.join(', ')} wrap />
         </ServiceCard>
 
         <ServiceCard title="Cloudinary" status={cloudinary?.status}>

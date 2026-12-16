@@ -60,6 +60,10 @@ const schema = z.object({
   MPESA_TRANSACTION_TYPE: z.enum(['CustomerPayBillOnline', 'CustomerBuyGoodsOnline']).default('CustomerPayBillOnline'),
   MPESA_ALLOWED_IPS: z.string().default(''),
 
+  PAYSTACK_SECRET_KEY: z.string().default(''),
+  PAYSTACK_CALLBACK_URL: z.union([z.string().url(), z.literal('')]).default(''),
+  PAYSTACK_WEBHOOK_URL: z.union([z.string().url(), z.literal('')]).default(''),
+
   LIVEKIT_URL: z.string().min(1),
   LIVEKIT_API_KEY: z.string().min(1),
   LIVEKIT_API_SECRET: z.string().min(1),

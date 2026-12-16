@@ -72,7 +72,7 @@ const connectDB = async () => {
 const PAYMENT_METHODS = [
   { name: 'M-Pesa (0707450118)', code: 'mpesa', type: 'mpesa', details: 'Francis Guto Arama' },
   { name: 'KCB Bank Transfer', code: 'bank', type: 'bank', details: 'Acc: 1338603914' },
-  { name: 'Card Checkout (International)', code: 'card', type: 'card', details: 'Paystack / Flutterwave' },
+  { name: 'Cash', code: 'cash', type: 'cash', details: 'Pay in cash at our office' },
 ];
 
 const LEGAL_DOCS = [
