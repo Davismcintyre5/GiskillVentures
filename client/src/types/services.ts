@@ -1,4 +1,10 @@
 export type ServiceScope = 'global' | 'local';
+export type ServicePricingType = 'one_time' | 'hourly';
+
+export type ServiceAttachment = {
+  url: string;
+  filename: string;
+};
 
 export type Service = {
   _id: string;
@@ -6,12 +12,17 @@ export type Service = {
   description: string;
   scope: ServiceScope;
   priceUsdCents: number;
+  pricingType: ServicePricingType;
+  estimatedHours: number | null;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
 };
 
-export type PublicService = Pick<Service, '_id' | 'name' | 'description' | 'scope' | 'priceUsdCents'>;
+export type PublicService = Pick<
+  Service,
+  '_id' | 'name' | 'description' | 'scope' | 'priceUsdCents' | 'pricingType' | 'estimatedHours'
+>;
 
 export type ServicePricing = {
   exchangeRateUsdToKes: number;
@@ -33,6 +44,8 @@ export type ServiceRequest = {
   serviceName: string;
   serviceScope: ServiceScope;
   servicePriceUsdCents: number;
+  pricingType: ServicePricingType;
+  estimatedHours: number | null;
   exchangeRateUsdToKes: number | null;
   contact: {
     name: string;
@@ -41,6 +54,18 @@ export type ServiceRequest = {
     country: string;
   };
   details: string;
+  requestUrl: string;
+  requestAttachments: ServiceAttachment[];
+  feedback: Array<{
+    _id: string;
+    type: 'review' | 'complaint' | 'redo';
+    message: string;
+    attachments: ServiceAttachment[];
+    status: 'pending' | 'redo_approved' | 'resolved';
+    adminResponse: string;
+    submittedAt: string;
+    reviewedAt: string | null;
+  }>;
   payment: {
     provider: 'mpesa' | 'paystack';
     status: 'pending' | 'paid' | 'failed';
@@ -57,7 +82,7 @@ export type ServiceRequest = {
   submission?: {
     message: string;
     url: string;
-    attachments: Array<{ url: string; filename: string }>;
+    attachments: ServiceAttachment[];
     submittedAt: string | null;
   };
   review?: {
@@ -89,6 +114,19 @@ export type PublicServiceRequestStatus = {
   reference: string;
   serviceName: string;
   status: ServiceRequestStatus;
+  details: string;
+  requestUrl: string;
+  requestAttachments: ServiceAttachment[];
+  feedback: Array<{
+    _id: string;
+    type: 'review' | 'complaint' | 'redo';
+    message: string;
+    attachments: ServiceAttachment[];
+    status: 'pending' | 'redo_approved' | 'resolved';
+    adminResponse: string;
+    submittedAt: string;
+    reviewedAt: string | null;
+  }>;
   payment: {
     provider: 'mpesa' | 'paystack';
     status: 'pending' | 'paid' | 'failed';
@@ -101,8 +139,13 @@ export type PublicServiceRequestStatus = {
   submission?: {
     message: string;
     url: string;
-    attachments: Array<{ url: string; filename: string }>;
+    attachments: ServiceAttachment[];
     submittedAt: string | null;
+  };
+  review?: {
+    decision: 'deliver' | 'revise' | '';
+    message: string;
+    reviewedAt: string | null;
   };
   deliveredAt?: string;
 };

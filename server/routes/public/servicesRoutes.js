@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { validateBody } from '../../middleware/global/validate.js';
+import { validateBody, validateParams } from '../../middleware/global/validate.js';
 import { publicLimiter } from '../../middleware/global/rateLimiter.js';
+import { uploadServiceRequestFiles } from '../../middleware/global/serviceRequestFileUpload.js';
 import {
   listPublicServices,
   createPublicServiceRequest,
   getPublicServiceRequestStatus,
   verifyPublicServicePayment,
+  submitPublicServiceFeedback,
 } from '../../controllers/public/servicesController.js';
 
 const router = Router();
@@ -18,6 +20,14 @@ const createRequestSchema = z.object({
   phone: z.string().trim().max(32).optional().default(''),
   country: z.string().trim().min(2).max(80),
   details: z.string().trim().min(3).max(4000),
+  requestUrl: z.string().trim().max(2000).optional().default('').refine((value) => {
+    if (!value) return true;
+    try {
+      return new URL(value).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Request link must be a valid HTTPS URL'),
 });
 
 const lookupSchema = z.object({
@@ -25,9 +35,27 @@ const lookupSchema = z.object({
   email: z.string().trim().email().max(254),
 });
 
+const feedbackSchema = z.object({
+  email: z.string().trim().email().max(254),
+  type: z.enum(['review', 'complaint', 'redo']),
+  message: z.string().trim().min(3).max(4000),
+});
+
+const referenceParamsSchema = z.object({
+  reference: z.string().trim().min(10).max(80),
+});
+
 router.get('/', listPublicServices);
-router.post('/requests', publicLimiter, validateBody(createRequestSchema), createPublicServiceRequest);
+router.post('/requests', publicLimiter, uploadServiceRequestFiles, validateBody(createRequestSchema), createPublicServiceRequest);
 router.post('/requests/status', publicLimiter, validateBody(lookupSchema), getPublicServiceRequestStatus);
 router.post('/requests/verify-payment', publicLimiter, validateBody(lookupSchema), verifyPublicServicePayment);
+router.post(
+  '/requests/:reference/feedback',
+  publicLimiter,
+  validateParams(referenceParamsSchema),
+  uploadServiceRequestFiles,
+  validateBody(feedbackSchema),
+  submitPublicServiceFeedback,
+);
 
 export default router;

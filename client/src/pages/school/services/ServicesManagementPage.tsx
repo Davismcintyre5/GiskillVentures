@@ -9,8 +9,22 @@ import { formatMoney, toCents } from '@/utils/formatMoney';
 import { QUERY_KEYS } from '@/utils/constants';
 import type { Service } from '@/types/services';
 
-type ServiceDraft = { name: string; description: string; price: string; scope: 'global' | 'local' };
-const EMPTY_DRAFT: ServiceDraft = { name: '', description: '', price: '', scope: 'local' };
+type ServiceDraft = {
+  name: string;
+  description: string;
+  price: string;
+  pricingType: 'one_time' | 'hourly';
+  estimatedHours: string;
+  scope: 'global' | 'local';
+};
+const EMPTY_DRAFT: ServiceDraft = {
+  name: '',
+  description: '',
+  price: '',
+  pricingType: 'one_time',
+  estimatedHours: '',
+  scope: 'local',
+};
 
 export default function ServicesManagementPage() {
   const { user } = useContext(AuthContext);
@@ -38,6 +52,8 @@ export default function ServicesManagementPage() {
         name: draft.name.trim(),
         description: draft.description.trim(),
         priceUsdCents: toCents(draft.price),
+        pricingType: draft.pricingType,
+        estimatedHours: draft.pricingType === 'hourly' ? Number(draft.estimatedHours) : null,
         scope: isSuperAdmin ? draft.scope : 'local' as const,
       };
       return editing ? updateService(editing._id, payload) : createService(payload);
@@ -84,6 +100,8 @@ export default function ServicesManagementPage() {
       name: service.name,
       description: service.description,
       price: (service.priceUsdCents / 100).toFixed(2),
+      pricingType: service.pricingType || 'one_time',
+      estimatedHours: service.estimatedHours ? String(service.estimatedHours) : '',
       scope: service.scope,
     });
     setFormError('');
@@ -150,7 +168,16 @@ export default function ServicesManagementPage() {
                   </div>
                   <h2 className="font-semibold text-text">{service.name}</h2>
                 </div>
-                <p className="font-bold text-accent">{formatMoney(service.priceUsdCents, 'USD')}</p>
+                <p className="text-right font-bold text-accent">
+                  {service.pricingType === 'hourly'
+                    ? `${formatMoney(service.priceUsdCents, 'USD')}/hour`
+                    : formatMoney(service.priceUsdCents, 'USD')}
+                  {service.pricingType === 'hourly' && service.estimatedHours && (
+                    <span className="mt-1 block text-xs font-normal text-text-muted">
+                      Estimate: {service.estimatedHours} hours · total {formatMoney(Math.round(service.priceUsdCents * service.estimatedHours), 'USD')}
+                    </span>
+                  )}
+                </p>
               </div>
               <p className="mt-2 whitespace-pre-line text-sm text-text-muted">{service.description || 'No description provided.'}</p>
               {(service.scope !== 'global' || isSuperAdmin) && (
@@ -179,9 +206,36 @@ export default function ServicesManagementPage() {
           <FormField label="Description">
             <Textarea maxLength={4000} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
           </FormField>
-          <FormField label="Price (USD)" required>
+          <FormField label="Pricing model" required>
+            <select
+              className="h-10 w-full rounded border border-border bg-surface px-3 text-sm text-text"
+              value={draft.pricingType}
+              onChange={(event) => setDraft({
+                ...draft,
+                pricingType: event.target.value as 'one_time' | 'hourly',
+                estimatedHours: event.target.value === 'hourly' ? draft.estimatedHours : '',
+              })}
+            >
+              <option value="one_time">One-time payment</option>
+              <option value="hourly">Per hour</option>
+            </select>
+          </FormField>
+          <FormField label={draft.pricingType === 'hourly' ? 'Hourly rate (USD)' : 'Price (USD)'} required>
             <Input required type="number" min="0.01" step="0.01" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} />
           </FormField>
+          {draft.pricingType === 'hourly' && (
+            <FormField label="Estimated hours for this service" required>
+              <Input
+                required
+                type="number"
+                min="0.25"
+                max="1000"
+                step="0.25"
+                value={draft.estimatedHours}
+                onChange={(event) => setDraft({ ...draft, estimatedHours: event.target.value })}
+              />
+            </FormField>
+          )}
           {isSuperAdmin && (
             <FormField label="Catalog scope">
               <select className="h-10 w-full rounded border border-border bg-surface px-3 text-sm text-text" value={draft.scope} onChange={(event) => setDraft({ ...draft, scope: event.target.value as 'global' | 'local' })}>

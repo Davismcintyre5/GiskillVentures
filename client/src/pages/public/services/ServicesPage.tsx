@@ -29,7 +29,12 @@ type RequestForm = {
   country: string;
   otherCountry: string;
   details: string;
+  requestUrl: string;
+  attachments: File[];
 };
+
+const MAX_FILES = 10;
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 const EMPTY_FORM: RequestForm = {
   name: '',
@@ -38,6 +43,8 @@ const EMPTY_FORM: RequestForm = {
   country: '',
   otherCountry: '',
   details: '',
+  requestUrl: '',
+  attachments: [],
 };
 
 export default function ServicesPage() {
@@ -93,6 +100,8 @@ export default function ServicesPage() {
       phone: form.phone.trim(),
       country,
       details: form.details.trim(),
+      requestUrl: form.requestUrl.trim(),
+      attachments: form.attachments,
     });
   };
 
@@ -123,17 +132,28 @@ export default function ServicesPage() {
         {!!catalog?.items.length && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {catalog.items.map((service) => {
-              const kesCents = Math.round((service.priceUsdCents / 100) * catalog.exchangeRateUsdToKes) * 100;
+              const isHourly = service.pricingType === 'hourly';
+              const estimatedUsdCents = isHourly
+                ? Math.round(service.priceUsdCents * (service.estimatedHours || 0))
+                : service.priceUsdCents;
+              const kesCents = Math.round((estimatedUsdCents / 100) * catalog.exchangeRateUsdToKes) * 100;
               return (
                 <Card key={service._id} className="flex flex-col">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <Badge variant={service.scope === 'global' ? 'info' : 'default'}>
                       {service.scope === 'global' ? 'Global' : 'Local'}
                     </Badge>
-                    <span className="text-lg font-bold text-accent">{formatMoney(service.priceUsdCents, 'USD')}</span>
+                    <span className="text-right text-lg font-bold text-accent">
+                      {isHourly ? `${formatMoney(service.priceUsdCents, 'USD')}/hour` : formatMoney(service.priceUsdCents, 'USD')}
+                    </span>
                   </div>
                   <h2 className="text-lg font-semibold text-text">{service.name}</h2>
                   <p className="mt-2 flex-1 whitespace-pre-line text-sm text-text-muted">{service.description || 'Request this service from our team.'}</p>
+                  {isHourly && (
+                    <p className="mt-3 text-xs text-text-muted">
+                      Estimated {service.estimatedHours} hours · total {formatMoney(estimatedUsdCents, 'USD')}
+                    </p>
+                  )}
                   {catalog.exchangeRateUsdToKes > 0 && (
                     <p className="mt-3 text-xs text-text-muted">Kenya estimate: {formatMoney(kesCents, 'KES')}</p>
                   )}
@@ -148,7 +168,9 @@ export default function ServicesPage() {
       <Modal open={!!selectedService} onClose={() => setSelectedService(null)} title={`Request ${selectedService?.name || 'service'}`}>
         <form className="space-y-4" onSubmit={submitRequest}>
           <p className="text-sm text-text-muted">
-            Price: <strong className="text-text">{selectedService ? formatMoney(selectedService.priceUsdCents, 'USD') : ''}</strong>.
+            {selectedService?.pricingType === 'hourly'
+              ? <>Rate: <strong className="text-text">{formatMoney(selectedService.priceUsdCents, 'USD')}/hour</strong>; estimated {selectedService.estimatedHours} hours, total <strong className="text-text">{formatMoney(Math.round(selectedService.priceUsdCents * (selectedService.estimatedHours || 0)), 'USD')}</strong>.</>
+              : <>Price: <strong className="text-text">{selectedService ? formatMoney(selectedService.priceUsdCents, 'USD') : ''}</strong>.</>}
           </p>
           <FormField label="Full name" required>
             <Input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
@@ -183,6 +205,42 @@ export default function ServicesPage() {
           <FormField label="What do you need?" required>
             <Textarea required minLength={3} maxLength={4000} value={form.details} onChange={(event) => setForm({ ...form, details: event.target.value })} />
           </FormField>
+          <FormField label="Reference link (optional; HTTPS)">
+            <Input
+              type="url"
+              placeholder="https://"
+              value={form.requestUrl}
+              onChange={(event) => setForm({ ...form, requestUrl: event.target.value })}
+            />
+          </FormField>
+          <FormField label="Attach files (optional; any file type, up to 10 files, 25 MB each)">
+            <input
+              className="block w-full text-sm text-text"
+              type="file"
+              multiple
+              onChange={(event) => {
+                const files = Array.from(event.currentTarget.files || []);
+                if (files.length > MAX_FILES) {
+                  setFormError(`Choose no more than ${MAX_FILES} files.`);
+                  event.currentTarget.value = '';
+                  return;
+                }
+                const oversized = files.find((file) => file.size > MAX_FILE_SIZE);
+                if (oversized) {
+                  setFormError(`${oversized.name} exceeds the 25 MB file limit.`);
+                  event.currentTarget.value = '';
+                  return;
+                }
+                setFormError('');
+                setForm({ ...form, attachments: files });
+              }}
+            />
+          </FormField>
+          {form.attachments.length > 0 && (
+            <ul className="space-y-1 text-xs text-text-muted">
+              {form.attachments.map((file) => <li key={`${file.name}-${file.lastModified}`}>{file.name}</li>)}
+            </ul>
+          )}
           {formError && <Alert variant="danger" title="Could not start request">{formError}</Alert>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setSelectedService(null)}>Cancel</Button>

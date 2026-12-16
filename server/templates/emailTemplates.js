@@ -165,6 +165,11 @@ const build = ({ brand, title, preheader, bodyHtml, ctaLabel, ctaUrl, infoBox, f
 const p = (text, style = '') => `<p style="margin:0 0 14px 0;${style}">${text}</p>`;
 const strong = (t) => `<strong style="color:#0f172a;">${escapeHtml(t)}</strong>`;
 const kv = (label, value) => `<div style="margin:0 0 6px 0;"><span style="color:#64748b;">${escapeHtml(label)}:</span> <strong style="color:#0f172a;">${escapeHtml(value)}</strong></div>`;
+const formattedText = (value) => escapeHtml(value).replace(/\r?\n/g, '<br />');
+const fileLinks = (files = []) => files
+  .map(({ url, filename }) => `<div style="margin:0 0 8px 0;"><a href="${escapeHtml(url)}">${escapeHtml(filename)}</a></div>`)
+  .join('');
+const linkedFileList = (files = []) => (files.length ? p(fileLinks(files)) : '');
 const appLink = (brand, path = '') =>
   `${(brand.appUrl || `https://${brand.domain}`).replace(/\/+$/, '')}${path}`;
 
@@ -306,7 +311,16 @@ export const serviceRequestPaymentReceived = ({ brand, name, serviceName, refere
     ctaUrl: statusUrl,
   });
 
-export const serviceRequestDelivered = ({ brand, name, serviceName, reference, statusUrl }) =>
+export const serviceRequestDelivered = ({
+  brand,
+  name,
+  serviceName,
+  reference,
+  statusUrl,
+  message = '',
+  deliverableUrl = '',
+  attachments = [],
+}) =>
   build({
     brand,
     title: 'Your service is ready',
@@ -314,6 +328,9 @@ export const serviceRequestDelivered = ({ brand, name, serviceName, reference, s
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
       p(`Your ${strong(serviceName)} request has been reviewed and completed.`) +
+      (message ? p(formattedText(message)) : '') +
+      (deliverableUrl ? p(`<a href="${escapeHtml(deliverableUrl)}">Open deliverable link</a>`) : '') +
+      linkedFileList(attachments) +
       p('Open your request status page to view the delivered work.'),
     infoBox: kv('Request reference', reference),
     ctaLabel: 'View completed service',
@@ -324,10 +341,15 @@ export const adminServiceRequestReceived = ({
   brand,
   name,
   email,
+  phone,
+  country,
   serviceName,
   reference,
   amountFormatted,
   requestUrl,
+  adminUrl,
+  details,
+  attachments = [],
 }) =>
   build({
     brand,
@@ -336,34 +358,161 @@ export const adminServiceRequestReceived = ({
     bodyHtml:
       p('A new service request has been paid and is waiting for assignment.') +
       p(`Requester: ${strong(name)} (${escapeHtml(email)})`) +
-      p(`Service: ${strong(serviceName)}`),
+      p(`Phone: ${escapeHtml(phone || 'Not provided')} · Country: ${escapeHtml(country)}`) +
+      p(`Service: ${strong(serviceName)}`) +
+      p(formattedText(details)) +
+      (requestUrl ? p(`<a href="${escapeHtml(requestUrl)}">Open requester’s reference link</a>`) : '') +
+      linkedFileList(attachments),
     infoBox: kv('Request reference', reference) + kv('Amount paid', amountFormatted),
     ctaLabel: 'Review service requests',
-    ctaUrl: requestUrl,
+    ctaUrl: adminUrl,
   });
 
-export const serviceRequestAssigned = ({ brand, name, serviceName, reference, workUrl }) =>
+export const serviceRequestAssigned = ({
+  brand,
+  name,
+  serviceName,
+  reference,
+  amountFormatted,
+  pricingType,
+  hourlyRateFormatted,
+  estimatedHours,
+  requesterName,
+  requesterEmail,
+  requesterPhone,
+  requesterCountry,
+  details,
+  requestUrl,
+  requestAttachments = [],
+  workUrl,
+}) =>
   build({
     brand,
     title: 'Service request assigned to you',
     preheader: `${serviceName} is ready for you to work on.`,
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
-      p(`A service request for ${strong(serviceName)} has been assigned to you.`),
+      p(`A service request for ${strong(serviceName)} has been assigned to you.`) +
+      p(`Requester: ${strong(requesterName)} (${escapeHtml(requesterEmail)})`) +
+      p(`Phone: ${escapeHtml(requesterPhone || 'Not provided')} · Country: ${escapeHtml(requesterCountry)}`) +
+      p(formattedText(details)) +
+      (requestUrl ? p(`<a href="${escapeHtml(requestUrl)}">Open requester’s reference link</a>`) : '') +
+      linkedFileList(requestAttachments),
+    infoBox:
+      kv('Request reference', reference) +
+      kv('Amount paid', amountFormatted) +
+      (pricingType === 'hourly'
+        ? kv('Hourly estimate', `${hourlyRateFormatted} × ${estimatedHours} hours`)
+        : ''),
+    ctaLabel: 'Open assigned requests',
+    ctaUrl: workUrl,
+  });
+
+export const adminServiceWorkSubmitted = ({
+  brand,
+  serviceName,
+  reference,
+  amountFormatted,
+  requesterName,
+  requesterEmail,
+  details,
+  requestUrl,
+  requestAttachments = [],
+  requesterMessage,
+  deliverableUrl,
+  deliverableAttachments = [],
+  reviewUrl,
+}) =>
+  build({
+    brand,
+    title: 'Service work awaiting review',
+    preheader: `Work for ${serviceName} has been submitted.`,
+    bodyHtml:
+      p(`Assigned staff submitted work for ${strong(serviceName)}. Review it and approve delivery or request revisions.`) +
+      p(`Requester: ${strong(requesterName)} (${escapeHtml(requesterEmail)})`) +
+      p(escapeHtml(details)) +
+      (requestUrl ? p(`<a href="${escapeHtml(requestUrl)}">Open requester’s reference link</a>`) : '') +
+      linkedFileList(requestAttachments) +
+      (requesterMessage ? p(formattedText(requesterMessage)) : '') +
+      (deliverableUrl ? p(`<a href="${escapeHtml(deliverableUrl)}">Open submitted deliverable link</a>`) : '') +
+      linkedFileList(deliverableAttachments),
+    infoBox: kv('Request reference', reference) + kv('Amount paid', amountFormatted),
+    ctaLabel: 'Review submitted work',
+    ctaUrl: reviewUrl,
+  });
+
+export const adminServiceRequestFeedback = ({
+  brand,
+  serviceName,
+  reference,
+  feedbackType,
+  message,
+  attachments = [],
+  reviewUrl,
+}) =>
+  build({
+    brand,
+    title: 'Customer feedback needs review',
+    preheader: `${feedbackType} received for ${serviceName}.`,
+    bodyHtml:
+      p(`The customer submitted a ${strong(feedbackType)} for ${strong(serviceName)}.`) +
+      p(formattedText(message)) +
+      linkedFileList(attachments),
+    infoBox: kv('Request reference', reference),
+    ctaLabel: 'Review customer feedback',
+    ctaUrl: reviewUrl,
+  });
+
+export const serviceRequestRedoAssigned = ({ brand, name, serviceName, reference, feedbackMessage, workUrl }) =>
+  build({
+    brand,
+    title: 'Service redo assigned to you',
+    preheader: `A redo for ${serviceName} is ready for work.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`The admin approved a redo for ${strong(serviceName)}.`) +
+      p(formattedText(feedbackMessage)),
     infoBox: kv('Request reference', reference),
     ctaLabel: 'Open assigned requests',
     ctaUrl: workUrl,
   });
 
-export const adminServiceWorkSubmitted = ({ brand, serviceName, reference, reviewUrl }) =>
+export const serviceRequestRevisionRequested = ({ brand, name, serviceName, reference, message, workUrl }) =>
   build({
     brand,
-    title: 'Service work awaiting review',
-    preheader: `Work for ${serviceName} has been submitted.`,
-    bodyHtml: p(`Assigned staff submitted work for ${strong(serviceName)}. Review it and approve delivery or request revisions.`),
+    title: 'Changes requested on service work',
+    preheader: `Admin requested changes to ${serviceName}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Admin reviewed your submission for ${strong(serviceName)} and requested changes.`) +
+      p(formattedText(message)),
     infoBox: kv('Request reference', reference),
-    ctaLabel: 'Review submitted work',
-    ctaUrl: reviewUrl,
+    ctaLabel: 'Open assigned requests',
+    ctaUrl: workUrl,
+  });
+
+export const serviceRequestFeedbackReviewed = ({
+  brand,
+  name,
+  serviceName,
+  reference,
+  feedbackType,
+  status,
+  adminResponse,
+  statusUrl,
+}) =>
+  build({
+    brand,
+    title: 'Update on your service feedback',
+    preheader: `Your ${feedbackType} for ${serviceName} has been reviewed.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Our team reviewed your ${escapeHtml(feedbackType)} for ${strong(serviceName)}.`) +
+      p(`Status: ${strong(status.replaceAll('_', ' '))}`) +
+      (adminResponse ? p(formattedText(adminResponse)) : ''),
+    infoBox: kv('Request reference', reference),
+    ctaLabel: 'View request update',
+    ctaUrl: statusUrl,
   });
 
 export const adminOnlineAdmissionCompleted = ({
@@ -794,8 +943,12 @@ export default {
   paymentReceipt,
   serviceRequestPaymentReceived,
   serviceRequestDelivered,
+  serviceRequestFeedbackReviewed,
   adminServiceRequestReceived,
   serviceRequestAssigned,
+  serviceRequestRedoAssigned,
+  serviceRequestRevisionRequested,
+  adminServiceRequestFeedback,
   adminServiceWorkSubmitted,
   adminOnlineAdmissionCompleted,
   adminPaymentRecorded,

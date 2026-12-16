@@ -12,7 +12,10 @@ export const listServices = async () => {
   return res.data;
 };
 
-export const createService = async (payload: Pick<Service, 'name' | 'description' | 'scope' | 'priceUsdCents'>) => {
+export const createService = async (payload: Pick<
+  Service,
+  'name' | 'description' | 'scope' | 'priceUsdCents' | 'pricingType' | 'estimatedHours'
+>) => {
   const res = await request<ApiResponse<Service>>({
     url: '/school/services',
     method: 'POST',
@@ -74,6 +77,20 @@ export const reviewServiceRequest = async (id: string, decision: 'deliver' | 're
   return res.data;
 };
 
+export const reviewServiceRequestFeedback = async (
+  id: string,
+  feedbackId: string,
+  decision: 'approve_redo' | 'resolve',
+  message: string,
+) => {
+  const res = await request<ApiResponse<ServiceRequest>>({
+    url: `/school/services/requests/${id}/feedback/${feedbackId}`,
+    method: 'PATCH',
+    data: { decision, message },
+  });
+  return res.data;
+};
+
 export const listAssignedServiceRequests = async (portal: 'school' | 'teacher') => {
   const base = portal === 'teacher' ? '/teacher' : '/school';
   const res = await request<ApiResponse<ServiceRequest[]>>({
@@ -92,6 +109,7 @@ export const uploadServiceDeliverable = async (portal: 'school' | 'teacher', id:
     method: 'POST',
     data: formData,
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120_000,
   });
   return res.data;
 };

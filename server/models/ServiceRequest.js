@@ -8,6 +8,20 @@ const attachmentSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const feedbackSchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ['review', 'complaint', 'redo'], required: true },
+    message: { type: String, required: true, trim: true, maxlength: 4000 },
+    attachments: { type: [attachmentSchema], default: [] },
+    status: { type: String, enum: ['pending', 'redo_approved', 'resolved'], default: 'pending' },
+    adminResponse: { type: String, default: '', trim: true, maxlength: 2000 },
+    submittedAt: { type: Date, default: Date.now },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    reviewedAt: { type: Date, default: null },
+  },
+  { timestamps: false },
+);
+
 const serviceRequestSchema = new mongoose.Schema(
   {
     reference: { type: String, required: true, unique: true, index: true, trim: true },
@@ -15,6 +29,8 @@ const serviceRequestSchema = new mongoose.Schema(
     serviceName: { type: String, required: true, trim: true },
     serviceScope: { type: String, enum: ['global', 'local'], required: true },
     servicePriceUsdCents: { type: Number, required: true, min: 1 },
+    pricingType: { type: String, enum: ['one_time', 'hourly'], default: 'one_time' },
+    estimatedHours: { type: Number, min: 0.25, max: 1000, default: null },
     exchangeRateUsdToKes: { type: Number, min: 0, default: null },
     contact: {
       name: { type: String, required: true, trim: true, maxlength: 120 },
@@ -23,6 +39,9 @@ const serviceRequestSchema = new mongoose.Schema(
       country: { type: String, required: true, trim: true, maxlength: 80 },
     },
     details: { type: String, required: true, trim: true, maxlength: 4000 },
+    requestUrl: { type: String, default: '', trim: true, maxlength: 2000 },
+    requestAttachments: { type: [attachmentSchema], default: [] },
+    feedback: { type: [feedbackSchema], default: [] },
     payment: {
       provider: { type: String, enum: ['mpesa', 'paystack'], required: true },
       status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending', index: true },

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import uploadWorkFileMiddleware from '../../middleware/global/workFileUpload.js';
+import { uploadServiceWorkFile } from '../../middleware/global/serviceRequestFileUpload.js';
 import {
   listAdminServices,
   createService,
@@ -12,6 +12,7 @@ import {
   uploadAssignedServiceDeliverable,
   submitAssignedServiceWork,
   reviewServiceRequest,
+  reviewServiceRequestFeedback,
 } from '../../controllers/school/servicesController.js';
 
 const router = Router();
@@ -23,8 +24,9 @@ router.patch('/pricing', updateServicePricing);
 router.get('/requests', listServiceRequests);
 router.patch('/requests/:id/assign', assignServiceRequest);
 router.patch('/requests/:id/review', reviewServiceRequest);
+router.patch('/requests/:id/feedback/:feedbackId', reviewServiceRequestFeedback);
 router.get('/assigned', listAssignedServiceRequests);
-router.post('/requests/:id/submission/upload', uploadWorkFileMiddleware, uploadAssignedServiceDeliverable);
+router.post('/requests/:id/submission/upload', uploadServiceWorkFile, uploadAssignedServiceDeliverable);
 router.patch('/requests/:id/submission', submitAssignedServiceWork);
 router.patch('/:id', updateService);
 

@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Badge, Button, Card, Select, Spinner, Textarea } from '@/components/ui';
-import { assignServiceRequest, listServiceRequests, reviewServiceRequest } from '@/api/school/services';
+import {
+  assignServiceRequest,
+  listServiceRequests,
+  reviewServiceRequest,
+  reviewServiceRequestFeedback,
+} from '@/api/school/services';
 import { listStaff } from '@/api/school/staff';
 import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
@@ -16,6 +21,7 @@ export default function ServiceRequestsPage() {
   const queryClient = useQueryClient();
   const [assignees, setAssignees] = useState<Record<string, string>>({});
   const [reviewMessages, setReviewMessages] = useState<Record<string, string>>({});
+  const [feedbackResponses, setFeedbackResponses] = useState<Record<string, string>>({});
   const requestsQuery = useQuery({
     queryKey: [...QUERY_KEYS.SERVICE_REQUESTS, 'admin'],
     queryFn: () => listServiceRequests({ limit: 100 }),
@@ -47,6 +53,28 @@ export default function ServiceRequestsPage() {
     },
     onError: (error: unknown) => toast({ title: 'Could not review work', message: errorMessage(error), variant: 'danger' }),
   });
+  const feedbackMutation = useMutation({
+    mutationFn: ({
+      requestId,
+      feedbackId,
+      decision,
+      message,
+    }: {
+      requestId: string;
+      feedbackId: string;
+      decision: 'approve_redo' | 'resolve';
+      message: string;
+    }) => reviewServiceRequestFeedback(requestId, feedbackId, decision, message),
+    onSuccess: async (_response, variables) => {
+      await refresh();
+      setFeedbackResponses((previous) => ({ ...previous, [variables.feedbackId]: '' }));
+      toast({
+        title: variables.decision === 'approve_redo' ? 'Redo approved and returned to staff' : 'Feedback resolved',
+        variant: 'success',
+      });
+    },
+    onError: (error: unknown) => toast({ title: 'Could not review customer feedback', message: errorMessage(error), variant: 'danger' }),
+  });
 
   if (requestsQuery.isLoading || staffQuery.isLoading) return <div className="flex justify-center p-12"><Spinner size="lg" /></div>;
   if (requestsQuery.isError || staffQuery.isError) {
@@ -76,7 +104,9 @@ export default function ServiceRequestsPage() {
                   <div>
                     <p className="text-xs text-text-muted">{serviceRequest.reference} · {new Date(serviceRequest.createdAt).toLocaleString()}</p>
                     <h2 className="mt-1 text-lg font-semibold text-text">{serviceRequest.serviceName}</h2>
-                    <p className="mt-1 text-sm text-text-muted">{serviceRequest.contact.name} · {serviceRequest.contact.email} · {serviceRequest.contact.country}</p>
+                    <p className="mt-1 text-sm text-text-muted">
+                      {serviceRequest.contact.name} · {serviceRequest.contact.email} · {serviceRequest.contact.phone || 'No phone'} · {serviceRequest.contact.country}
+                    </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge variant={serviceRequest.payment.status === 'paid' ? 'success' : 'warning'}>{serviceRequest.payment.status}</Badge>
@@ -84,6 +114,37 @@ export default function ServiceRequestsPage() {
                   </div>
                 </div>
                 <p className="whitespace-pre-line text-sm text-text">{serviceRequest.details}</p>
+                {serviceRequest.requestUrl && (
+                  <a
+                    className="block break-all text-sm text-accent underline"
+                    href={serviceRequest.requestUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open requester’s reference link
+                  </a>
+                )}
+                {serviceRequest.requestAttachments?.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-text">Requester files</p>
+                    {serviceRequest.requestAttachments.map((file) => (
+                      <a
+                        key={file.url}
+                        className="block break-all text-sm text-accent underline"
+                        href={file.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {file.filename}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {serviceRequest.pricingType === 'hourly' && (
+                  <p className="text-sm text-text-muted">
+                    Hourly rate {formatMoney(serviceRequest.servicePriceUsdCents, 'USD')} · estimated {serviceRequest.estimatedHours} hours
+                  </p>
+                )}
                 <p className="text-sm text-text-muted">
                   Paid {formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency)} by {serviceRequest.payment.provider === 'mpesa' ? 'M-Pesa' : 'Paystack'}
                 </p>
@@ -145,6 +206,79 @@ export default function ServiceRequestsPage() {
                         Request revision
                       </Button>
                     </div>
+                  </div>
+                )}
+                {!!serviceRequest.feedback?.length && (
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <h3 className="font-semibold text-text">Customer feedback</h3>
+                    {serviceRequest.feedback.map((feedback) => (
+                      <div key={feedback._id} className="space-y-2 rounded border border-border p-3">
+                        <div className="flex flex-wrap justify-between gap-2">
+                          <p className="font-medium capitalize text-text">{feedback.type.replaceAll('_', ' ')}</p>
+                          <Badge variant={feedback.status === 'pending' ? 'warning' : 'info'}>
+                            {feedback.status.replaceAll('_', ' ')}
+                          </Badge>
+                        </div>
+                        <p className="whitespace-pre-line text-sm text-text-muted">{feedback.message}</p>
+                        {feedback.attachments.map((file) => (
+                          <a
+                            key={file.url}
+                            className="block break-all text-sm text-accent underline"
+                            href={file.url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {file.filename}
+                          </a>
+                        ))}
+                        {feedback.adminResponse && (
+                          <p className="whitespace-pre-line text-sm text-text">
+                            Admin response: {feedback.adminResponse}
+                          </p>
+                        )}
+                        {feedback.status === 'pending' && (
+                          <div className="space-y-2 border-t border-border pt-3">
+                            <Textarea
+                              maxLength={2000}
+                              placeholder="Optional response to the customer"
+                              value={feedbackResponses[feedback._id] || ''}
+                              onChange={(event) => setFeedbackResponses((previous) => ({
+                                ...previous,
+                                [feedback._id]: event.target.value,
+                              }))}
+                            />
+                            <div className="flex flex-wrap gap-2">
+                              {feedback.type === 'redo' && (
+                                <Button
+                                  variant="primary"
+                                  loading={feedbackMutation.isPending && feedbackMutation.variables?.feedbackId === feedback._id}
+                                  onClick={() => feedbackMutation.mutate({
+                                    requestId: serviceRequest._id,
+                                    feedbackId: feedback._id,
+                                    decision: 'approve_redo',
+                                    message: feedbackResponses[feedback._id] || '',
+                                  })}
+                                >
+                                  Approve redo
+                                </Button>
+                              )}
+                              <Button
+                                variant="outline"
+                                loading={feedbackMutation.isPending && feedbackMutation.variables?.feedbackId === feedback._id}
+                                onClick={() => feedbackMutation.mutate({
+                                  requestId: serviceRequest._id,
+                                  feedbackId: feedback._id,
+                                  decision: 'resolve',
+                                  message: feedbackResponses[feedback._id] || '',
+                                })}
+                              >
+                                Resolve feedback
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 )}
                 {serviceRequest.status === 'completed' && (

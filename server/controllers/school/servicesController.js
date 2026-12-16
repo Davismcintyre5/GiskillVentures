@@ -7,12 +7,14 @@ import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success, created } from '../../utils/apiResponse.js';
 import { getPagination, buildMeta } from '../../utils/pagination.js';
-import { uploadRaw } from '../../services/uploadService.js';
+import { uploadServiceRequestFile } from '../../services/serviceRequestFileService.js';
 import { dispatch } from '../../utils/dispatcher.js';
 import { getBrand } from '../../config/brand.js';
 import emailService from '../../services/emailService.js';
 import {
   notifyServiceRequestAssigned,
+  notifyServiceRequestRedoAssigned,
+  notifyServiceRequestRevisionRequested,
   notifyServiceRequestWorkSubmitted,
 } from '../../services/serviceRequestNotificationService.js';
 import env from '../../config/env.js';
@@ -55,11 +57,25 @@ export const listAdminServices = asyncHandler(async (req, res) => {
 
 export const createService = asyncHandler(async (req, res) => {
   requireRole(req, ADMIN_ROLES);
-  const { name, description = '', priceUsdCents, scope = 'local' } = req.body;
+  const {
+    name,
+    description = '',
+    priceUsdCents,
+    pricingType = 'one_time',
+    estimatedHours = null,
+    scope = 'local',
+  } = req.body;
 
   if (!String(name || '').trim()) throw ApiError.badRequest('Service name is required');
   if (!Number.isInteger(priceUsdCents) || priceUsdCents < 1) {
     throw ApiError.badRequest('Service price must be a positive USD amount in cents');
+  }
+  if (!['one_time', 'hourly'].includes(pricingType)) throw ApiError.badRequest('Invalid service pricing type');
+  if (
+    pricingType === 'hourly'
+    && (!Number.isFinite(Number(estimatedHours)) || Number(estimatedHours) < 0.25 || Number(estimatedHours) > 1000)
+  ) {
+    throw ApiError.badRequest('Hourly services need an estimated duration between 0.25 and 1000 hours');
   }
   if (!['global', 'local'].includes(scope)) throw ApiError.badRequest('Invalid service scope');
   if (scope === 'global' && req.user.role !== 'super_admin') {
@@ -70,6 +86,8 @@ export const createService = asyncHandler(async (req, res) => {
     name: String(name).trim(),
     description: String(description).trim(),
     priceUsdCents,
+    pricingType,
+    estimatedHours: pricingType === 'hourly' ? Number(estimatedHours) : null,
     scope,
     createdBy: req.user.id,
   });
@@ -85,7 +103,7 @@ export const updateService = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('Only a super admin can update global services');
   }
 
-  const { name, description, priceUsdCents, scope, isActive } = req.body;
+  const { name, description, priceUsdCents, pricingType, estimatedHours, scope, isActive } = req.body;
   if (name !== undefined) {
     if (!String(name).trim()) throw ApiError.badRequest('Service name is required');
     service.name = String(name).trim();
@@ -96,6 +114,21 @@ export const updateService = asyncHandler(async (req, res) => {
       throw ApiError.badRequest('Service price must be a positive USD amount in cents');
     }
     service.priceUsdCents = priceUsdCents;
+  }
+  if (pricingType !== undefined) {
+    if (!['one_time', 'hourly'].includes(pricingType)) throw ApiError.badRequest('Invalid service pricing type');
+    service.pricingType = pricingType;
+  }
+  if (service.pricingType === 'one_time') {
+    service.estimatedHours = null;
+  } else if (estimatedHours !== undefined) {
+    service.estimatedHours = Number(estimatedHours);
+  }
+  if (
+    service.pricingType === 'hourly'
+    && (!Number.isFinite(service.estimatedHours) || service.estimatedHours < 0.25 || service.estimatedHours > 1000)
+  ) {
+    throw ApiError.badRequest('Hourly services need an estimated duration between 0.25 and 1000 hours');
   }
   if (scope !== undefined) {
     if (!['global', 'local'].includes(scope)) throw ApiError.badRequest('Invalid service scope');
@@ -221,12 +254,10 @@ const getAssignedServiceRequest = async (req) => {
 export const uploadAssignedServiceDeliverable = asyncHandler(async (req, res) => {
   const serviceRequest = await getAssignedServiceRequest(req);
   if (!req.file) throw ApiError.badRequest('Select a file to upload');
-  const uploaded = await uploadRaw(req.file.buffer, {
-    folder: `service-requests/${serviceRequest.reference}`,
-  });
+  const uploaded = await uploadServiceRequestFile(req.file, `service-requests/${serviceRequest.reference}/deliverables`);
   return success(res, {
-    url: uploaded.secure_url,
-    filename: req.file.originalname,
+    url: uploaded.url,
+    filename: uploaded.filename,
   }, 'Deliverable uploaded');
 });
 
@@ -287,6 +318,13 @@ export const reviewServiceRequest = asyncHandler(async (req, res) => {
   if (serviceRequest.status !== 'work_submitted') {
     throw ApiError.badRequest('Only submitted work can be reviewed');
   }
+  const assignee = decision === 'revise'
+    ? await User.findOne({
+      _id: serviceRequest.assignedTo,
+      role: { $in: ASSIGNABLE_ROLES },
+      isActive: true,
+    }).select('_id name email role').lean()
+    : null;
 
   serviceRequest.review = {
     decision,
@@ -299,8 +337,21 @@ export const reviewServiceRequest = asyncHandler(async (req, res) => {
   } else {
     serviceRequest.status = 'completed';
     serviceRequest.deliveredAt = new Date();
+    serviceRequest.feedback.forEach((feedback) => {
+      if (feedback.status === 'redo_approved') {
+        feedback.status = 'resolved';
+        feedback.reviewedAt = serviceRequest.deliveredAt;
+      }
+    });
   }
   await serviceRequest.save();
+
+  if (assignee) {
+    dispatch(
+      () => notifyServiceRequestRevisionRequested(serviceRequest, assignee),
+      { occasion: 'serviceRequestRevisionRequested', serviceRequestId: String(serviceRequest._id) },
+    );
+  }
 
   if (decision === 'deliver') {
     const brand = await getBrand();
@@ -313,12 +364,92 @@ export const reviewServiceRequest = asyncHandler(async (req, res) => {
         serviceName: serviceRequest.serviceName,
         reference: serviceRequest.reference,
         statusUrl,
+        message: serviceRequest.submission.message,
+        deliverableUrl: serviceRequest.submission.url,
+        attachments: serviceRequest.submission.attachments,
       }),
       { occasion: 'serviceRequestDelivered', serviceRequestId: String(serviceRequest._id) },
     );
   }
 
   return success(res, serviceRequest, decision === 'deliver' ? 'Work delivered to requester' : 'Revision requested');
+});
+
+export const reviewServiceRequestFeedback = asyncHandler(async (req, res) => {
+  requireRole(req, ADMIN_ROLES);
+  const { decision, message = '' } = req.body;
+  if (!['approve_redo', 'resolve'].includes(decision)) {
+    throw ApiError.badRequest('Choose whether to approve a redo or resolve the feedback');
+  }
+  if (typeof message !== 'string' || message.trim().length > 2000) {
+    throw ApiError.badRequest('Admin response must be 2000 characters or fewer');
+  }
+
+  const serviceRequest = await getRequestById(req.params.id);
+  const feedback = serviceRequest.feedback.id(req.params.feedbackId);
+  if (!feedback) throw ApiError.notFound('Service feedback not found');
+  if (feedback.status !== 'pending') throw ApiError.badRequest('This feedback has already been reviewed');
+  if (serviceRequest.status !== 'completed') {
+    throw ApiError.badRequest('Only feedback for a delivered service can be reviewed');
+  }
+
+  let assignee = null;
+  if (decision === 'approve_redo') {
+    if (feedback.type !== 'redo') {
+      throw ApiError.badRequest('Only a redo request can be approved for rework');
+    }
+    assignee = await User.findOne({
+      _id: serviceRequest.assignedTo,
+      role: { $in: ASSIGNABLE_ROLES },
+      isActive: true,
+    }).select('_id name email role').lean();
+    if (!assignee) {
+      throw ApiError.badRequest('Assign an active staff member before approving this redo');
+    }
+    feedback.status = 'redo_approved';
+    serviceRequest.status = 'revision_requested';
+    serviceRequest.review = {
+      decision: 'revise',
+      message: String(message).trim() || feedback.message,
+      reviewedBy: req.user.id,
+      reviewedAt: new Date(),
+    };
+  } else {
+    feedback.status = 'resolved';
+  }
+
+  feedback.adminResponse = String(message).trim();
+  feedback.reviewedBy = req.user.id;
+  feedback.reviewedAt = new Date();
+  await serviceRequest.save();
+
+  if (assignee) {
+    dispatch(
+      () => notifyServiceRequestRedoAssigned(serviceRequest, assignee, feedback),
+      { occasion: 'serviceRequestRedoAssigned', serviceRequestId: String(serviceRequest._id) },
+    );
+  }
+
+  const statusUrl = getPublicStatusUrl(serviceRequest.reference);
+  dispatch(
+    async () => {
+      const brand = await getBrand();
+      return emailService.serviceRequestFeedbackReviewed({
+        to: serviceRequest.contact.email,
+        brand,
+        name: serviceRequest.contact.name,
+        serviceName: serviceRequest.serviceName,
+        reference: serviceRequest.reference,
+        feedbackType: feedback.type,
+        status: feedback.status,
+        adminResponse: feedback.adminResponse,
+        statusUrl,
+      });
+    },
+    { occasion: 'serviceRequestFeedbackReviewed', serviceRequestId: String(serviceRequest._id) },
+  );
+
+  return success(res, serviceRequest, 'Service feedback reviewed');
 });
 
 export default {
@@ -333,4 +464,5 @@ export default {
   uploadAssignedServiceDeliverable,
   submitAssignedServiceWork,
   reviewServiceRequest,
+  reviewServiceRequestFeedback,
 };

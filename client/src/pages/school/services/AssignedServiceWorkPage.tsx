@@ -4,10 +4,13 @@ import { Alert, Badge, Button, Card, Input, Spinner, Textarea } from '@/componen
 import { listAssignedServiceRequests, submitServiceWork, uploadServiceDeliverable } from '@/api/school/services';
 import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
+import { formatMoney } from '@/utils/formatMoney';
 import { QUERY_KEYS } from '@/utils/constants';
 import type { ServiceRequest } from '@/types/services';
 
 type Attachment = { url: string; filename: string };
+const MAX_FILES = 10;
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const label = (value: string) => value.replaceAll('_', ' ');
 
 export default function AssignedServiceWorkPage({ portal = 'school' }: { portal?: 'school' | 'teacher' }) {
@@ -69,11 +72,45 @@ export default function AssignedServiceWorkPage({ portal = 'school' }: { portal?
                 <div>
                   <p className="text-xs text-text-muted">{serviceRequest.reference}</p>
                   <h2 className="mt-1 text-lg font-semibold text-text">{serviceRequest.serviceName}</h2>
-                  <p className="text-sm text-text-muted">{serviceRequest.contact.name} · {serviceRequest.contact.email}</p>
+                  <p className="text-sm text-text-muted">
+                    {serviceRequest.contact.name} · {serviceRequest.contact.email} · {serviceRequest.contact.phone || 'No phone'} · {serviceRequest.contact.country}
+                  </p>
                 </div>
                 <Badge variant={serviceRequest.status === 'work_submitted' ? 'warning' : 'info'}>{label(serviceRequest.status)}</Badge>
               </div>
               <p className="whitespace-pre-line text-sm text-text">{serviceRequest.details}</p>
+              <p className="text-sm text-text-muted">
+                Paid {formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency)}
+                {serviceRequest.pricingType === 'hourly'
+                  ? ` · ${formatMoney(serviceRequest.servicePriceUsdCents, 'USD')}/hour · estimated ${serviceRequest.estimatedHours} hours`
+                  : ''}
+              </p>
+              {serviceRequest.requestUrl && (
+                <a
+                  className="block break-all text-sm text-accent underline"
+                  href={serviceRequest.requestUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open requester’s reference link
+                </a>
+              )}
+              {serviceRequest.requestAttachments?.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-text">Requester files</p>
+                  {serviceRequest.requestAttachments.map((file) => (
+                    <a
+                      key={file.url}
+                      className="block break-all text-sm text-accent underline"
+                      href={file.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {file.filename}
+                    </a>
+                  ))}
+                </div>
+              )}
               {serviceRequest.status === 'revision_requested' && serviceRequest.review?.message && (
                 <Alert variant="warning" title="Admin requested a revision">{serviceRequest.review.message}</Alert>
               )}
@@ -94,20 +131,40 @@ export default function AssignedServiceWorkPage({ portal = 'school' }: { portal?
                     onChange={(event) => setUrls((previous) => ({ ...previous, [serviceRequest._id]: event.target.value }))}
                   />
                   <label className="block text-sm text-text-muted">
-                    Upload a deliverable (max 10 MB)
+                    Upload deliverables (up to 10 files, 25 MB each)
                     <input
                       className="mt-1 block w-full text-sm"
                       type="file"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) uploadMutation.mutate({ requestId: serviceRequest._id, file });
+                      multiple
+                      disabled={uploadMutation.isPending && uploadMutation.variables?.requestId === serviceRequest._id}
+                      onChange={async (event) => {
+                        const files = Array.from(event.currentTarget.files || []);
                         event.currentTarget.value = '';
+                        const alreadyAttached = attachments[serviceRequest._id] || [];
+                        if (alreadyAttached.length + files.length > MAX_FILES) {
+                          toast({ title: `A maximum of ${MAX_FILES} files may be attached`, variant: 'danger' });
+                          return;
+                        }
+                        const oversized = files.find((file) => file.size > MAX_FILE_SIZE);
+                        if (oversized) {
+                          toast({ title: 'File exceeds the 25 MB limit', message: oversized.name, variant: 'danger' });
+                          return;
+                        }
+                        for (const file of files) {
+                          try {
+                            await uploadMutation.mutateAsync({ requestId: serviceRequest._id, file });
+                          } catch {
+                            break;
+                          }
+                        }
                       }}
                     />
                   </label>
                   {uploadMutation.isPending && uploadMutation.variables?.requestId === serviceRequest._id && <p className="text-xs text-text-muted">Uploading…</p>}
                   {(attachments[serviceRequest._id] || []).map((file) => (
-                    <p key={file.url} className="break-all text-xs text-text-muted">Attached: {file.filename}</p>
+                    <a key={file.url} href={file.url} target="_blank" rel="noreferrer" className="block break-all text-xs text-accent underline">
+                      Attached: {file.filename}
+                    </a>
                   ))}
                   <Button
                     loading={submitMutation.isPending && submitMutation.variables?.requestId === serviceRequest._id}

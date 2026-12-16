@@ -115,6 +115,9 @@ export const serviceRequestPaymentReceived = ({ to, brand, ...rest }) =>
 export const serviceRequestDelivered = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.serviceRequestDelivered({ brand, ...rest }) });
 
+export const serviceRequestFeedbackReviewed = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestFeedbackReviewed({ brand, ...rest }) });
+
 export const adminServiceRequestReceived = ({ brand, ...rest }) =>
   sendToServiceAdmins(
     templates.adminServiceRequestReceived({ brand, ...rest }),
@@ -123,6 +126,18 @@ export const adminServiceRequestReceived = ({ brand, ...rest }) =>
 
 export const serviceRequestAssigned = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.serviceRequestAssigned({ brand, ...rest }) });
+
+export const serviceRequestRedoAssigned = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestRedoAssigned({ brand, ...rest }) });
+
+export const serviceRequestRevisionRequested = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestRevisionRequested({ brand, ...rest }) });
+
+export const adminServiceRequestFeedback = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminServiceRequestFeedback({ brand, ...rest }),
+    { occasion: 'adminServiceRequestFeedback' },
+  );
 
 export const adminServiceWorkSubmitted = ({ brand, ...rest }) =>
   sendToServiceAdmins(
@@ -235,8 +250,12 @@ export default {
   paymentReceipt,
   serviceRequestPaymentReceived,
   serviceRequestDelivered,
+  serviceRequestFeedbackReviewed,
   adminServiceRequestReceived,
   serviceRequestAssigned,
+  serviceRequestRedoAssigned,
+  serviceRequestRevisionRequested,
+  adminServiceRequestFeedback,
   adminServiceWorkSubmitted,
   adminOnlineAdmissionCompleted,
   adminPaymentRecorded,

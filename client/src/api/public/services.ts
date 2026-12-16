@@ -14,6 +14,8 @@ export type CreateServiceRequestPayload = {
   phone: string;
   country: string;
   details: string;
+  requestUrl: string;
+  attachments: File[];
 };
 
 export const listPublicServices = async () => {
@@ -25,10 +27,21 @@ export const listPublicServices = async () => {
 };
 
 export const createPublicServiceRequest = async (payload: CreateServiceRequestPayload) => {
+  const formData = new FormData();
+  formData.append('serviceId', payload.serviceId);
+  formData.append('name', payload.name);
+  formData.append('email', payload.email);
+  formData.append('phone', payload.phone);
+  formData.append('country', payload.country);
+  formData.append('details', payload.details);
+  formData.append('requestUrl', payload.requestUrl);
+  payload.attachments.forEach((file) => formData.append('attachments', file));
   const res = await request<ApiResponse<ServiceCheckout>>({
     url: '/public/services/requests',
     method: 'POST',
-    data: payload,
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 180_000,
   });
   return res.data;
 };
@@ -47,6 +60,25 @@ export const verifyPublicServicePayment = async (payload: { reference: string; e
     url: '/public/services/requests/verify-payment',
     method: 'POST',
     data: payload,
+  });
+  return res.data;
+};
+
+export const submitPublicServiceFeedback = async (
+  reference: string,
+  payload: { email: string; type: 'review' | 'complaint' | 'redo'; message: string; attachments: File[] },
+) => {
+  const formData = new FormData();
+  formData.append('email', payload.email);
+  formData.append('type', payload.type);
+  formData.append('message', payload.message);
+  payload.attachments.forEach((file) => formData.append('attachments', file));
+  const res = await request<ApiResponse<PublicServiceRequestStatus>>({
+    url: `/public/services/requests/${encodeURIComponent(reference)}/feedback`,
+    method: 'POST',
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 180_000,
   });
   return res.data;
 };

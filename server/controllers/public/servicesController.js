@@ -10,12 +10,18 @@ import asyncHandler from '../../utils/asyncHandler.js';
 import { success, created } from '../../utils/apiResponse.js';
 import { PHONE_REGEX } from '../../utils/constants.js';
 import { normalizeKenyanPhone } from '../../utils/phone.js';
+import { dispatch } from '../../utils/dispatcher.js';
 import mpesaService from '../../services/mpesaService.js';
 import paystackService from '../../services/paystackService.js';
 import {
   markServiceRequestPaid,
   markServiceRequestPaymentFailed,
 } from '../../services/serviceRequestPaymentService.js';
+import {
+  deleteServiceRequestFiles,
+  uploadServiceRequestFile,
+} from '../../services/serviceRequestFileService.js';
+import { notifyServiceRequestFeedback } from '../../services/serviceRequestNotificationService.js';
 import logger from '../../utils/logger.js';
 
 const isKenya = (country) => ['ke', 'kenya', 'republic of kenya']
@@ -25,6 +31,19 @@ const toPublicStatus = (serviceRequest) => ({
   reference: serviceRequest.reference,
   serviceName: serviceRequest.serviceName,
   status: serviceRequest.status,
+  details: serviceRequest.details,
+  requestUrl: serviceRequest.requestUrl,
+  requestAttachments: (serviceRequest.requestAttachments || []).map(({ url, filename }) => ({ url, filename })),
+  feedback: (serviceRequest.feedback || []).map((item) => ({
+    _id: item._id,
+    type: item.type,
+    message: item.message,
+    attachments: (item.attachments || []).map(({ url, filename }) => ({ url, filename })),
+    status: item.status,
+    adminResponse: item.adminResponse,
+    submittedAt: item.submittedAt,
+    reviewedAt: item.reviewedAt,
+  })),
   payment: {
     provider: serviceRequest.payment.provider,
     status: serviceRequest.payment.status,
@@ -34,9 +53,14 @@ const toPublicStatus = (serviceRequest) => ({
     failureMessage: serviceRequest.payment.failureMessage,
   },
   createdAt: serviceRequest.createdAt,
-  ...(serviceRequest.status === 'completed'
+  ...(serviceRequest.deliveredAt
     ? {
       submission: serviceRequest.submission,
+      review: {
+        decision: serviceRequest.review?.decision,
+        message: serviceRequest.review?.message,
+        reviewedAt: serviceRequest.review?.reviewedAt,
+      },
       deliveredAt: serviceRequest.deliveredAt,
     }
     : {}),
@@ -44,7 +68,10 @@ const toPublicStatus = (serviceRequest) => ({
 
 export const listPublicServices = asyncHandler(async (_req, res) => {
   const [items, school] = await Promise.all([
-    Service.find({ isActive: true }).select('name description scope priceUsdCents').sort({ name: 1 }).lean(),
+    Service.find({ isActive: true })
+      .select('name description scope priceUsdCents pricingType estimatedHours')
+      .sort({ name: 1 })
+      .lean(),
     School.findOne().select('serviceExchangeRateUsdToKes').lean(),
   ]);
 
@@ -62,6 +89,7 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
     phone = '',
     country,
     details,
+    requestUrl = '',
   } = req.body;
 
   if (!mongoose.Types.ObjectId.isValid(serviceId)) throw ApiError.notFound('Service is unavailable');
@@ -71,13 +99,29 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
   const normalizedEmail = String(email || '').trim().toLowerCase();
   const normalizedName = String(name || '').trim();
   const normalizedCountry = String(country || '').trim();
+  const normalizedRequestUrl = String(requestUrl || '').trim();
+  if (normalizedRequestUrl) {
+    try {
+      if (new URL(normalizedRequestUrl).protocol !== 'https:') throw new Error('insecure');
+    } catch {
+      throw ApiError.badRequest('Request link must be a valid HTTPS URL');
+    }
+  }
+  const pricingType = service.pricingType || 'one_time';
+  const estimatedHours = pricingType === 'hourly' ? Number(service.estimatedHours) : null;
+  if (pricingType === 'hourly' && (!Number.isFinite(estimatedHours) || estimatedHours < 0.25)) {
+    throw ApiError.serviceUnavailable('The hourly service estimate has not been configured');
+  }
+  const serviceTotalUsdCents = pricingType === 'hourly'
+    ? Math.round(service.priceUsdCents * estimatedHours)
+    : service.priceUsdCents;
   const isKenyanRequest = isKenya(normalizedCountry);
   const provider = isKenyanRequest ? 'mpesa' : 'paystack';
   const school = isKenyanRequest
     ? await School.findOne().select('serviceExchangeRateUsdToKes').lean()
     : null;
 
-  let amountMinor = service.priceUsdCents;
+  let amountMinor = serviceTotalUsdCents;
   let currency = 'USD';
   let normalizedPhone = '';
   let exchangeRateUsdToKes = null;
@@ -91,7 +135,7 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
     if (!Number.isFinite(exchangeRateUsdToKes) || exchangeRateUsdToKes <= 0) {
       throw ApiError.serviceUnavailable('The KES-per-USD service exchange rate has not been configured');
     }
-    const amountKes = Math.round((service.priceUsdCents / 100) * exchangeRateUsdToKes);
+    const amountKes = Math.round((serviceTotalUsdCents / 100) * exchangeRateUsdToKes);
     if (amountKes < 1) throw ApiError.badRequest('Converted M-Pesa amount must be at least KES 1');
     amountMinor = amountKes * 100;
     currency = 'KES';
@@ -112,27 +156,47 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
   }
 
   const reference = `SVC-${randomBytes(12).toString('hex').toUpperCase()}`;
-  const serviceRequest = await ServiceRequest.create({
-    reference,
-    service: service._id,
-    serviceName: service.name,
-    serviceScope: service.scope,
-    servicePriceUsdCents: service.priceUsdCents,
-    exchangeRateUsdToKes,
-    contact: {
-      name: normalizedName,
-      email: normalizedEmail,
-      phone: normalizedPhone,
-      country: normalizedCountry,
-    },
-    details: String(details || '').trim(),
-    payment: {
-      provider,
-      amountMinor,
-      currency,
+  const uploadedFiles = [];
+  try {
+    for (const file of req.files || []) {
+      uploadedFiles.push(await uploadServiceRequestFile(file, `service-requests/${reference}/request`));
+    }
+  } catch (error) {
+    await deleteServiceRequestFiles(uploadedFiles);
+    throw error;
+  }
+
+  let serviceRequest;
+  try {
+    serviceRequest = await ServiceRequest.create({
       reference,
-    },
-  });
+      service: service._id,
+      serviceName: service.name,
+      serviceScope: service.scope,
+      servicePriceUsdCents: service.priceUsdCents,
+      pricingType,
+      estimatedHours,
+      exchangeRateUsdToKes,
+      contact: {
+        name: normalizedName,
+        email: normalizedEmail,
+        phone: normalizedPhone,
+        country: normalizedCountry,
+      },
+      details: String(details || '').trim(),
+      requestUrl: normalizedRequestUrl,
+      requestAttachments: uploadedFiles.map(({ url, filename }) => ({ url, filename })),
+      payment: {
+        provider,
+        amountMinor,
+        currency,
+        reference,
+      },
+    });
+  } catch (error) {
+    await deleteServiceRequestFiles(uploadedFiles);
+    throw error;
+  }
 
   if (provider === 'mpesa') {
     try {
@@ -259,6 +323,72 @@ export const verifyPublicServicePayment = asyncHandler(async (req, res) => {
   return success(res, toPublicStatus(updated), 'Payment status verified');
 });
 
+export const submitPublicServiceFeedback = asyncHandler(async (req, res) => {
+  const reference = String(req.params.reference || '').trim().toUpperCase();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const serviceRequest = await ServiceRequest.findOne({
+    reference,
+    'contact.email': email,
+  });
+
+  if (!serviceRequest) throw ApiError.notFound('Service request not found');
+  if (serviceRequest.status !== 'completed' || serviceRequest.payment.status !== 'paid') {
+    throw ApiError.badRequest('Feedback can only be submitted after the service has been delivered');
+  }
+  if (serviceRequest.feedback.length >= 20) {
+    throw ApiError.conflict('This service request has reached its feedback limit');
+  }
+
+  const type = String(req.body.type || '');
+  const message = String(req.body.message || '').trim();
+  if (!['review', 'complaint', 'redo'].includes(type)) {
+    throw ApiError.badRequest('Choose a review, complaint, or redo request');
+  }
+  if (message.length < 3 || message.length > 4000) {
+    throw ApiError.badRequest('Explain your feedback in 3 to 4000 characters');
+  }
+  if (type === 'review' && serviceRequest.feedback.some((item) => item.type === 'review')) {
+    throw ApiError.conflict('A review has already been submitted for this service');
+  }
+
+  const uploadedFiles = [];
+  try {
+    for (const file of req.files || []) {
+      uploadedFiles.push(
+        await uploadServiceRequestFile(file, `service-requests/${reference}/feedback`),
+      );
+    }
+
+    serviceRequest.feedback.push({
+      type,
+      message,
+      attachments: uploadedFiles.map(({ url, filename }) => ({ url, filename })),
+      submittedAt: new Date(),
+    });
+    await serviceRequest.save();
+  } catch (error) {
+    await deleteServiceRequestFiles(uploadedFiles);
+    throw error;
+  }
+
+  const feedback = serviceRequest.feedback[serviceRequest.feedback.length - 1];
+  const feedbackData = {
+    _id: feedback._id,
+    type: feedback.type,
+    message: feedback.message,
+    attachments: feedback.attachments,
+    status: feedback.status,
+    adminResponse: feedback.adminResponse,
+    submittedAt: feedback.submittedAt,
+    reviewedAt: feedback.reviewedAt,
+  };
+  dispatch(
+    () => notifyServiceRequestFeedback(serviceRequest, feedbackData),
+    { occasion: 'serviceRequestFeedbackSubmitted', serviceRequestId: String(serviceRequest._id) },
+  );
+  return created(res, toPublicStatus(serviceRequest), 'Feedback submitted');
+});
+
 export const settlePaystackWebhookPayment = async (data) => {
   const serviceRequest = await ServiceRequest.findOne({ 'payment.reference': data.reference });
   if (!serviceRequest) {
@@ -279,5 +409,6 @@ export default {
   createPublicServiceRequest,
   getPublicServiceRequestStatus,
   verifyPublicServicePayment,
+  submitPublicServiceFeedback,
   settlePaystackWebhookPayment,
 };

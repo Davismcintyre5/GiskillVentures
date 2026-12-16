@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Alert, Badge, Button, Card, FormField, Input, Spinner } from '@/components/ui';
-import { getPublicServiceRequestStatus, verifyPublicServicePayment } from '@/api/public/services';
+import { Alert, Badge, Button, Card, FormField, Input, Spinner, Textarea } from '@/components/ui';
+import {
+  getPublicServiceRequestStatus,
+  submitPublicServiceFeedback,
+  verifyPublicServicePayment,
+} from '@/api/public/services';
 import { errorMessage } from '@/utils/errorMessage';
 import { formatMoney } from '@/utils/formatMoney';
 import type { PublicServiceRequestStatus } from '@/types/services';
+
+const MAX_FILES = 10;
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 export default function ServiceRequestStatusPage() {
   const [searchParams] = useSearchParams();
@@ -13,6 +20,10 @@ export default function ServiceRequestStatusPage() {
   const [email, setEmail] = useState('');
   const [result, setResult] = useState<PublicServiceRequestStatus | null>(null);
   const [errorText, setErrorText] = useState('');
+  const [feedbackType, setFeedbackType] = useState<'review' | 'complaint' | 'redo'>('review');
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [feedbackFiles, setFeedbackFiles] = useState<File[]>([]);
+  const [feedbackError, setFeedbackError] = useState('');
 
   useEffect(() => {
     const urlReference = searchParams.get('reference') || '';
@@ -31,6 +42,9 @@ export default function ServiceRequestStatusPage() {
     },
     onSuccess: (response) => {
       setResult(response);
+      if (response.feedback.some((item) => item.type === 'review') && feedbackType === 'review') {
+        setFeedbackType('complaint');
+      }
       setErrorText('');
     },
     onError: (lookupError: unknown) => {
@@ -39,9 +53,44 @@ export default function ServiceRequestStatusPage() {
     },
   });
 
+  const feedbackMutation = useMutation({
+    mutationFn: ({
+      requestReference,
+      payload,
+    }: {
+      requestReference: string;
+      payload: { email: string; type: 'review' | 'complaint' | 'redo'; message: string; attachments: File[] };
+    }) => submitPublicServiceFeedback(requestReference, payload),
+    onSuccess: (response) => {
+      setResult(response);
+      if (response.feedback.some((item) => item.type === 'review') && feedbackType === 'review') {
+        setFeedbackType('complaint');
+      }
+      setFeedbackMessage('');
+      setFeedbackFiles([]);
+      setFeedbackError('');
+    },
+    onError: (feedbackSubmitError: unknown) => setFeedbackError(errorMessage(feedbackSubmitError)),
+  });
+
   const lookup = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     refreshMutation.mutate({ reference: reference.trim(), email: email.trim() });
+  };
+
+  const submitFeedback = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!result) return;
+    setFeedbackError('');
+    feedbackMutation.mutate({
+      requestReference: result.reference,
+      payload: {
+        email: email.trim(),
+        type: feedbackType,
+        message: feedbackMessage.trim(),
+        attachments: feedbackFiles,
+      },
+    });
   };
 
   const statusLabel = result?.status.replaceAll('_', ' ');
@@ -81,6 +130,20 @@ export default function ServiceRequestStatusPage() {
             </p>
             {result.payment.receipt && <p className="text-sm text-text-muted">Receipt: {result.payment.receipt}</p>}
             {result.payment.failureMessage && <Alert variant="warning" title="Payment not completed">{result.payment.failureMessage}</Alert>}
+            <div className="border-t border-border pt-4">
+              <h3 className="font-semibold text-text">Your request</h3>
+              <p className="mt-2 whitespace-pre-line text-sm text-text-muted">{result.details}</p>
+              {result.requestUrl && (
+                <a className="mt-2 block break-all text-sm text-accent underline" href={result.requestUrl} target="_blank" rel="noreferrer">
+                  Open your reference link
+                </a>
+              )}
+              {result.requestAttachments.map((file) => (
+                <a key={file.url} className="mt-2 block break-all text-sm text-accent underline" href={file.url} target="_blank" rel="noreferrer">
+                  {file.filename}
+                </a>
+              ))}
+            </div>
             {result.status === 'completed' && result.submission && (
               <div className="border-t border-border pt-4">
                 <h3 className="font-semibold text-text">Completed work</h3>
@@ -90,6 +153,79 @@ export default function ServiceRequestStatusPage() {
                   <a key={file.url} className="mt-2 block break-all text-sm text-accent underline" href={file.url} target="_blank" rel="noreferrer">{file.filename}</a>
                 ))}
               </div>
+            )}
+            {result.feedback.length > 0 && (
+              <div className="border-t border-border pt-4">
+                <h3 className="font-semibold text-text">Your feedback</h3>
+                <div className="mt-3 space-y-3">
+                  {result.feedback.map((item) => (
+                    <div key={item._id} className="rounded border border-border p-3">
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <p className="font-medium capitalize text-text">{item.type.replaceAll('_', ' ')}</p>
+                        <Badge variant={item.status === 'pending' ? 'warning' : 'info'}>{item.status.replaceAll('_', ' ')}</Badge>
+                      </div>
+                      <p className="mt-2 whitespace-pre-line text-sm text-text-muted">{item.message}</p>
+                      {item.attachments.map((file) => (
+                        <a key={file.url} className="mt-2 block break-all text-sm text-accent underline" href={file.url} target="_blank" rel="noreferrer">
+                          {file.filename}
+                        </a>
+                      ))}
+                      {item.adminResponse && <p className="mt-2 whitespace-pre-line text-sm text-text">Admin response: {item.adminResponse}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {result.status === 'completed' && (
+              <form className="space-y-3 border-t border-border pt-4" onSubmit={submitFeedback}>
+                <h3 className="font-semibold text-text">Review or request follow-up</h3>
+                <FormField label="Feedback type" required>
+                  <select
+                    className="h-10 w-full rounded border border-border bg-surface px-3 text-sm text-text"
+                    value={feedbackType}
+                    onChange={(event) => setFeedbackType(event.target.value as 'review' | 'complaint' | 'redo')}
+                  >
+                    {!result.feedback.some((item) => item.type === 'review') && <option value="review">Leave a review</option>}
+                    <option value="complaint">File a complaint</option>
+                    <option value="redo">Request a redo</option>
+                  </select>
+                </FormField>
+                <FormField label="Explain your feedback" required>
+                  <Textarea
+                    required
+                    minLength={3}
+                    maxLength={4000}
+                    value={feedbackMessage}
+                    onChange={(event) => setFeedbackMessage(event.target.value)}
+                  />
+                </FormField>
+                <FormField label="Attach supporting files (optional; any file type, up to 10 files, 25 MB each)">
+                  <input
+                    className="block w-full text-sm text-text"
+                    type="file"
+                    multiple
+                    onChange={(event) => {
+                      const files = Array.from(event.currentTarget.files || []);
+                      if (files.length > MAX_FILES) {
+                        setFeedbackError(`Choose no more than ${MAX_FILES} files.`);
+                        event.currentTarget.value = '';
+                        return;
+                      }
+                      const oversized = files.find((file) => file.size > MAX_FILE_SIZE);
+                      if (oversized) {
+                        setFeedbackError(`${oversized.name} exceeds the 25 MB file limit.`);
+                        event.currentTarget.value = '';
+                        return;
+                      }
+                      setFeedbackFiles(files);
+                      setFeedbackError('');
+                    }}
+                  />
+                </FormField>
+                {feedbackFiles.map((file) => <p key={`${file.name}-${file.lastModified}`} className="text-xs text-text-muted">{file.name}</p>)}
+                {feedbackError && <Alert variant="danger" title="Feedback could not be submitted">{feedbackError}</Alert>}
+                <Button type="submit" loading={feedbackMutation.isPending}>Submit feedback</Button>
+              </form>
             )}
           </Card>
         )}
