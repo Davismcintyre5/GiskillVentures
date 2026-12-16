@@ -5,6 +5,11 @@ export const BRAND_NAVY = '#162A47';
 export const BRAND_GOLD = '#C8832B';
 export const BODY_TEXT = '#334155';
 
+// Printed under every signature. A school can override it with `school.directorName`.
+export const DEFAULT_DIRECTOR_NAME = 'Francis Guto Arama';
+export const getDirectorName = (school) =>
+  (typeof school?.directorName === 'string' && school.directorName.trim()) || DEFAULT_DIRECTOR_NAME;
+
 // Giskill letterhead (A4 portrait, 595 x 842 pt): the header ends at 170 pt and the
 // footer band starts at 808 pt, so the clear writing area is x 57-538, y 193-743.
 export const LETTERHEAD_MARGINS = [57, 193, 57, 99];
@@ -57,11 +62,12 @@ export const textInBox = (text, { x, y, width, alignment = 'left', fontSize = 11
 
 // Closing block for letters: signature (only when signing is allowed and enabled) and the
 // school stamp. Kept together so it never splits across two pages.
-export const buildSignOff = ({ salutation = 'Sincerely,', office = 'Admissions Office', schoolName, signature, stamp }) => {
+export const buildSignOff = ({ salutation = 'Sincerely,', office = 'Admissions Office', directorName = DEFAULT_DIRECTOR_NAME, schoolName, signature, stamp }) => {
   const left = [{ text: salutation, fontSize: 10, color: BODY_TEXT, margin: [0, 0, 0, 5] }];
   if (signature) {
     left.push({ image: signature.dataUri, fit: [120, 40], margin: [0, 0, 0, 3] });
-    left.push({ text: 'Director/Founder', fontSize: 10, bold: true, color: '#1E293B' });
+    left.push({ text: directorName, fontSize: 10, bold: true, color: '#1E293B' });
+    left.push({ text: 'Director/Founder', fontSize: 10, color: BODY_TEXT });
   } else {
     left.push({ text: office, fontSize: 10, bold: true, color: '#1E293B' });
   }

@@ -4,7 +4,7 @@ import { PDFDocument } from 'pdf-lib';
 import logger from '../utils/logger.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
-import { BRAND_NAVY, LETTERHEAD_MARGINS, PLAIN_MARGINS, buildSignOff } from './pdfLayout.js';
+import { BRAND_NAVY, LETTERHEAD_MARGINS, PLAIN_MARGINS, buildSignOff, getDirectorName } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -125,6 +125,7 @@ export const generateAdmissionLetterPdf = async ({ school, applicant, branding =
     
     // Signature only when signing is allowed for admission letters; stamp whenever one is configured.
     buildSignOff({
+      directorName: getDirectorName(school),
       schoolName,
       signature: branding.directorSignature,
       stamp: branding.stamp,

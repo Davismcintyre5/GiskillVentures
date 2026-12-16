@@ -3,7 +3,7 @@ import fontVfs from 'pdfmake/build/vfs_fonts.js';
 import env from '../config/env.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
-import { BRAND_NAVY, placeImage } from './pdfLayout.js';
+import { BRAND_NAVY, getDirectorName, placeImage } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -86,6 +86,7 @@ const generateDefaultCertificatePdf = async ({ school, certificate, directorSign
             ? {
                 stack: [
                   { image: directorSignature.dataUri, fit: [110, 42] },
+                  { text: getDirectorName(school), style: 'metaValue', margin: [0, 3, 0, 0] },
                   { text: 'Director/Founder', style: 'metaLabel' },
                 ],
                 width: 130,

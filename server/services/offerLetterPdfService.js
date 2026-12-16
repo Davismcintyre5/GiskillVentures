@@ -5,7 +5,7 @@ import logger from '../utils/logger.js';
 import { formatDualMoney } from '../utils/money.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
-import { BRAND_NAVY, LETTERHEAD_MARGINS, PLAIN_MARGINS, buildSignOff } from './pdfLayout.js';
+import { BRAND_NAVY, LETTERHEAD_MARGINS, PLAIN_MARGINS, buildSignOff, getDirectorName } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -168,6 +168,7 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
 
     // Signature only when signing is allowed for offer letters; stamp whenever one is configured.
     buildSignOff({
+      directorName: getDirectorName(school),
       schoolName: school.name,
       signature: branding.directorSignature,
       stamp: branding.stamp,

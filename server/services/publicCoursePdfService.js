@@ -8,7 +8,7 @@ import logger from '../utils/logger.js';
 import { formatDualMoney } from '../utils/money.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
-import { BRAND_NAVY, LETTERHEAD_MARGINS, LETTERHEAD_FOOTER_BOTTOM } from './pdfLayout.js';
+import { BRAND_NAVY, LETTERHEAD_MARGINS, LETTERHEAD_FOOTER_BOTTOM, getDirectorName } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -80,6 +80,7 @@ const getStampSection = (school, branding, generatedDate) => {
     columns.push({
       stack: [
         { image: branding.directorSignature.dataUri, fit: [100, 40], alignment: 'center' },
+        { text: getDirectorName(school), style: 'closingText', bold: true, alignment: 'center' },
         { text: 'Director/Founder', style: 'closingText', alignment: 'center' },
       ],
     });
