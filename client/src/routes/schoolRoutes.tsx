@@ -26,6 +26,9 @@ import ApplicantsPage from '@/pages/school/applicants/ApplicantsPage';
 import FeesPage from '@/pages/school/fees/FeesPage';
 import AssessmentsPage from '@/pages/school/assessments/AssessmentsPage';
 import CertificatesPage from '@/pages/school/certificates/CertificatesPage';
+import ServicesManagementPage from '@/pages/school/services/ServicesManagementPage';
+import ServiceRequestsPage from '@/pages/school/services/ServiceRequestsPage';
+import AssignedServiceWorkPage from '@/pages/school/services/AssignedServiceWorkPage';
 
 export const schoolRoutes = (
   <>
@@ -62,10 +65,13 @@ export const schoolRoutes = (
         <Route path="assessments" element={<AssessmentsPage />} />
         <Route path="certificates" element={<CertificatesPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="assigned-services" element={<AssignedServiceWorkPage portal="school" />} />
 
         <Route element={<ProtectedRoute allowedRoles={['super_admin', 'admin']} />}>
           <Route path="courses" element={<CoursesManagementPage />} />
           <Route path="website-content" element={<WebsiteContentPage />} />
+          <Route path="services" element={<ServicesManagementPage />} />
+          <Route path="service-requests" element={<ServiceRequestsPage />} />
         </Route>
       </Route>
     </Route>

@@ -293,6 +293,79 @@ export const paymentReceipt = ({ brand, name, amountFormatted, receiptNo }) =>
     ctaUrl: appLink(brand, '/trainee/payments'),
   });
 
+export const serviceRequestPaymentReceived = ({ brand, name, serviceName, reference, amountFormatted, statusUrl }) =>
+  build({
+    brand,
+    title: 'Service request received',
+    preheader: `Payment for ${serviceName} is confirmed.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your payment for ${strong(serviceName)} is confirmed. Our team will review and assign your request.`),
+    infoBox: kv('Request reference', reference) + kv('Amount paid', amountFormatted),
+    ctaLabel: 'Track your request',
+    ctaUrl: statusUrl,
+  });
+
+export const serviceRequestDelivered = ({ brand, name, serviceName, reference, statusUrl }) =>
+  build({
+    brand,
+    title: 'Your service is ready',
+    preheader: `${serviceName} is complete.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your ${strong(serviceName)} request has been reviewed and completed.`) +
+      p('Open your request status page to view the delivered work.'),
+    infoBox: kv('Request reference', reference),
+    ctaLabel: 'View completed service',
+    ctaUrl: statusUrl,
+  });
+
+export const adminServiceRequestReceived = ({
+  brand,
+  name,
+  email,
+  serviceName,
+  reference,
+  amountFormatted,
+  requestUrl,
+}) =>
+  build({
+    brand,
+    title: 'New paid service request',
+    preheader: `${serviceName} is ready for admin review.`,
+    bodyHtml:
+      p('A new service request has been paid and is waiting for assignment.') +
+      p(`Requester: ${strong(name)} (${escapeHtml(email)})`) +
+      p(`Service: ${strong(serviceName)}`),
+    infoBox: kv('Request reference', reference) + kv('Amount paid', amountFormatted),
+    ctaLabel: 'Review service requests',
+    ctaUrl: requestUrl,
+  });
+
+export const serviceRequestAssigned = ({ brand, name, serviceName, reference, workUrl }) =>
+  build({
+    brand,
+    title: 'Service request assigned to you',
+    preheader: `${serviceName} is ready for you to work on.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`A service request for ${strong(serviceName)} has been assigned to you.`),
+    infoBox: kv('Request reference', reference),
+    ctaLabel: 'Open assigned requests',
+    ctaUrl: workUrl,
+  });
+
+export const adminServiceWorkSubmitted = ({ brand, serviceName, reference, reviewUrl }) =>
+  build({
+    brand,
+    title: 'Service work awaiting review',
+    preheader: `Work for ${serviceName} has been submitted.`,
+    bodyHtml: p(`Assigned staff submitted work for ${strong(serviceName)}. Review it and approve delivery or request revisions.`),
+    infoBox: kv('Request reference', reference),
+    ctaLabel: 'Review submitted work',
+    ctaUrl: reviewUrl,
+  });
+
 export const adminOnlineAdmissionCompleted = ({
   brand,
   name,
@@ -719,6 +792,11 @@ export default {
   portalRegistrationReminder,
   welcomeToPortal,
   paymentReceipt,
+  serviceRequestPaymentReceived,
+  serviceRequestDelivered,
+  adminServiceRequestReceived,
+  serviceRequestAssigned,
+  adminServiceWorkSubmitted,
   adminOnlineAdmissionCompleted,
   adminPaymentRecorded,
   paymentOverdue,

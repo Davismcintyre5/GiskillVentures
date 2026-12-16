@@ -1,4 +1,5 @@
 import Payment from '../../models/Payment.js';
+import ServiceRequest from '../../models/ServiceRequest.js';
 import Applicant from '../../models/Applicant.js';
 import Trainee from '../../models/Trainee.js';
 import School from '../../models/School.js';
@@ -13,6 +14,10 @@ import emailService from '../../services/emailService.js';
 import { getBrand } from '../../config/brand.js';
 import { getAdmissionLetterAppUrl } from '../../utils/admissionLetterUrl.js';
 import { formatMoney } from '../../utils/money.js';
+import {
+  markServiceRequestPaid,
+  markServiceRequestPaymentFailed,
+} from '../../services/serviceRequestPaymentService.js';
 
 export const handleCallback = asyncHandler(async (req, res) => {
   const parsed = mpesaService.parseCallback(req.body);
@@ -20,6 +25,23 @@ export const handleCallback = asyncHandler(async (req, res) => {
   if (!parsed) {
     logger.warn({ body: req.body }, 'Invalid M-Pesa callback format');
     return success(res, null, 'Ignored');
+  }
+
+  const serviceRequest = await ServiceRequest.findOne({
+    'payment.checkoutRequestId': parsed.checkoutRequestId,
+  });
+  if (serviceRequest) {
+    if (parsed.success) {
+      await markServiceRequestPaid(serviceRequest, {
+        provider: 'mpesa',
+        amountMinor: Number(parsed.amount) * 100,
+        currency: 'KES',
+        receipt: parsed.mpesaReceiptNo,
+      });
+    } else {
+      await markServiceRequestPaymentFailed(serviceRequest, parsed.resultDesc);
+    }
+    return success(res, null, 'Service payment callback processed');
   }
 
   const payment = await Payment.findOne({ checkoutRequestId: parsed.checkoutRequestId })
@@ -37,6 +59,14 @@ export const handleCallback = asyncHandler(async (req, res) => {
   }
 
   if (parsed.success) {
+    if (payment.methodCode === 'mpesa_stk' && Number(parsed.amount) * 100 !== payment.amountCents) {
+      logger.warn(
+        { paymentId: payment._id, expectedAmountCents: payment.amountCents, receivedAmount: parsed.amount },
+        'M-Pesa callback amount did not match payment',
+      );
+      return success(res, null, 'Ignored');
+    }
+
     let brand;
     let onlineAdmissionDetails = null;
     payment.status = PAYMENT_STATUS.COMPLETED;

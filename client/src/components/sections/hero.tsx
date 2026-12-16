@@ -44,6 +44,15 @@ export const Hero = () => {
                   Browse courses
                 </Button>
               </Link>
+              <Link to={ROUTES.SERVICES}>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10 sm:w-auto"
+                >
+                  Browse services
+                </Button>
+              </Link>
             </div>
           </div>
 

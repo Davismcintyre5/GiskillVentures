@@ -1,6 +1,7 @@
 import { getRedis } from '../../config/redis.js';
 import env from '../../config/env.js';
 import logger from '../../utils/logger.js';
+import NexguardMetrics from '../../models/NexguardMetrics.js';
 
 const BLOCK_TTL_SECONDS = 3600;
 const SYNC_TIMEOUT_MS = 2000;
@@ -9,7 +10,46 @@ const metrics = { allowed: 0, blocked: 0 };
 
 const getBlockKey = (ip) => `nexguard:blocked:${ip}`;
 
-export const getNexguardMetrics = () => ({ ...metrics });
+const persistMetric = async (name) => {
+  try {
+    await NexguardMetrics.updateOne(
+      { _id: 'global' },
+      { $inc: { [name]: 1 } },
+      { upsert: true },
+    );
+  } catch (err) {
+    if (err.code === 11000) {
+      try {
+        await NexguardMetrics.updateOne({ _id: 'global' }, { $inc: { [name]: 1 } });
+        return;
+      } catch (retryError) {
+        logger.error({ err: retryError, metric: name }, 'Failed to persist NexGuard metric');
+        return;
+      }
+    }
+    logger.error({ err, metric: name }, 'Failed to persist NexGuard metric');
+  }
+};
+
+const recordMetric = async (name) => {
+  metrics[name] += 1;
+  if (NexguardMetrics.db.readyState === 1) await persistMetric(name);
+};
+
+export const getNexguardMetrics = async () => {
+  if (NexguardMetrics.db.readyState !== 1) return { ...metrics };
+
+  try {
+    const persisted = await NexguardMetrics.findById('global').select('allowed blocked').lean();
+    return {
+      allowed: persisted?.allowed || 0,
+      blocked: persisted?.blocked || 0,
+    };
+  } catch (err) {
+    logger.warn({ err }, 'Failed to load persisted NexGuard metrics; using process counters');
+    return { ...metrics };
+  }
+};
 
 const isBlocked = async (ip) => {
   if (!ip) return false;
@@ -97,7 +137,7 @@ export const nexguard = async (req, res, next) => {
   const ip = req.ip || req.socket?.remoteAddress || '';
 
   if (await isBlocked(ip)) {
-    metrics.blocked += 1;
+    await recordMetric('blocked');
     return res.status(403).json({ success: false, message: 'Forbidden' });
   }
 
@@ -112,7 +152,7 @@ export const nexguard = async (req, res, next) => {
   const result = await inspectPayload(requestMeta, SYNC_TIMEOUT_MS);
 
   if (result.success && result.action === 'block') {
-    metrics.blocked += 1;
+    await recordMetric('blocked');
     await banIp(ip);
     logger.warn(
       { ip, reason: result.reason, threat_type: result.threat_type },
@@ -145,7 +185,7 @@ export const nexguard = async (req, res, next) => {
       });
   }
 
-  metrics.allowed += 1;
+  await recordMetric('allowed');
   return next();
 };
 

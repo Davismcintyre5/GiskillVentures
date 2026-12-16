@@ -9,6 +9,8 @@ import modulesRoutes from './modulesRoutes.js';
 import lessonsRoutes from './lessonsRoutes.js';
 import workRoutes from './workRoutes.js';
 import materialsRoutes from './materialsRoutes.js';
+import serviceRequestController from '../../controllers/school/servicesController.js';
+import uploadWorkFileMiddleware from '../../middleware/global/workFileUpload.js';
 
 const router = Router();
 
@@ -21,5 +23,8 @@ router.use('/modules', modulesRoutes);
 router.use('/lessons', lessonsRoutes);
 router.use('/work', workRoutes);
 router.use('/materials', materialsRoutes);
+router.get('/services/assigned', serviceRequestController.listAssignedServiceRequests);
+router.post('/services/requests/:id/submission/upload', uploadWorkFileMiddleware, serviceRequestController.uploadAssignedServiceDeliverable);
+router.patch('/services/requests/:id/submission', serviceRequestController.submitAssignedServiceWork);
 
 export default router;

@@ -1,10 +1,16 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getTraineeBalances } from '@/api/school/trainees';
-import { recordManualPayment, listPayments, downloadReceiptBlob } from '@/api/school/payments';
+import {
+  recordManualPayment,
+  initiateAdminStkPayment,
+  getAdminPaymentStatus,
+  listPayments,
+  downloadReceiptBlob,
+} from '@/api/school/payments';
 import { listMethods as listPaymentMethods } from '@/api/school/paymentMethods';
 import { listCourses } from '@/api/school/courses';
 import { QUERY_KEYS } from '@/utils/constants';
@@ -20,6 +26,7 @@ const paymentSchema = z.object({
   amount: z.string().min(1, 'Amount required'),
   methodId: z.string().min(1, 'Method required'),
   reference: z.string().optional(),
+  phone: z.string().optional(),
 });
 
 export default function FeesPage() {
@@ -38,6 +45,7 @@ export default function FeesPage() {
   // Post-payment state
   const [successPayment, setSuccessPayment] = useState<any>(null);
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
+  const [pendingPaymentId, setPendingPaymentId] = useState<string | null>(null);
 
   // Queries
   const { data: dashboardData, isLoading, isError, error } = useQuery({ 
@@ -81,7 +89,7 @@ export default function FeesPage() {
 
   const form = useForm({
     resolver: zodResolver(paymentSchema),
-    defaultValues: { traineeId: '', courseId: '', amount: '', methodId: '', reference: '' }
+    defaultValues: { traineeId: '', courseId: '', amount: '', methodId: '', reference: '', phone: '' }
   });
 
   const recordMutation = useMutation({
@@ -99,6 +107,59 @@ export default function FeesPage() {
     onError: (err) => setFormError(errorMessage(err)),
   });
 
+  const stkMutation = useMutation({
+    mutationFn: initiateAdminStkPayment,
+    onSuccess: (data) => {
+      toast({
+        title: 'STK prompt sent',
+        message: `Approve it on the trainee's phone. Receipt reference: ${data.receiptNo}`,
+        variant: 'success',
+      });
+      setPendingPaymentId(data.paymentId);
+      setIsModalOpen(false);
+      form.reset();
+      setSelectedTrainee(null);
+      setFormError(null);
+      qc.invalidateQueries({ queryKey: ['finance-dashboard'] });
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.PAYMENTS] });
+    },
+    onError: async (err) => {
+      setFormError(errorMessage(err));
+      await qc.invalidateQueries({ queryKey: [QUERY_KEYS.PAYMENTS] });
+    },
+  });
+
+  const pendingPaymentQuery = useQuery({
+    queryKey: ['admin-stk-payment-status', pendingPaymentId],
+    queryFn: () => getAdminPaymentStatus(pendingPaymentId as string),
+    enabled: Boolean(pendingPaymentId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'completed' || status === 'failed' || status === 'voided' ? false : 3000;
+    },
+  });
+
+  useEffect(() => {
+    const status = pendingPaymentQuery.data;
+    if (!status || !pendingPaymentId) return;
+
+    if (status.status === 'completed') {
+      setPendingPaymentId(null);
+      setSuccessPayment({
+        _id: status.paymentId,
+        receiptNo: status.receiptNo,
+        amountCents: status.amountCents,
+      });
+      toast({ title: 'Payment confirmed', message: `M-Pesa receipt: ${status.mpesaReceiptNo || status.receiptNo}`, variant: 'success' });
+      qc.invalidateQueries({ queryKey: ['finance-dashboard'] });
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.PAYMENTS] });
+    } else if (status.status === 'failed') {
+      setPendingPaymentId(null);
+      toast({ title: 'STK payment failed', message: 'The prompt was cancelled or the payment could not be completed.', variant: 'danger' });
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.PAYMENTS] });
+    }
+  }, [pendingPaymentId, pendingPaymentQuery.data, qc, toast]);
+
   const handleOpenModal = (trainee: any) => {
     setSelectedTrainee(trainee);
     
@@ -114,6 +175,7 @@ export default function FeesPage() {
       reference: '',
       methodId: '',
       courseId: defaultCourseId,
+      phone: trainee.trainee.phone || '',
     });
     
     setIsModalOpen(true);
@@ -121,6 +183,25 @@ export default function FeesPage() {
 
   const onSubmit = form.handleSubmit((v) => {
     setFormError(null);
+    const selectedMethod = methods.find((method) => method._id === v.methodId);
+    if (selectedMethod?.code === 'mpesa_stk') {
+      if (!v.phone?.trim()) {
+        setFormError('Enter the trainee phone number for the M-Pesa prompt.');
+        return;
+      }
+      if (toCents(v.amount) % 100 !== 0) {
+        setFormError('M-Pesa STK payments must be a whole KES amount.');
+        return;
+      }
+      stkMutation.mutate({
+        traineeId: v.traineeId,
+        courseId: v.courseId,
+        amountCents: toCents(v.amount),
+        methodId: v.methodId,
+        phone: v.phone.trim(),
+      });
+      return;
+    }
     recordMutation.mutate({ ...v, amountCents: toCents(v.amount) });
   });
 
@@ -346,7 +427,7 @@ export default function FeesPage() {
       </Card>
 
       {/* Payment Modal */}
-      <Modal open={isModalOpen} onClose={() => !recordMutation.isPending && setIsModalOpen(false)} title="Record Payment">
+      <Modal open={isModalOpen} onClose={() => !recordMutation.isPending && !stkMutation.isPending && setIsModalOpen(false)} title="Record Payment">
         <form onSubmit={onSubmit} className="space-y-4">
           {selectedTrainee && (
             <div className="bg-surface-muted p-4 rounded-md mb-4 border border-border">
@@ -373,29 +454,58 @@ export default function FeesPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Amount (KES)" required error={form.formState.errors.amount?.message}>
-              <Input type="number" step="0.01" {...form.register('amount')} />
+              <Input
+                type="number"
+                step={methods.find((method) => method._id === form.watch('methodId'))?.code === 'mpesa_stk' ? '1' : '0.01'}
+                {...form.register('amount')}
+              />
             </FormField>
             <FormField label="Payment Method" required error={form.formState.errors.methodId?.message}>
               <Select 
                 placeholder="Select method"
-                options={activeMethods.map((m: any) => ({ value: m._id, label: m.name }))} 
+                options={activeMethods.map((method: any) => ({
+                  value: method._id,
+                  label: method.code === 'paystack' ? `${method.name} (service payments only)` : method.name,
+                  disabled: method.code === 'paystack',
+                }))}
                 {...form.register('methodId')} 
               />
             </FormField>
           </div>
 
-          <FormField label="Reference / Code">
-            <Input {...form.register('reference')} placeholder="e.g. Bank ref, M-Pesa code" />
-          </FormField>
+          {methods.find((method) => method._id === form.watch('methodId'))?.code === 'mpesa_stk' ? (
+            <>
+              <FormField label="M-Pesa phone number" required>
+                <Input type="tel" placeholder="e.g. 0712 345 678" {...form.register('phone')} />
+              </FormField>
+              <p className="text-xs text-text-muted">
+                The amount and trainee details are filled from this payment form. The receipt number and M-Pesa receipt are added automatically after confirmation.
+              </p>
+            </>
+          ) : (
+            <FormField label="Reference / Code">
+              <Input {...form.register('reference')} placeholder="e.g. Bank ref, M-Pesa code" />
+            </FormField>
+          )}
 
           {formError && <Alert variant="danger">{formError}</Alert>}
 
           <div className="flex justify-end gap-2 pt-4 border-t border-border">
-            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" loading={recordMutation.isPending}>Save Payment</Button>
+            <Button type="button" variant="ghost" disabled={recordMutation.isPending || stkMutation.isPending} onClick={() => setIsModalOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary" loading={recordMutation.isPending || stkMutation.isPending}>
+              {methods.find((method) => method._id === form.watch('methodId'))?.code === 'mpesa_stk' ? 'Send STK Push' : 'Save Payment'}
+            </Button>
           </div>
         </form>
       </Modal>
+
+      {pendingPaymentId && (
+        <Alert variant={pendingPaymentQuery.isError ? 'warning' : 'info'} title="Waiting for M-Pesa confirmation">
+          {pendingPaymentQuery.isError
+            ? 'Could not refresh the payment status. The payment remains pending; refresh transaction history to check again.'
+            : 'The STK prompt has been sent. This page will update when the callback confirms the payment.'}
+        </Alert>
+      )}
 
       {/* Success Overlay */}
       <Modal open={!!successPayment} onClose={() => setSuccessPayment(null)} title="Payment Successful">

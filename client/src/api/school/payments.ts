@@ -11,6 +11,36 @@ export const recordManualPayment = async (payload: any) => {
   return res.data;
 };
 
+export const initiateAdminStkPayment = async (payload: {
+  traineeId: string;
+  courseId: string;
+  amountCents: number;
+  methodId: string;
+  phone: string;
+}) => {
+  const res = await request<ApiResponse<{ paymentId: string; checkoutRequestId: string; receiptNo: string }>>({
+    url: '/school/payments/stk/initiate',
+    method: 'POST',
+    data: payload,
+  });
+  return res.data;
+};
+
+export const getAdminPaymentStatus = async (paymentId: string) => {
+  const res = await request<ApiResponse<{
+    paymentId: string;
+    status: string;
+    amountCents: number;
+    receiptNo: string;
+    paidAt: string | null;
+    mpesaReceiptNo: string;
+  }>>({
+    url: `/school/payments/${paymentId}/status`,
+    method: 'GET',
+  });
+  return res.data;
+};
+
 export const voidPayment = async (id: string, reason: string) => {
   const res = await request<ApiResponse<any>>({ url: `/school/payments/${id}/void`, method: 'POST', data: { reason } });
   return res.data;

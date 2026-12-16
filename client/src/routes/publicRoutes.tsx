@@ -18,6 +18,8 @@ import OfferLetterPage from '@/pages/public/offerLetter/OfferLetterPage';
 import AdmissionLetterPage from '@/pages/public/admissionLetter/AdmissionLetterPage';
 import AdmitOnlinePage from '@/pages/public/admitOnline/AdmitOnlinePage';
 import VerifyCertificatePage from '@/pages/public/verifyCertificate/VerifyCertificatePage';
+import ServicesPage from '@/pages/public/services/ServicesPage';
+import ServiceRequestStatusPage from '@/pages/public/services/ServiceRequestStatusPage';
 
 const OnlineAdmissionRoute = () => {
   const { flags } = useContext(MaintenanceContext);
@@ -52,5 +54,8 @@ export const publicRoutes = (
     <Route path="/admission-letter" element={<AdmissionLetterPage />} />
     <Route path="/admit-online" element={<OnlineAdmissionRoute />} />
     <Route path="/verify" element={<VerifyCertificatePage />} />
+    <Route path="/services" element={<ServicesPage />} />
+    <Route path="/services/track" element={<ServiceRequestStatusPage />} />
+    <Route path="/services/payment/return" element={<ServiceRequestStatusPage />} />
   </Route>
 );

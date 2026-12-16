@@ -21,6 +21,7 @@ import TeacherWorkPage from '@/pages/teacher/work/TeacherWorkPage';
 import TeacherNotificationsPage from '@/pages/teacher/notifications/TeacherNotificationsPage';
 import TeacherMaterialsPage from '@/pages/teacher/materials/TeacherMaterialsPage';
 import LiveSessionsPage from '@/pages/liveSessions/LiveSessionsPage';
+import AssignedServiceWorkPage from '@/pages/school/services/AssignedServiceWorkPage';
 
 const LiveSessionRoomPage = lazy(() => import('@/pages/liveSessions/LiveSessionRoomPage'));
 
@@ -52,6 +53,7 @@ export const teacherRoutes = (
         } />
         <Route path="assessments" element={<TeacherAssessmentsPage />} />
         <Route path="work" element={<TeacherWorkPage />} />
+        <Route path="service-requests" element={<AssignedServiceWorkPage portal="teacher" />} />
         <Route path="grading" element={<Navigate to="/teacher/assessments" replace />} />
         <Route path="notifications" element={<TeacherNotificationsPage />} />
       </Route>

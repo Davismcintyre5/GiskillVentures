@@ -72,6 +72,11 @@ export const PublicFooter = () => {
                 </Link>
               </li>
               <li>
+                <Link to={ROUTES.SERVICES} className="text-text-muted hover:text-text">
+                  Services
+                </Link>
+              </li>
+              <li>
                 <Link to={ROUTES.VERIFY_CERTIFICATE} className="text-text-muted hover:text-text">
                   Verify Certificate
                 </Link>

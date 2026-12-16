@@ -19,6 +19,7 @@ import certificatesRoutes from './certificatesRoutes.js';
 import analyticsRoutes from './analyticsRoutes.js';
 import backupRoutes from './backupRoutes.js';
 import notificationsRoutes from './notificationsRoutes.js';
+import servicesRoutes from './servicesRoutes.js';
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.use('/payment-methods', requireAccountant, paymentMethodRoutes);
 router.use('/payments', requireAccountant, paymentsRoutes);
 router.use('/fees', requireAccountant, feesRoutes);
 router.use('/notifications', requireAccountant, notificationsRoutes);
+router.use('/services', servicesRoutes);
 
 router.use(requireAdminOrAbove);
 

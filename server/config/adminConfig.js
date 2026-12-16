@@ -38,6 +38,7 @@ const bootstrapDefaults = () => ({
   currency: 'KES',
   showUsd: false,
   exchangeRateUsdToKes: 0,
+  serviceExchangeRateUsdToKes: 0,
   fromEmail: env.HDM_FROM_EMAIL,
   fromName: env.HDM_FROM_NAME,
   smsSenderId: env.HDM_SMS_SENDER_ID,

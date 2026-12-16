@@ -21,6 +21,7 @@ const NAV_GROUPS = [
       { label: 'Trainees', to: ROUTES.TEACHER_STUDENTS },
       { label: 'Assessments', to: ROUTES.TEACHER_ASSESSMENTS },
       { label: 'Assignments & Quizzes', to: ROUTES.TEACHER_WORK },
+      { label: 'Service Requests', to: ROUTES.TEACHER_SERVICE_REQUESTS },
     ],
   },
   {

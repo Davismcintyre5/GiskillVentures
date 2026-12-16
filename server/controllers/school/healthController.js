@@ -195,11 +195,12 @@ export const getHealth = asyncHandler(async (req, res) => {
   }
 
   const started = Date.now();
-  const [database, redis, school, settings] = await Promise.all([
+  const [database, redis, school, settings, nexguardMetrics] = await Promise.all([
     checkDatabase(),
     checkRedis(),
     getSchoolConfig(),
     loadHealthSettings(),
+    getNexguardMetrics(),
   ]);
 
   let socketClients = 0;
@@ -220,8 +221,6 @@ export const getHealth = asyncHandler(async (req, res) => {
     : null;
 
   const maintenance = settings?.maintenance || {};
-  const nexguardMetrics = getNexguardMetrics();
-
   // Proper healthy/degraded check
   const dbOk = database.status === 'up' || database.status === 'connected';
   const redisOk = !redis.enabled || redis.status === 'up';

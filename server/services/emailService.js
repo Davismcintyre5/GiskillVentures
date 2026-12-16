@@ -70,6 +70,18 @@ const sendToSuperAdmins = async (tpl, context) => {
   await Promise.all(admins.map(({ email }) => send({ to: email, tpl })));
 };
 
+const sendToServiceAdmins = async (tpl, context) => {
+  const admins = await User.find({
+    role: { $in: ['super_admin', 'admin'] },
+    isActive: true,
+  }).select('email').lean();
+  if (!admins.length) {
+    logger.warn(context, 'No active admins available for service notification');
+    return;
+  }
+  await Promise.all(admins.map(({ email }) => send({ to: email, tpl })));
+};
+
 export const applicationReceived = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.applicationReceived({ brand, ...rest }) });
 
@@ -96,6 +108,27 @@ export const welcomeToPortal = ({ to, brand, ...rest }) =>
 
 export const paymentReceipt = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.paymentReceipt({ brand, ...rest }) });
+
+export const serviceRequestPaymentReceived = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestPaymentReceived({ brand, ...rest }) });
+
+export const serviceRequestDelivered = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestDelivered({ brand, ...rest }) });
+
+export const adminServiceRequestReceived = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminServiceRequestReceived({ brand, ...rest }),
+    { occasion: 'adminServiceRequestReceived' },
+  );
+
+export const serviceRequestAssigned = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestAssigned({ brand, ...rest }) });
+
+export const adminServiceWorkSubmitted = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminServiceWorkSubmitted({ brand, ...rest }),
+    { occasion: 'adminServiceWorkSubmitted' },
+  );
 
 export const adminOnlineAdmissionCompleted = ({ brand, ...rest }) =>
   sendToSuperAdmins(
@@ -200,6 +233,11 @@ export default {
   portalRegistrationReminder,
   welcomeToPortal,
   paymentReceipt,
+  serviceRequestPaymentReceived,
+  serviceRequestDelivered,
+  adminServiceRequestReceived,
+  serviceRequestAssigned,
+  adminServiceWorkSubmitted,
   adminOnlineAdmissionCompleted,
   adminPaymentRecorded,
   paymentOverdue,

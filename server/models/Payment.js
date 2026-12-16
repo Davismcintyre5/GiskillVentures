@@ -25,6 +25,7 @@ const paymentSchema = new mongoose.Schema(
     voidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     voidReason: { type: String, default: '' },
     mpesaReceiptNo: { type: String, default: '' },
+    mpesaPhone: { type: String, default: '' },
     checkoutRequestId: { type: String, default: '', index: true },
   },
   { timestamps: true },

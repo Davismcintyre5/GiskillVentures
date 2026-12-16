@@ -30,6 +30,14 @@ const NAV_GROUPS = [
     ],
   },
   {
+    title: 'Services',
+    items: [
+      { label: 'Service Catalog', to: ROUTES.SCHOOL_SERVICES, roles: ['super_admin', 'admin'] },
+      { label: 'Service Requests', to: ROUTES.SCHOOL_SERVICE_REQUESTS, roles: ['super_admin', 'admin'] },
+      { label: 'Assigned Work', to: ROUTES.SCHOOL_ASSIGNED_SERVICES, roles: ['super_admin', 'admin', 'accountant'] },
+    ],
+  },
+  {
     title: 'System',
     items: [
       { label: 'Staff', to: ROUTES.SCHOOL_STAFF, roles: ['super_admin', 'admin'] },
