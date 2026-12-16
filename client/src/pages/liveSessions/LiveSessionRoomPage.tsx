@@ -32,6 +32,12 @@ type ChatMessage = {
 };
 type ParticipantMetadata = { name?: string; role?: string; avatarUrl?: string };
 
+const MIC_CONSTRAINTS: MediaTrackConstraints = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+};
+
 const getMetadata = (participant: Participant): ParticipantMetadata => {
   if (!participant.metadata) return {};
   try {
@@ -174,7 +180,7 @@ function MeetingRoom({
   const soundContextRef = useRef<AudioContext | null>(null);
   const previousSpeakersRef = useRef<Set<string>>(new Set());
   const lastSpeakerSoundAtRef = useRef(0);
-  const soundCuesEnabledRef = useRef(true);
+  const soundCuesEnabledRef = useRef(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [clockNow, setClockNow] = useState(Date.now);
   const [activeSpeakerIds, setActiveSpeakerIds] = useState<string[]>([]);
@@ -190,7 +196,7 @@ function MeetingRoom({
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [soundCuesEnabled, setSoundCuesEnabled] = useState(true);
+  const [soundCuesEnabled, setSoundCuesEnabled] = useState(false);
   const [mediaError, setMediaError] = useState('');
   const [endError, setEndError] = useState('');
   const [ending, setEnding] = useState(false);
@@ -217,6 +223,16 @@ function MeetingRoom({
       setParticipants(currentParticipants);
       setRaisedHands((current) => current.filter((identity) => identities.has(identity)));
       setScreenEnabled(room.localParticipant.isScreenShareEnabled);
+    };
+    const onTrackPublished = (publication: TrackPublication, participant: Participant) => {
+      if (
+        participant.identity !== room.localParticipant.identity &&
+        publication.source === Track.Source.ScreenShare &&
+        room.localParticipant.isScreenShareEnabled
+      ) {
+        void room.localParticipant.setScreenShareEnabled(false).catch(() => {});
+        setMediaError('Screen sharing was stopped because another participant started sharing.');
+      }
     };
     const onData = (payload: Uint8Array, participant?: Participant) => {
       try {
@@ -265,6 +281,7 @@ function MeetingRoom({
       .on(RoomEvent.TrackSubscribed, updateParticipants)
       .on(RoomEvent.TrackUnsubscribed, updateParticipants)
       .on(RoomEvent.TrackPublished, updateParticipants)
+      .on(RoomEvent.TrackPublished, onTrackPublished)
       .on(RoomEvent.TrackUnpublished, updateParticipants)
       .on(RoomEvent.LocalTrackPublished, updateParticipants)
       .on(RoomEvent.LocalTrackUnpublished, updateParticipants)
@@ -278,6 +295,7 @@ function MeetingRoom({
         .off(RoomEvent.TrackSubscribed, updateParticipants)
         .off(RoomEvent.TrackUnsubscribed, updateParticipants)
         .off(RoomEvent.TrackPublished, updateParticipants)
+        .off(RoomEvent.TrackPublished, onTrackPublished)
         .off(RoomEvent.TrackUnpublished, updateParticipants)
         .off(RoomEvent.LocalTrackPublished, updateParticipants)
         .off(RoomEvent.LocalTrackUnpublished, updateParticipants)
@@ -314,7 +332,7 @@ function MeetingRoom({
           oscillator.type = 'sine';
           oscillator.frequency.setValueAtTime(740, startAt);
           gain.gain.setValueAtTime(0.0001, startAt);
-          gain.gain.exponentialRampToValueAtTime(0.035, startAt + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.02, startAt + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.12);
           oscillator.connect(gain);
           gain.connect(context.destination);
@@ -413,7 +431,7 @@ function MeetingRoom({
 
   const toggleMicrophone = async () => {
     try {
-      await room.localParticipant.setMicrophoneEnabled(!micEnabled);
+      await room.localParticipant.setMicrophoneEnabled(!micEnabled, MIC_CONSTRAINTS);
       setMicEnabled((enabled) => !enabled);
       setMediaError('');
     } catch (error) {
@@ -423,7 +441,7 @@ function MeetingRoom({
 
   const toggleCamera = async () => {
     try {
-      await room.localParticipant.setTrackEnabled(Track.Source.Camera, !cameraEnabled);
+      await room.localParticipant.setCameraEnabled(!cameraEnabled);
       setCameraEnabled((enabled) => !enabled);
       setMediaError('');
     } catch (error) {
@@ -446,9 +464,9 @@ function MeetingRoom({
           return;
         }
       }
-      await room.localParticipant.setTrackEnabled(
-        Track.Source.ScreenShare,
+      await room.localParticipant.setScreenShareEnabled(
         !room.localParticipant.isScreenShareEnabled,
+        { audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include' },
       );
       setScreenEnabled(room.localParticipant.isScreenShareEnabled);
       setMediaError('');
@@ -652,7 +670,17 @@ function MeetingRoom({
           </div>
         </div>
 
-        <div className="hidden">
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            width: 1,
+            height: 1,
+            overflow: 'hidden',
+            opacity: 0,
+            pointerEvents: 'none',
+          }}
+        >
           {participants
             .filter((participant) => participant !== room.localParticipant)
             .map((participant) => (
@@ -743,21 +771,21 @@ export default function LiveSessionRoomPage({ role }: Props) {
   const connectMutation = useMutation({
     mutationFn: async () => {
       const credentials = await getLiveSessionToken(role, sessionId);
-      const liveRoom = new Room({ adaptiveStream: true, dynacast: true });
+      const liveRoom = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        audioCaptureDefaults: MIC_CONSTRAINTS,
+      });
       try {
         await liveRoom.connect(credentials.url, credentials.token);
         const deviceErrors: string[] = [];
         try {
-          await liveRoom.localParticipant.setMicrophoneEnabled(true, {
-            echoCancellation: { ideal: true },
-            noiseSuppression: { ideal: true },
-            autoGainControl: { ideal: true },
-          });
+          await liveRoom.localParticipant.setMicrophoneEnabled(true, MIC_CONSTRAINTS);
         } catch {
           deviceErrors.push('Your microphone could not be enabled.');
         }
         try {
-          await liveRoom.localParticipant.setTrackEnabled(Track.Source.Camera, true);
+          await liveRoom.localParticipant.setCameraEnabled(true);
         } catch {
           deviceErrors.push('Your camera could not be enabled.');
         }

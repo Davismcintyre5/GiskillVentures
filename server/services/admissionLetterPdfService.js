@@ -4,6 +4,7 @@ import { PDFDocument } from 'pdf-lib';
 import logger from '../utils/logger.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
+import { BRAND_NAVY, LETTERHEAD_MARGINS, PLAIN_MARGINS, buildSignOff } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -52,8 +53,8 @@ export const generateAdmissionLetterPdf = async ({ school, applicant, branding =
   const primaryColor =
     typeof school?.primaryColor === 'string' && /^#[0-9a-f]{6}$/i.test(school.primaryColor)
       ? school.primaryColor
-      : '#162A45';
-      
+      : BRAND_NAVY;
+
   const trainee = applicant.traineeId;
   const course = applicant.courseId;
   const admissionDate = new Date(trainee?.admissionDate || new Date()).toLocaleDateString('en-KE', {
@@ -122,22 +123,18 @@ export const generateAdmissionLetterPdf = async ({ school, applicant, branding =
       margin: [0, 0, 0, 28],
     },
     
-    {
-      stack: [
-        { text: 'Sincerely,', style: 'bodyText', margin: [0, 0, 0, 5] },
-        ...(branding.directorSignature
-          ? [{ image: branding.directorSignature.dataUri, fit: [110, 42], margin: [0, 0, 0, 3] }]
-          : []),
-        { text: 'Admissions Office', style: 'signature' },
-        { text: schoolName, style: 'bodyText' },
-      ],
-    },
+    // Signature only when signing is allowed for admission letters; stamp whenever one is configured.
+    buildSignOff({
+      schoolName,
+      signature: branding.directorSignature,
+      stamp: branding.stamp,
+    }),
 
   ];
 
   const definition = {
     pageSize: 'A4',
-    pageMargins: [50, letterheadAvailable ? 190 : 50, 50, letterheadAvailable ? 80 : 50],
+    pageMargins: letterheadAvailable ? LETTERHEAD_MARGINS : PLAIN_MARGINS,
     defaultStyle: { font: 'Roboto', fontSize: 10, color: '#334155', lineHeight: 1.4 },
     info: {
       title: 'Admission Letter',
@@ -183,13 +180,15 @@ export const generateAdmissionLetterPdf = async ({ school, applicant, branding =
 };
 
 export const createAdmissionLetterPdf = async (school, applicant) => {
-  const [letterhead, directorSignature] = await Promise.all([
+  const [letterhead, stamp, directorSignature] = await Promise.all([
     loadBrandAsset(school.letterheadUrl, 'letterhead', true, 'admission letter'),
+    loadBrandAsset(school.stampUrl, 'stamp', false, 'admission letter'),
     loadDirectorSignature(school, 'admissionLetter'),
   ]);
 
   const branding = {
     letterhead,
+    stamp: stamp?.type === 'image' ? stamp : null,
     directorSignature,
   };
 

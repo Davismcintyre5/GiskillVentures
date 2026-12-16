@@ -5,6 +5,7 @@ import { PAYMENT_STATUS } from '../utils/constants.js';
 import { formatMoney } from '../utils/money.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
+import { BRAND_NAVY, fitFontSize, placeImage, textInBox } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -132,13 +133,98 @@ const getReceiptTotals = async (payment) => {
   };
 };
 
-export const generateReceiptPdf = async ({ school, payment }) => {
-  const primaryColor = school?.primaryColor || '#162A45';
-  const currency = payment.currency || school?.currency || 'KES';
-  const { totalFeesCents, amountPaidCents, balanceCents } = await getReceiptTotals(payment);
-  const generatedDate = new Date(payment.paidAt).toLocaleDateString('en-KE', {
-    day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+// Where each value goes on giskill-receipt-template.png (A4 portrait, 595 x 842 pt).
+// `line` is the y of the underline a value sits on; boxes are the three amount boxes.
+const RECEIPT_LINES = {
+  receiptNo: { x: 56.7, width: 221.1, line: 292.0 },
+  date: { x: 317.5, width: 221.1, line: 292.0 },
+  receivedFrom: { x: 56.7, width: 481.9, line: 340.1 },
+  admissionNo: { x: 56.7, width: 221.1, line: 388.3 },
+  paymentMethod: { x: 317.5, width: 221.1, line: 388.3 },
+  course: { x: 56.7, width: 481.9, line: 436.5 },
+  paymentFor: { x: 56.7, width: 221.1, line: 484.7 },
+  reference: { x: 317.5, width: 221.1, line: 484.7 },
+  amountWords: { x: 56.7, width: 481.9, line: 617.9 },
+};
+const RECEIPT_BOXES = {
+  totalFees: { x: 57.4, width: 145.9, middle: 542.2 },
+  amountPaid: { x: 225.4, width: 144.4, middle: 542.9 },
+  balance: { x: 391.9, width: 145.9, middle: 542.2 },
+};
+// Signature spot on the template (62 x 22 mm, line at y = 708.6 pt). Receipts are signed only:
+// there is no stamp on a receipt.
+const RECEIPT_SIGNATURE = { centerX: 144.6, bottom: 706, maxWidth: 170, maxHeight: 58 };
+
+const formatReceiptDate = (payment) =>
+  new Date(payment.paidAt || payment.createdAt || new Date()).toLocaleDateString('en-KE', {
+    day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
+
+const lineValue = (text, key, { bold = false, size = 11 } = {}) => {
+  const box = RECEIPT_LINES[key];
+  const value = String(text ?? '');
+  const fontSize = fitFontSize(value, box.width - 4, size, { minSize: 7.5, bold });
+  // 11 pt text has a 12.9 pt line box; leave about 2.6 pt above the underline.
+  return textInBox(value, {
+    x: box.x + 2,
+    y: box.line - fontSize * 1.17 - 2.6,
+    width: box.width - 4,
+    fontSize,
+    bold,
+  });
+};
+
+const boxValue = (text, key) => {
+  const box = RECEIPT_BOXES[key];
+  const value = String(text ?? '');
+  const fontSize = fitFontSize(value, box.width - 12, 14, { minSize: 9, bold: true });
+  return textInBox(value, {
+    x: box.x + 6,
+    y: box.middle - (fontSize * 1.17) / 2,
+    width: box.width - 12,
+    alignment: 'center',
+    fontSize,
+    bold: true,
+  });
+};
+
+const generateTemplatedReceiptPdf = async ({ payment, template, directorSignature, currency, totals }) => {
+  const { totalFeesCents, amountPaidCents, balanceCents } = totals;
+  return renderPdf({
+    pageSize: 'A4',
+    pageMargins: 0,
+    background: { image: template.dataUri, width: 595, height: 842 },
+    defaultStyle: { font: 'Roboto', color: BRAND_NAVY },
+    info: {
+      title: `Receipt ${payment.receiptNo}`,
+      author: 'Giskill Ventures',
+      subject: `Payment receipt for ${payment.trainee?.name || 'trainee'}`,
+    },
+    content: [
+      lineValue(payment.receiptNo, 'receiptNo', { bold: true }),
+      lineValue(formatReceiptDate(payment), 'date'),
+      lineValue(payment.trainee?.name, 'receivedFrom', { bold: true }),
+      lineValue(payment.trainee?.admissionNumber, 'admissionNo'),
+      lineValue(payment.method?.name || payment.methodCode, 'paymentMethod'),
+      lineValue(payment.course?.title || 'General Payment', 'course', { bold: true }),
+      lineValue(payment.description || payment.purpose || 'Tuition fee', 'paymentFor'),
+      lineValue(payment.reference || 'N/A', 'reference'),
+      lineValue(amountInWords(amountPaidCents, currency), 'amountWords', { size: 10.5 }),
+      boxValue(formatMoney(totalFeesCents, currency), 'totalFees'),
+      boxValue(formatMoney(amountPaidCents, currency), 'amountPaid'),
+      boxValue(formatMoney(balanceCents, currency), 'balance'),
+      // Signature only when automatic signing is allowed for receipts (see loadDirectorSignature).
+      ...(directorSignature ? [placeImage(directorSignature, RECEIPT_SIGNATURE)] : []),
+    ],
+  });
+};
+
+export const generateReceiptPdf = async ({ school, payment }) => {
+  const primaryColor = school?.primaryColor || BRAND_NAVY;
+  const currency = payment.currency || school?.currency || 'KES';
+  const totals = await getReceiptTotals(payment);
+  const { totalFeesCents, amountPaidCents, balanceCents } = totals;
+  const generatedDate = formatReceiptDate(payment);
   let template = null;
   if (school?.receiptTemplateUrl) {
     template = await loadBrandAsset(school.receiptTemplateUrl, 'receipt template', false, 'receipt');
@@ -148,6 +234,11 @@ export const generateReceiptPdf = async ({ school, payment }) => {
   }
   const directorSignature = await loadDirectorSignature(school, 'receipt');
 
+  if (template) {
+    return generateTemplatedReceiptPdf({ payment, template, directorSignature, currency, totals });
+  }
+
+  // No template configured: plain A5 receipt (signature only, no stamp).
   const content = [
     { text: school?.name || 'Payment Receipt', style: 'title', color: primaryColor },
     { text: 'OFFICIAL RECEIPT', style: 'subtitle', margin: [0, 0, 0, 20] },
@@ -208,7 +299,7 @@ export const generateReceiptPdf = async ({ school, payment }) => {
           width: 120,
           stack: [
             { image: directorSignature.dataUri, fit: [110, 38], alignment: 'center' },
-            { text: 'Director', fontSize: 8, alignment: 'center', color: '#64748B' },
+            { text: 'Director/Founder', fontSize: 8, alignment: 'center', color: '#64748B' },
           ],
         },
       ],
@@ -223,13 +314,6 @@ export const generateReceiptPdf = async ({ school, payment }) => {
     pageSize: 'A5',
     pageMargins: [40, 40, 40, 40],
     defaultStyle: { font: 'Roboto', fontSize: 10 },
-    ...(template ? {
-      background: {
-        image: template.dataUri,
-        width: 420,
-        height: 595,
-      },
-    } : {}),
     content,
     styles: {
       title: { fontSize: 18, bold: true },

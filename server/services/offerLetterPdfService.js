@@ -5,6 +5,7 @@ import logger from '../utils/logger.js';
 import { formatDualMoney } from '../utils/money.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
+import { BRAND_NAVY, LETTERHEAD_MARGINS, PLAIN_MARGINS, buildSignOff } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -62,7 +63,7 @@ const mergePdfLetterhead = async (contentBuffer, letterheadBuffer) => {
 };
 
 export const generateOfferLetterBuffer = async ({ school, applicant, course, branding = {} }) => {
-  const primaryColor = hexColor(school.primaryColor, '#162A45');
+  const primaryColor = hexColor(school.primaryColor, BRAND_NAVY);
   const secondaryColor = hexColor(school.secondaryColor, '#2B4C7E');
   const generatedDate = new Date().toLocaleDateString('en-KE', {
     day: '2-digit', month: 'long', year: 'numeric',
@@ -102,14 +103,14 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
       margin: [0, 0, 0, 30],
     }]),
     
-    { text: 'LETTER OF OFFER', style: 'documentTitle', margin: [0, 0, 0, 20] },
+    { text: 'LETTER OF OFFER', style: 'documentTitle', margin: [0, 0, 0, 12] },
 
     {
       columns: [
         { text: `Date: ${generatedDate}`, style: 'bodyText' },
         { text: `Ref: ${applicant.referenceNumber}`, style: 'refNumber', alignment: 'right' },
       ],
-      margin: [0, 0, 0, 20],
+      margin: [0, 0, 0, 12],
     },
 
     { text: `Dear ${applicant.name},`, style: 'salutation', margin: [0, 0, 0, 12] },
@@ -142,10 +143,10 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
         vLineWidth: () => 0.5,
         paddingLeft: () => 10,
         paddingRight: () => 10,
-        paddingTop: () => 8,
-        paddingBottom: () => 8,
+        paddingTop: () => 7,
+        paddingBottom: () => 7,
       },
-      margin: [0, 0, 0, 20],
+      margin: [0, 0, 0, 12],
     },
 
     { text: 'Next Steps:', style: 'listHeading', margin: [0, 0, 0, 5] },
@@ -156,43 +157,27 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
         'Upon acceptance, you will be issued an official Admission Number and trainee portal access.'
       ], 
       style: 'listText',
-      margin: [0, 0, 0, 20]
+      margin: [0, 0, 0, 12]
     },
 
     { 
       text: `We look forward to welcoming you to ${school.shortName || school.name}.`, 
       style: 'bodyText', 
-      margin: [0, 0, 0, 30] 
+      margin: [0, 0, 0, 14] 
     },
 
-    {
-      columns: [
-        {
-          stack: [
-            { text: 'Sincerely,', style: 'bodyText', margin: [0, 0, 0, 5] },
-            { text: 'Admissions Office', style: 'boldText' },
-            { text: school.name, style: 'bodyText' },
-          ],
-          width: '*',
-        },
-        ...(branding.directorSignature
-          ? [{
-              stack: [
-                { image: branding.directorSignature.dataUri, fit: [100, 35], alignment: 'center' },
-                { text: 'Director', style: 'boldText', alignment: 'center' },
-              ],
-              width: 120,
-            }]
-          : []),
-      ],
-      margin: [0, 0, 0, 20]
-    },
+    // Signature only when signing is allowed for offer letters; stamp whenever one is configured.
+    buildSignOff({
+      schoolName: school.name,
+      signature: branding.directorSignature,
+      stamp: branding.stamp,
+    }),
 
   ];
 
   const definition = {
     pageSize: 'A4',
-    pageMargins: [50, letterheadAvailable ? 190 : 50, 50, letterheadAvailable ? 80 : 50],
+    pageMargins: letterheadAvailable ? LETTERHEAD_MARGINS : PLAIN_MARGINS,
     defaultStyle: { font: 'Roboto', fontSize: 10, color: '#1E293B', lineHeight: 1.4 },
     info: {
       title: 'Letter of Offer',
@@ -240,15 +225,17 @@ export const generateOfferLetterBuffer = async ({ school, applicant, course, bra
 };
 
 export const createOfferLetterPdf = async (school, applicant, course) => {
-  const [logo, letterhead, directorSignature] = await Promise.all([
+  const [logo, letterhead, stamp, directorSignature] = await Promise.all([
     loadBrandAsset(school.logoUrl || school.logoLightUrl || school.logoDarkUrl, 'logo', false, 'offer letter'),
     loadBrandAsset(school.letterheadUrl, 'letterhead', true, 'offer letter'),
+    loadBrandAsset(school.stampUrl, 'stamp', false, 'offer letter'),
     loadDirectorSignature(school, 'offerLetter'),
   ]);
 
   const branding = {
     logo: logo?.type === 'image' ? logo : null,
     letterhead,
+    stamp: stamp?.type === 'image' ? stamp : null,
     directorSignature,
   };
 

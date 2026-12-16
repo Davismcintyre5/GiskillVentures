@@ -8,6 +8,7 @@ import logger from '../utils/logger.js';
 import { formatDualMoney } from '../utils/money.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
+import { BRAND_NAVY, LETTERHEAD_MARGINS, LETTERHEAD_FOOTER_BOTTOM } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -79,7 +80,7 @@ const getStampSection = (school, branding, generatedDate) => {
     columns.push({
       stack: [
         { image: branding.directorSignature.dataUri, fit: [100, 40], alignment: 'center' },
-        { text: 'Director', style: 'closingText', alignment: 'center' },
+        { text: 'Director/Founder', style: 'closingText', alignment: 'center' },
       ],
     });
   }
@@ -87,9 +88,10 @@ const getStampSection = (school, branding, generatedDate) => {
     columns.push({ image: branding.stamp.dataUri, width: 82, height: 82, fit: [82, 82], alignment: 'right' });
   }
 
+  // Signature and stamp stay together on one page.
   return {
-    columns,
-    columnGap: 12,
+    unbreakable: true,
+    stack: [{ columns, columnGap: 12 }],
     margin: [0, 22, 0, 0],
   };
 };
@@ -238,7 +240,7 @@ export const generateCoursePdfBuffer = async ({ type, school, courses, branding 
   if (type !== 'brochure' && type !== 'fees') throw new Error('Unsupported course document type');
   if (!courses.length) throw new Error('At least one published course is required');
 
-  const primaryColor = hexColor(school.primaryColor, '#162A45');
+  const primaryColor = hexColor(school.primaryColor, BRAND_NAVY);
   const secondaryColor = hexColor(school.secondaryColor, '#2B4C7E');
   const generatedDate = new Date().toLocaleDateString('en-KE', {
     day: '2-digit',
@@ -248,7 +250,7 @@ export const generateCoursePdfBuffer = async ({ type, school, courses, branding 
   const letterheadAvailable = Boolean(branding.letterhead);
   const definition = {
     pageSize: 'A4',
-    pageMargins: [44, letterheadAvailable ? 190 : 42, 44, letterheadAvailable ? 86 : 56],
+    pageMargins: letterheadAvailable ? LETTERHEAD_MARGINS : [44, 42, 44, 56],
     defaultStyle: { font: 'Roboto', fontSize: 9, color: '#243247', lineHeight: 1.25 },
     info: {
       title: type === 'brochure' ? 'Course Brochure' : 'Course Fee Structure',
@@ -282,7 +284,7 @@ export const generateCoursePdfBuffer = async ({ type, school, courses, branding 
         { text: `${currentPage} / ${pageCount}`, alignment: 'right' },
       ],
       style: 'footer',
-      margin: [44, 0, 44, 20],
+      margin: letterheadAvailable ? [57, 0, 57, LETTERHEAD_FOOTER_BOTTOM] : [44, 0, 44, 20],
     }),
   };
 

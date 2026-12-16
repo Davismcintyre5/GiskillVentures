@@ -3,6 +3,7 @@ import fontVfs from 'pdfmake/build/vfs_fonts.js';
 import env from '../config/env.js';
 import { loadBrandAsset } from './brandAssetService.js';
 import { loadDirectorSignature } from './documentSignatureService.js';
+import { BRAND_NAVY, placeImage } from './pdfLayout.js';
 
 const ROBOTO = {
   normal: Buffer.from(fontVfs['Roboto-Regular.ttf'], 'base64'),
@@ -24,11 +25,11 @@ const renderPdf = (definition) =>
     document.end();
   });
 
-const generateDefaultCertificatePdf = async ({ school, certificate, directorSignature }) => {
+const generateDefaultCertificatePdf = async ({ school, certificate, directorSignature, stamp }) => {
   const primaryColor =
     typeof school?.primaryColor === 'string' && /^#[0-9a-f]{6}$/i.test(school.primaryColor)
       ? school.primaryColor
-      : '#162A45';
+      : BRAND_NAVY;
   const schoolName = school?.name || 'Giskill Ventures';
   const issuedDate = new Date(certificate.issuedAt || new Date()).toLocaleDateString('en-KE', {
     day: '2-digit',
@@ -79,16 +80,21 @@ const generateDefaultCertificatePdf = async ({ school, certificate, directorSign
         ],
         margin: [0, 30, 0, 0],
       },
-      ...(directorSignature ? [{
+      ...(directorSignature || stamp?.type === 'image' ? [{
         columns: [
-          {
-            stack: [
-              { image: directorSignature.dataUri, fit: [110, 42] },
-              { text: 'Director', style: 'metaLabel' },
-            ],
-            width: 130,
-          },
-          { text: '' },
+          directorSignature
+            ? {
+                stack: [
+                  { image: directorSignature.dataUri, fit: [110, 42] },
+                  { text: 'Director/Founder', style: 'metaLabel' },
+                ],
+                width: 130,
+              }
+            : { text: '', width: 130 },
+          { text: '', width: '*' },
+          stamp?.type === 'image'
+            ? { image: stamp.dataUri, fit: [70, 70], width: 70, alignment: 'right' }
+            : { text: '', width: 70 },
         ],
         margin: [0, 18, 0, 0],
       }] : []),
@@ -127,19 +133,17 @@ const generateTemplatedCertificatePdf = async ({
     year: 'numeric',
   });
   const verificationUrl = createVerificationUrl(certificate.verificationId);
-  const images = stamp?.type === 'image' ? { stamp: stamp.dataUri } : {};
 
   return renderPdf({
     pageSize: 'A4',
     pageOrientation: 'landscape',
     pageMargins: 0,
-    images,
     background: {
       image: template.dataUri,
       width: A4_LANDSCAPE.width,
       height: A4_LANDSCAPE.height,
     },
-    defaultStyle: { font: 'Roboto', color: '#162A45' },
+    defaultStyle: { font: 'Roboto', color: BRAND_NAVY },
     info: {
       title: `Certificate ${certificate.certificateNo}`,
       author: school?.name || 'Giskill Ventures',
@@ -155,7 +159,7 @@ const generateTemplatedCertificatePdf = async ({
         alignment: 'center',
         fontSize: certificate.trainee.name.length > 40 ? 22 : 28,
         bold: true,
-        color: '#162A45',
+        color: BRAND_NAVY,
       },
       {
         text: certificate.course.title,
@@ -163,7 +167,7 @@ const generateTemplatedCertificatePdf = async ({
         alignment: 'center',
         fontSize: certificate.course.title.length > 48 ? 17 : 22,
         bold: true,
-        color: '#162A45',
+        color: BRAND_NAVY,
       },
       {
         text: `Issued ${issuedDate}`,
@@ -172,12 +176,10 @@ const generateTemplatedCertificatePdf = async ({
         fontSize: 11,
         color: '#475569',
       },
+      // Signature slot on the template: 68 x 22 mm, centred at x = 164.4pt, line at y = 497pt.
+      // Only drawn when automatic signing is allowed for certificates (see loadDirectorSignature).
       ...(directorSignature
-        ? [{
-            image: directorSignature.dataUri,
-            fit: [108, 40],
-            absolutePosition: { x: 118, y: 465 },
-          }]
+        ? [placeImage(directorSignature, { centerX: 164.4, bottom: 493, maxWidth: 170, maxHeight: 58 })]
         : []),
       {
         text: `Certificate No. ${certificate.certificateNo}`,
@@ -186,20 +188,16 @@ const generateTemplatedCertificatePdf = async ({
         fontSize: 9,
         color: '#475569',
       },
-      // Stamp slot on the template: 44 x 22 mm, centred at x = 421pt, bottom 2pt above the line
+      // Stamp slot on the template: 44 x 22 mm, centred at x = 421pt, bottom 2pt above the line (y = 507pt)
       ...(stamp?.type === 'image'
-        ? [{
-            image: 'stamp',
-            absolutePosition: { x: 390, y: 443 },
-            fit: [62, 62],
-          }]
+        ? [placeImage(stamp, { centerX: 421, bottom: 505, maxWidth: 120, maxHeight: 62 })]
         : []),
       // QR box on the template is centred at (612pt, 486.4pt). With fit 66 the QR draws 66pt square
       // (33 modules x 2pt), so the top-left corner is centre minus 33pt.
       {
         qr: verificationUrl,
         fit: 66,
-        foreground: '#162A45',
+        foreground: BRAND_NAVY,
         background: '#FFFFFF',
         absolutePosition: { x: 579, y: 453.4 },
       },
@@ -216,8 +214,17 @@ const generateTemplatedCertificatePdf = async ({
 
 export const generateCertificatePdf = async ({ school, certificate }) => {
   const directorSignature = await loadDirectorSignature(school, 'certificate');
+  const stamp = school?.stampUrl
+    ? await loadBrandAsset(school.stampUrl, 'stamp', false, 'certificate')
+    : null;
+
   if (!school?.certificateTemplateUrl) {
-    return generateDefaultCertificatePdf({ school, certificate, directorSignature });
+    return generateDefaultCertificatePdf({
+      school,
+      certificate,
+      directorSignature,
+      stamp: stamp?.type === 'image' ? stamp : null,
+    });
   }
 
   const template = await loadBrandAsset(
@@ -229,10 +236,6 @@ export const generateCertificatePdf = async ({ school, certificate }) => {
   if (!template || template.type !== 'image') {
     throw new Error('Configured certificate template could not be loaded');
   }
-
-  const stamp = school.stampUrl
-    ? await loadBrandAsset(school.stampUrl, 'stamp', false, 'certificate')
-    : null;
   if (school.stampUrl && (!stamp || stamp.type !== 'image')) {
     throw new Error('Configured certificate stamp could not be loaded');
   }

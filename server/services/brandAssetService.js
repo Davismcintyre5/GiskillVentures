@@ -10,6 +10,37 @@ const getImageFormat = (buffer) => {
   return null;
 };
 
+const getImageSize = (buffer, format) => {
+  try {
+    if (format === 'png') {
+      return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+    }
+    if (format === 'jpeg') {
+      let offset = 2;
+      while (offset + 9 < buffer.length) {
+        if (buffer[offset] !== 0xff) {
+          offset += 1;
+          continue;
+        }
+        const marker = buffer[offset + 1];
+        if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+          offset += 2;
+          continue;
+        }
+        const length = buffer.readUInt16BE(offset + 2);
+        const isFrame = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+        if (isFrame) {
+          return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
+        }
+        offset += 2 + length;
+      }
+    }
+  } catch {
+    // Size is optional: callers fall back to a plain "fit" when it is missing.
+  }
+  return {};
+};
+
 const getCloudinaryUrl = (value) => {
   const url = new URL(value);
   if (
@@ -87,6 +118,7 @@ export const loadBrandAsset = async (value, assetName, allowPdf = false, purpose
     return {
       type: 'image',
       dataUri: `data:image/${format};base64,${buffer.toString('base64')}`,
+      ...getImageSize(buffer, format),
     };
   } catch (error) {
     const details = axios.isAxiosError(error)
