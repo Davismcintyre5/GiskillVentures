@@ -12,6 +12,23 @@ const NOINDEX_TITLES: Record<string, string> = {
   '/school/career-requests': 'Career Requests | GISKILL Ventures',
   '/career/activate': 'Activate Career Portal Account | GISKILL Ventures',
 };
+const PRIVATE_AREAS = [
+  {
+    prefix: '/school',
+    title: 'Admin Portal | GISKILL Ventures',
+    description: 'Secure administration portal for GISKILL Ventures.',
+  },
+  {
+    prefix: '/teacher',
+    title: 'Trainer Portal | GISKILL Ventures',
+    description: 'Secure trainer portal for GISKILL Ventures.',
+  },
+  {
+    prefix: '/trainee',
+    title: 'Trainee Portal | GISKILL Ventures',
+    description: 'Secure trainee portal for GISKILL Ventures.',
+  },
+];
 
 const setMeta = (attribute: 'name' | 'property', key: string, value: string) => {
   const existing = Array.from(document.head.querySelectorAll('meta')).find(
@@ -88,14 +105,18 @@ export default function SeoManager() {
   useEffect(() => {
     const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
     const page = seoRoutes.pages.find((entry) => entry.path === normalizedPath);
+    const privateArea = PRIVATE_AREAS.find(
+      ({ prefix }) => normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`),
+    );
     const isKnownNoindex =
       seoRoutes.noindexRoutes.includes(normalizedPath) ||
-      seoRoutes.noindexPrefixes.some((prefix) => normalizedPath.startsWith(prefix));
+      seoRoutes.noindexPrefixes.some((prefix) => normalizedPath.startsWith(prefix)) ||
+      Boolean(privateArea);
     const isCoursePath = Boolean(courseSlug);
     const isUnknownPath = !page && !isCoursePath && !isKnownNoindex;
 
-    let title = page?.title || NOINDEX_TITLES[normalizedPath] || 'GISKILL Ventures';
-    let description = page?.description || seoRoutes.organizationDescription;
+    let title = page?.title || NOINDEX_TITLES[normalizedPath] || privateArea?.title || 'GISKILL Ventures';
+    let description = page?.description || privateArea?.description || seoRoutes.organizationDescription;
     let image = FALLBACK_IMAGE;
     let robots = page || (isCoursePath && !isError) ? 'index, follow' : 'noindex, follow';
     const schemas: Record<string, unknown>[] = [
