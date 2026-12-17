@@ -45,6 +45,8 @@ export const getDefaultRouteForRole = (role: Role): string => {
       return '/teacher/dashboard';
     case 'trainee':
       return '/trainee/dashboard';
+    case 'career_applicant':
+      return '/career/dashboard';
     default:
       return '/';
   }

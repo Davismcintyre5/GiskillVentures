@@ -5,6 +5,7 @@ import schoolRoutes from './school/index.js';
 import teacherRoutes from './teacher/index.js';
 import traineeRoutes from './trainee/index.js';
 import traineeAuthRoutes from './trainee/authRoutes.js'; 
+import careerRoutes from './career/index.js';
 import webhookRoutes from './webhooks/index.js';
 import healthRoutes from './school/healthRoutes.js';
 
@@ -20,6 +21,7 @@ router.use('/school/health', healthRoutes);
 router.use('/auth', nexguard, authRoutes);
 router.use('/public', nexguard, publicRoutes);
 router.use('/trainee/auth', nexguard, traineeAuthRoutes);
+router.use('/career', nexguard, careerRoutes);
 
 router.use('/school', authenticate, maintenance('staff'), schoolRoutes);
 router.use('/teacher', authenticate, maintenance('staff'), requireTrainer, teacherRoutes);

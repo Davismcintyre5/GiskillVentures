@@ -1,5 +1,6 @@
 import Payment from '../../models/Payment.js';
 import ServiceRequest from '../../models/ServiceRequest.js';
+import CareerRequest from '../../models/CareerRequest.js';
 import Applicant from '../../models/Applicant.js';
 import Trainee from '../../models/Trainee.js';
 import School from '../../models/School.js';
@@ -18,13 +19,54 @@ import {
   markServiceRequestPaid,
   markServiceRequestPaymentFailed,
 } from '../../services/serviceRequestPaymentService.js';
+import {
+  markCareerRequestPaid,
+  markCareerRequestPaymentFailed,
+} from '../../services/careerRequestPaymentService.js';
 
 export const handleCallback = asyncHandler(async (req, res) => {
   const parsed = mpesaService.parseCallback(req.body);
   
-  if (!parsed) {
+  if (!parsed || typeof parsed.checkoutRequestId !== 'string' || !parsed.checkoutRequestId.trim()) {
     logger.warn({ body: req.body }, 'Invalid M-Pesa callback format');
     return success(res, null, 'Ignored');
+  }
+
+  const careerRequest = await CareerRequest.findOne({
+    $or: [
+      { 'payment.checkoutRequestId': parsed.checkoutRequestId },
+      { 'payment.attempts.checkoutRequestId': parsed.checkoutRequestId },
+    ],
+  });
+  if (careerRequest) {
+    const attempt = careerRequest.payment.checkoutRequestId === parsed.checkoutRequestId
+      ? careerRequest.payment
+      : careerRequest.payment.attempts.find(
+        (item) => item.checkoutRequestId === parsed.checkoutRequestId,
+      );
+    if (!attempt) {
+      logger.warn(
+        { checkoutRequestId: parsed.checkoutRequestId },
+        'Career payment callback did not match a payment attempt',
+      );
+      return success(res, null, 'Ignored');
+    }
+    if (parsed.success) {
+      await markCareerRequestPaid(careerRequest, {
+        reference: attempt.reference,
+        provider: 'mpesa',
+        amountMinor: Number(parsed.amount) * 100,
+        currency: 'KES',
+        receipt: parsed.mpesaReceiptNo,
+      });
+    } else {
+      await markCareerRequestPaymentFailed(
+        careerRequest,
+        attempt.reference,
+        parsed.resultDesc,
+      );
+    }
+    return success(res, null, 'Career payment callback processed');
   }
 
   const serviceRequest = await ServiceRequest.findOne({

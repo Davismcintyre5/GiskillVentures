@@ -7,7 +7,7 @@ import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
 import { generateToken } from '../../utils/otp.js';
-import { TTL } from '../../utils/constants.js';
+import { ROLES, TTL } from '../../utils/constants.js';
 import { dispatch } from '../../utils/dispatcher.js';
 import emailService from '../../services/emailService.js';
 import { getBrand } from '../../config/brand.js';
@@ -169,7 +169,10 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   await redis.set(`reset:${resetToken}`, user._id.toString(), 'EX', TTL.PASSWORD_RESET);
 
   const brand = await getBrand();
-  const resetUrl = `${env.APP_URL}/school/auth/reset-password/${resetToken}`;
+  const resetPath = user.role === ROLES.CAREER_APPLICANT
+    ? '/career/reset-password'
+    : '/school/auth/reset-password';
+  const resetUrl = `${env.APP_URL}${resetPath}/${resetToken}`;
 
   dispatch(
     () => emailService.passwordResetLink({

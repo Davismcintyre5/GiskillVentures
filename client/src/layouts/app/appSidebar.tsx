@@ -38,6 +38,12 @@ const NAV_GROUPS = [
     ],
   },
   {
+    title: 'Career',
+    items: [
+      { label: 'Career Requests', to: ROUTES.SCHOOL_CAREER_REQUESTS, roles: ['super_admin', 'admin'] },
+    ],
+  },
+  {
     title: 'System',
     items: [
       { label: 'Staff', to: ROUTES.SCHOOL_STAFF, roles: ['super_admin', 'admin'] },

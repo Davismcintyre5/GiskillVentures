@@ -235,6 +235,27 @@ export const schoolNotice = ({ to, brand, ...rest }) =>
 export const scheduleChanged = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.scheduleChanged({ brand, ...rest }) });
 
+export const careerActivation = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerActivation({ brand, ...rest }) });
+
+export const careerWelcome = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerWelcome({ brand, ...rest }) });
+
+export const careerApplicationSubmitted = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerApplicationSubmitted({ brand, ...rest }) });
+
+export const careerPaymentFailed = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerPaymentFailed({ brand, ...rest }) });
+
+export const adminCareerApplicationSubmitted = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminCareerApplicationSubmitted({ brand, ...rest }),
+    { occasion: 'adminCareerApplicationSubmitted' },
+  );
+
+export const careerApplicationStatusUpdated = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerApplicationStatusUpdated({ brand, ...rest }) });
+
 export const backupCompleted = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.backupCompleted({ brand, ...rest }) });
 
@@ -286,5 +307,11 @@ export default {
   brochure,
   schoolNotice,
   scheduleChanged,
+  careerActivation,
+  careerWelcome,
+  careerApplicationSubmitted,
+  careerPaymentFailed,
+  adminCareerApplicationSubmitted,
+  careerApplicationStatusUpdated,
   backupCompleted,
 };

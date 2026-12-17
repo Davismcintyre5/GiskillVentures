@@ -12,6 +12,7 @@ const NAV = [
   { label: 'About', to: ROUTES.ABOUT },
   { label: 'Courses', to: ROUTES.COURSES },
   { label: 'Services', to: ROUTES.SERVICES },
+  { label: 'Work with us', to: ROUTES.CAREER_HOME },
   { label: 'Study Abroad', to: ROUTES.STUDY_ABROAD },
   { label: 'Contact', to: ROUTES.CONTACT },
 ];
@@ -50,6 +51,7 @@ export const PublicHeader = () => {
 
   const portalItems = [
     { label: 'Trainee', onClick: () => navigate(ROUTES.TRAINEE_LOGIN) },
+    { label: 'Career portal', onClick: () => navigate(ROUTES.CAREER_HOME) },
     { label: 'Trainer', onClick: () => navigate(ROUTES.TEACHER_LOGIN) },
     { label: 'Admin', onClick: () => navigate(ROUTES.SCHOOL_LOGIN) },
   ];

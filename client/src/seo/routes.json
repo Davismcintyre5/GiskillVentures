@@ -44,6 +44,13 @@
       "description": "Contact GISKILL Ventures for information about courses, admissions, study-abroad guidance, and available services.",
       "heading": "Contact GISKILL Ventures",
       "content": "Get in touch with GISKILL Ventures for information about courses, admissions, study-abroad support, or services. Our team would be glad to hear from you."
+    },
+    {
+      "path": "/career",
+      "title": "Work with Us | GISKILL Ventures Career Portal",
+      "description": "Create a profile and apply to work with GISKILL Ventures through the Career Portal.",
+      "heading": "Work with us",
+      "content": "Create a Career Portal account, complete your professional profile, submit an application, and track its progress. Applicants in Kenya pay in KES using M-Pesa; international applicants pay in USD using Paystack."
     }
   ],
   "noindexRoutes": [
@@ -56,9 +63,21 @@
     "/admit-online",
     "/verify",
     "/services/track",
-    "/services/payment/return"
+    "/services/payment/return",
+    "/career/login",
+    "/career/register",
+    "/career/activate",
+    "/career/forgot-password",
+    "/career/reset-password",
+    "/career/dashboard",
+    "/career/applications",
+    "/career/applications/new",
+    "/career/profile",
+    "/career/payment/return",
+    "/school/career-requests"
   ],
   "noindexPrefixes": [
-    "/legal/"
+    "/legal/",
+    "/career/reset-password/"
   ]
 }

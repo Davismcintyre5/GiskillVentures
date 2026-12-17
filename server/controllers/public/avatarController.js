@@ -8,6 +8,7 @@ import asyncHandler from '../../utils/asyncHandler.js';
 import { success } from '../../utils/apiResponse.js';
 import { deleteAsset, uploadImage } from '../../services/uploadService.js';
 import logger from '../../utils/logger.js';
+import CareerRequest from '../../models/CareerRequest.js';
 
 const hasValidImageSignature = ({ buffer, mimetype }) => {
   if (mimetype === 'image/jpeg') {
@@ -72,6 +73,12 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
   if (!user) throw ApiError.unauthorized();
 
   const previousPublicId = user.avatarPublicId;
+  const previousAvatarIsInUse = user.role === ROLES.CAREER_APPLICANT && user.avatarUrl
+    ? await CareerRequest.exists({
+      applicantUser: user._id,
+      'applicant.avatarUrl': user.avatarUrl,
+    })
+    : false;
   const uploaded = await uploadImage(req.file.buffer, {
     folder: 'avatars',
     publicId: `user-${user._id}-${randomUUID()}`,
@@ -84,7 +91,7 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
     throw error;
   }
 
-  if (previousPublicId) await deleteAsset(previousPublicId);
+  if (previousPublicId && !previousAvatarIsInUse) await deleteAsset(previousPublicId);
   return success(res, { avatarUrl: user.avatarUrl }, 'Avatar updated.');
 });
 
@@ -93,9 +100,15 @@ export const deleteAvatar = asyncHandler(async (req, res) => {
   if (!user) throw ApiError.unauthorized();
 
   const previousPublicId = user.avatarPublicId;
+  const previousAvatarIsInUse = user.role === ROLES.CAREER_APPLICANT && user.avatarUrl
+    ? await CareerRequest.exists({
+      applicantUser: user._id,
+      'applicant.avatarUrl': user.avatarUrl,
+    })
+    : false;
   await saveAvatar(user, '', '');
 
-  if (previousPublicId) await deleteAsset(previousPublicId);
+  if (previousPublicId && !previousAvatarIsInUse) await deleteAsset(previousPublicId);
   return success(res, { avatarUrl: '' }, 'Avatar removed.');
 });
 

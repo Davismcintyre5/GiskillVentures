@@ -15,6 +15,7 @@ const LOGIN_BY_ROLE: Record<Role, string> = {
   accountant: ROUTES.SCHOOL_LOGIN,
   trainer: ROUTES.TEACHER_LOGIN,
   trainee: ROUTES.TRAINEE_LOGIN,
+  career_applicant: ROUTES.CAREER_LOGIN,
 };
 
 export const ProtectedRoute = ({ allowedRoles, loginRoute }: ProtectedRouteProps) => {

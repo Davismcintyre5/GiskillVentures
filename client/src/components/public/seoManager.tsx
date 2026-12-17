@@ -8,6 +8,10 @@ import seoRoutes from '@/seo/routes.json';
 
 const SITE_URL = seoRoutes.siteUrl;
 const FALLBACK_IMAGE = `${SITE_URL}/og-image.png`;
+const NOINDEX_TITLES: Record<string, string> = {
+  '/school/career-requests': 'Career Requests | GISKILL Ventures',
+  '/career/activate': 'Activate Career Portal Account | GISKILL Ventures',
+};
 
 const setMeta = (attribute: 'name' | 'property', key: string, value: string) => {
   const existing = Array.from(document.head.querySelectorAll('meta')).find(
@@ -90,7 +94,7 @@ export default function SeoManager() {
     const isCoursePath = Boolean(courseSlug);
     const isUnknownPath = !page && !isCoursePath && !isKnownNoindex;
 
-    let title = page?.title || 'GISKILL Ventures';
+    let title = page?.title || NOINDEX_TITLES[normalizedPath] || 'GISKILL Ventures';
     let description = page?.description || seoRoutes.organizationDescription;
     let image = FALLBACK_IMAGE;
     let robots = page || (isCoursePath && !isError) ? 'index, follow' : 'noindex, follow';

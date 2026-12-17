@@ -29,6 +29,7 @@ import CertificatesPage from '@/pages/school/certificates/CertificatesPage';
 import ServicesManagementPage from '@/pages/school/services/ServicesManagementPage';
 import ServiceRequestsPage from '@/pages/school/services/ServiceRequestsPage';
 import AssignedServiceWorkPage from '@/pages/school/services/AssignedServiceWorkPage';
+import CareerRequestsPage from '@/pages/school/career/CareerRequestsPage';
 
 export const schoolRoutes = (
   <>
@@ -72,6 +73,7 @@ export const schoolRoutes = (
           <Route path="website-content" element={<WebsiteContentPage />} />
           <Route path="services" element={<ServicesManagementPage />} />
           <Route path="service-requests" element={<ServiceRequestsPage />} />
+          <Route path="career-requests" element={<CareerRequestsPage />} />
         </Route>
       </Route>
     </Route>

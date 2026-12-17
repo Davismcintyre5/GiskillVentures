@@ -913,6 +913,106 @@ export const scheduleChanged = ({ brand, name, courseName, newScheduleFormatted 
     infoBox: kv('New schedule', newScheduleFormatted),
   });
 
+export const careerActivation = ({ brand, name, activationUrl }) =>
+  build({
+    brand,
+    title: 'Activate your Career Portal account',
+    preheader: 'Confirm your email address to activate your account.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Thanks for creating a Career Portal account. Confirm your email address to activate it and continue your application.`) +
+      p('This activation link expires in 24 hours. If you did not create this account, you can ignore this email.'),
+    ctaLabel: 'Activate account',
+    ctaUrl: activationUrl,
+  });
+
+export const careerWelcome = ({ brand, name, loginUrl }) =>
+  build({
+    brand,
+    title: 'Welcome to the Career Portal',
+    preheader: 'Your Career Portal account is active.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your email has been confirmed and your ${strong('Career Portal')} account is ready.`) +
+      p('Complete your profile, including your CV and skills, before submitting an application.'),
+    ctaLabel: 'Sign in to the Career Portal',
+    ctaUrl: loginUrl,
+  });
+
+export const careerApplicationSubmitted = ({ brand, name, reference, applicationUrl }) =>
+  build({
+    brand,
+    title: 'Career application submitted',
+    preheader: 'Your application fee is confirmed and your application is in the review queue.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`We have received your application and confirmed its payment. It is now in the review queue.`) +
+      p('We will email you when there is an update.'),
+    infoBox: kv('Application reference', reference),
+    ctaLabel: 'View my applications',
+    ctaUrl: applicationUrl,
+  });
+
+export const careerPaymentFailed = ({ brand, name, reference, failureMessage, applicationUrl }) =>
+  build({
+    brand,
+    title: 'Career application payment was not completed',
+    preheader: 'Your application is saved, but payment still needs to be completed.',
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p('We could not confirm the payment for your career application. Your application is saved, but it has not been submitted for review yet.') +
+      p(`You can retry the payment from My Applications.${failureMessage ? ` Payment details: ${escapeHtml(failureMessage)}` : ''}`),
+    infoBox: kv('Application reference', reference),
+    ctaLabel: 'Retry payment',
+    ctaUrl: applicationUrl,
+  });
+
+export const adminCareerApplicationSubmitted = ({
+  brand,
+  name,
+  email,
+  phone,
+  country,
+  profession,
+  reference,
+  adminUrl,
+}) =>
+  build({
+    brand,
+    title: 'New career application',
+    preheader: `${name} submitted a paid career application.`,
+    bodyHtml:
+      p('A new career application has been paid and is ready for review.') +
+      p(`Applicant: ${strong(name)}`) +
+      p(`Email: ${escapeHtml(email)}`) +
+      p(`Phone: ${escapeHtml(phone || 'Not provided')} · Country: ${escapeHtml(country)}`) +
+      p(`Profession: ${escapeHtml(profession)}`),
+    infoBox: kv('Application reference', reference),
+    ctaLabel: 'Review career applications',
+    ctaUrl: adminUrl,
+  });
+
+export const careerApplicationStatusUpdated = ({
+  brand,
+  name,
+  statusLabel,
+  message,
+  reference,
+  applicationUrl,
+}) =>
+  build({
+    brand,
+    title: `Career application ${statusLabel.toLowerCase()}`,
+    preheader: `There is an update to your career application: ${statusLabel}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(escapeHtml(message)) +
+      p('Sign in to the Career Portal to review your application details.'),
+    infoBox: kv('Application reference', reference) + kv('Status', statusLabel),
+    ctaLabel: 'View my applications',
+    ctaUrl: applicationUrl,
+  });
+
 /* ─── BACKUP (1) ────────────────────────────────────────────────── */
 
 export const backupCompleted = ({ brand, status, sizeFormatted, durationMs, location, error }) => {
@@ -979,5 +1079,11 @@ export default {
   brochure,
   schoolNotice,
   scheduleChanged,
+  careerActivation,
+  careerWelcome,
+  careerApplicationSubmitted,
+  careerPaymentFailed,
+  adminCareerApplicationSubmitted,
+  careerApplicationStatusUpdated,
   backupCompleted,
 };

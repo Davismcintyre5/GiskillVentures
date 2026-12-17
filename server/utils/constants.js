@@ -4,6 +4,7 @@ export const ROLES = Object.freeze({
   ACCOUNTANT: 'accountant',
   TRAINER: 'trainer',
   TRAINEE: 'trainee',
+  CAREER_APPLICANT: 'career_applicant',
 });
 
 export const ROLE_VALUES = Object.freeze(Object.values(ROLES));

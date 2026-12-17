@@ -4,6 +4,7 @@ import { publicRoutes } from './publicRoutes';
 import { schoolRoutes } from './schoolRoutes';
 import { teacherRoutes } from './teacherRoutes';
 import { traineeRoutes } from './traineeRoutes';
+import { careerRoutes } from './careerRoutes';
 import ComingSoon from './comingSoon';
 import { MaintenanceContext } from '@/context/MaintenanceContext';
 import { MaintenanceOverlay } from '@/components/public/maintenanceOverlay';
@@ -21,6 +22,8 @@ export const getDefaultRoute = (role: Role): string => {
       return '/teacher/dashboard';
     case 'trainee':
       return '/trainee/dashboard';
+    case 'career_applicant':
+      return '/career/dashboard';
     default:
       return '/';
   }
@@ -59,6 +62,7 @@ export default function AppRoutes() {
       {schoolRoutes}
       {teacherRoutes}
       {traineeRoutes}
+      {careerRoutes}
       <Route path="*" element={<ComingSoon title="Page not found" />} />
     </Routes>
   );

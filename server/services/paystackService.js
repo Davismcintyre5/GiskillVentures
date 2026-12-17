@@ -13,7 +13,13 @@ const getHeaders = () => {
   return { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}` };
 };
 
-export const initializeTransaction = async ({ email, amountMinor, reference, metadata }) => {
+export const initializeTransaction = async ({
+  email,
+  amountMinor,
+  reference,
+  metadata,
+  callbackUrl,
+}) => {
   try {
     const { data } = await axios.post(
       `${API_URL}/transaction/initialize`,
@@ -22,7 +28,7 @@ export const initializeTransaction = async ({ email, amountMinor, reference, met
         amount: amountMinor,
         currency: 'USD',
         reference,
-        callback_url: env.PAYSTACK_CALLBACK_URL || undefined,
+        callback_url: callbackUrl || env.PAYSTACK_CALLBACK_URL || undefined,
         metadata,
       },
       { headers: getHeaders() },

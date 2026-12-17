@@ -389,10 +389,12 @@ export const submitPublicServiceFeedback = asyncHandler(async (req, res) => {
   return created(res, toPublicStatus(serviceRequest), 'Feedback submitted');
 });
 
-export const settlePaystackWebhookPayment = async (data) => {
+export const settlePaystackWebhookPayment = async (data, { quiet = false } = {}) => {
   const serviceRequest = await ServiceRequest.findOne({ 'payment.reference': data.reference });
   if (!serviceRequest) {
-    logger.warn({ reference: data.reference }, 'Paystack webhook did not match a service request');
+    if (!quiet) {
+      logger.warn({ reference: data.reference }, 'Paystack webhook did not match a service request');
+    }
     return false;
   }
 

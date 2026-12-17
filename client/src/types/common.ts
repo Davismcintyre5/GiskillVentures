@@ -1,4 +1,4 @@
-export type Role = 'super_admin' | 'admin' | 'accountant' | 'trainer' | 'trainee';
+export type Role = 'super_admin' | 'admin' | 'accountant' | 'trainer' | 'trainee' | 'career_applicant';
 
 export type ApiResponse<T = unknown> = {
   success: true;

@@ -4,6 +4,7 @@ export const ROLES = {
   ACCOUNTANT: 'accountant',
   TRAINER: 'trainer',
   TRAINEE: 'trainee',
+  CAREER_APPLICANT: 'career_applicant',
 } as const;
 
 export type Role = (typeof ROLES)[keyof typeof ROLES];
@@ -46,6 +47,7 @@ export const ROUTES = {
   SCHOOL_PAYMENT_METHODS: '/school/payment-methods',
   SCHOOL_SERVICES: '/school/services',
   SCHOOL_SERVICE_REQUESTS: '/school/service-requests',
+  SCHOOL_CAREER_REQUESTS: '/school/career-requests',
   SCHOOL_ASSIGNED_SERVICES: '/school/assigned-services',
   SCHOOL_ASSESSMENTS: '/school/assessments',
   SCHOOL_CERTIFICATES: '/school/certificates',
@@ -99,6 +101,18 @@ export const ROUTES = {
   TRAINEE_PAYMENTS: '/trainee/payments',
   TRAINEE_NOTIFICATIONS: '/trainee/notifications',
   TRAINEE_PROFILE: '/trainee/profile',
+
+  CAREER_HOME: '/career',
+  CAREER_LOGIN: '/career/login',
+  CAREER_REGISTER: '/career/register',
+  CAREER_ACTIVATE: '/career/activate',
+  CAREER_FORGOT: '/career/forgot-password',
+  CAREER_RESET: (token: string) => `/career/reset-password/${token}`,
+  CAREER_DASHBOARD: '/career/dashboard',
+  CAREER_APPLICATIONS: '/career/applications',
+  CAREER_NEW_APPLICATION: '/career/applications/new',
+  CAREER_PROFILE: '/career/profile',
+  CAREER_PAYMENT_RETURN: '/career/payment/return',
 } as const;
 
 export const SOCKET_EVENTS = {
@@ -126,6 +140,12 @@ export const QUERY_KEYS = {
   SERVICES: ['services'] as const,
   SERVICE_REQUESTS: ['service-requests'] as const,
   SERVICE_PRICING: ['service-pricing'] as const,
+  CAREER_REQUESTS: ['career-requests'] as const,
+  CAREER_SETTINGS: ['career-settings'] as const,
+  CAREER_PROFILE: ['career-profile'] as const,
+  CAREER_APPLICATIONS_LIST: ['career-applications'] as const,
+  CAREER_PORTAL_SETTINGS: ['career-portal-settings'] as const,
+  CAREER_REGISTERED_APPLICANTS: ['career-registered-applicants'] as const,
   FEES: ['fees'] as const,
   CERTIFICATES: ['certificates'] as const,
   ANALYTICS: ['analytics'] as const,
