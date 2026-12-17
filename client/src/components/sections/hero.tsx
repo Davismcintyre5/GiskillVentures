@@ -50,7 +50,7 @@ export const Hero = () => {
                   size="lg"
                   className="w-full border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10 sm:w-auto"
                 >
-                  Browse services
+                  Hire our Services
                 </Button>
               </Link>
             </div>

@@ -114,7 +114,7 @@ export default function ServicesPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-text sm:text-4xl">Services</h1>
             <p className="mt-2 max-w-2xl text-text-muted">
-              Browse services available at Giskills.
+              Hire our services from Giskills.
             </p>
           </div>
           <Button variant="outline" onClick={() => navigate(ROUTES.SERVICE_REQUEST_TRACK)}>

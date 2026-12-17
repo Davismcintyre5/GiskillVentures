@@ -1,0 +1,64 @@
+{
+  "siteUrl": "https://giskillventures.com",
+  "siteName": "GISKILL Ventures",
+  "organizationDescription": "Global online tutoring and remote skills academy offering practical, career-focused training.",
+  "pages": [
+    {
+      "path": "/",
+      "title": "GISKILL Ventures | Online Digital Skills Training",
+      "description": "Learn high-demand digital skills with practical online training from GISKILL Ventures and build experience for local and international opportunities.",
+      "heading": "Practical skills for a connected world",
+      "content": "GISKILL Ventures is a global online tutoring and remote skills academy. Explore practical courses, hands-on learning, and pathways to build career-ready experience."
+    },
+    {
+      "path": "/about",
+      "title": "About GISKILL Ventures | Online Skills Academy",
+      "description": "Learn about GISKILL Ventures, a global online tutoring and remote skills academy focused on practical, career-ready training.",
+      "heading": "About GISKILL Ventures",
+      "content": "GISKILL Ventures helps learners build practical skills through online tutoring and remote training. Our academy focuses on hands-on learning and skills relevant to today's work."
+    },
+    {
+      "path": "/courses",
+      "title": "Online Skills Courses | GISKILL Ventures",
+      "description": "Explore practical courses at GISKILL Ventures, with hands-on training in digital and professional skills for learners building work-ready experience.",
+      "heading": "Courses",
+      "content": "Explore practical, hands-on training in high-demand skills. Browse our published courses and open a course page for its curriculum, requirements, and learning outcomes."
+    },
+    {
+      "path": "/study-abroad",
+      "title": "Study Abroad & Visa Guidance | GISKILL Ventures",
+      "description": "Get guidance on study-abroad applications, university admissions, statement-of-purpose reviews, and visa preparation from GISKILL Ventures.",
+      "heading": "Study Abroad & Visa Desk",
+      "content": "GISKILL Ventures provides one-on-one study-abroad consultations, university application support, statement-of-purpose reviews, and visa-filing guidance."
+    },
+    {
+      "path": "/services",
+      "title": "Services | GISKILL Ventures",
+      "description": "Explore services available from GISKILL Ventures and find practical support for your training, digital, and professional needs.",
+      "heading": "Services",
+      "content": "Hire our services from GISKILL Ventures. Contact our team for details about a service or to discuss the support you need."
+    },
+    {
+      "path": "/contact",
+      "title": "Contact GISKILL Ventures",
+      "description": "Contact GISKILL Ventures for information about courses, admissions, study-abroad guidance, and available services.",
+      "heading": "Contact GISKILL Ventures",
+      "content": "Get in touch with GISKILL Ventures for information about courses, admissions, study-abroad support, or services. Our team would be glad to hear from you."
+    }
+  ],
+  "noindexRoutes": [
+    "/apply",
+    "/login",
+    "/not-found",
+    "/unauthorized",
+    "/offer-letter",
+    "/admission-letter",
+    "/admit-online",
+    "/verify",
+    "/services/track",
+    "/services/payment/return"
+  ],
+  "noindexPrefixes": [
+    "/legal/"
+  ]
+}

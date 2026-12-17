@@ -10,6 +10,7 @@ import { SocketProvider } from '@/context/SocketContext';
 import { MaintenanceProvider, MaintenanceContext } from '@/context/MaintenanceContext';
 import AppRoutes from '@/routes/AppRoutes';
 import { MaintenanceOverlay } from '@/components/public/maintenanceOverlay';
+import SeoManager from '@/components/public/seoManager';
 import { Spinner } from '@/components/ui';
 
 function AppContent() {
@@ -51,6 +52,7 @@ export default function App() {
               <SocketProvider>
                 <MaintenanceProvider>
                   <SchoolProvider>
+                    <SeoManager />
                     <AppContent />
                   </SchoolProvider>
                 </MaintenanceProvider>
