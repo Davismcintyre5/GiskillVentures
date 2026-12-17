@@ -64,7 +64,7 @@ const renderFallback = (heading, content, links = []) => {
         .map(({ href, label }) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`)
         .join('')}</ul></nav>`
     : '';
-  return `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(content)}</p>${linkMarkup}</main>`;
+  return `<main class="seo-fallback"><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(content)}</p>${linkMarkup}</main>`;
 };
 
 const organizationSchema = {

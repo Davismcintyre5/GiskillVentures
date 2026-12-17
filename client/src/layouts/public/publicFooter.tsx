@@ -48,6 +48,23 @@ export const PublicFooter = () => {
             {school?.tagline && (
               <p className="mt-3 max-w-xs text-sm text-text-muted">{school.tagline}</p>
             )}
+            <ul className="mt-5 space-y-2 text-sm">
+              <li>
+                <Link to={ROUTES.ABOUT} className="text-text-muted hover:text-text">
+                  About
+                </Link>
+              </li>
+              <li>
+                <Link to={ROUTES.VERIFY_CERTIFICATE} className="text-text-muted hover:text-text">
+                  Verify Certificate
+                </Link>
+              </li>
+              <li>
+                <Link to={ROUTES.CAREER_HOME} className="text-text-muted hover:text-text">
+                  Career
+                </Link>
+              </li>
+            </ul>
           </div>
 
           {/* Column 2 — Explore */}
@@ -62,11 +79,6 @@ export const PublicFooter = () => {
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.ABOUT} className="text-text-muted hover:text-text">
-                  About
-                </Link>
-              </li>
-              <li>
                 <Link to={ROUTES.COURSES} className="text-text-muted hover:text-text">
                   Courses
                 </Link>
@@ -74,11 +86,6 @@ export const PublicFooter = () => {
               <li>
                 <Link to={ROUTES.SERVICES} className="text-text-muted hover:text-text">
                   Services
-                </Link>
-              </li>
-              <li>
-                <Link to={ROUTES.VERIFY_CERTIFICATE} className="text-text-muted hover:text-text">
-                  Verify Certificate
                 </Link>
               </li>
               <li>
