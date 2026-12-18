@@ -10,7 +10,7 @@ import { created, success } from '../../utils/apiResponse.js';
 import { normalizeKenyanPhone } from '../../utils/phone.js';
 import emailService from '../../services/emailService.js';
 import notificationService from '../../services/notificationService.js';
-import logger from '../../utils/logger.js';
+import { dispatch } from '../../utils/dispatcher.js';
 
 const ACTIVATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
@@ -19,12 +19,15 @@ const sendActivationEmail = async (user, token) => {
   const activationUrl = new URL('/career/activate', env.APP_URL);
   activationUrl.searchParams.set('token', token);
   const brand = await getBrand();
-  return emailService.careerActivation({
-    to: user.email,
-    brand,
-    name: user.name,
-    activationUrl: activationUrl.toString(),
-  });
+  dispatch(
+    () => emailService.careerActivation({
+      to: user.email,
+      brand,
+      name: user.name,
+      activationUrl: activationUrl.toString(),
+    }),
+    { occasion: 'careerActivation', userId: String(user._id) },
+  );
 };
 
 const normalizeCountry = (value) => {
@@ -70,20 +73,7 @@ export const registerCareerApplicant = asyncHandler(async (req, res) => {
       isActive: false,
     });
 
-    let delivery;
-    try {
-      delivery = await sendActivationEmail(user, token);
-    } catch (error) {
-      logger.error({ err: error, userId: user._id }, 'Career activation email could not be prepared');
-      throw ApiError.serviceUnavailable(
-        'Your account was created, but the activation email could not be sent. Request a new link from the activation page.',
-      );
-    }
-    if (!delivery.success || delivery.skipped) {
-      throw ApiError.serviceUnavailable(
-        'Your account was created, but the activation email could not be sent. Request a new link from the activation page.',
-      );
-    }
+    await sendActivationEmail(user, token);
 
     return created(
       res,
@@ -115,14 +105,7 @@ export const resendCareerActivation = asyncHandler(async (req, res) => {
     user.careerActivationExpiresAt = new Date(Date.now() + ACTIVATION_TOKEN_TTL_MS);
     await user.save();
 
-    try {
-      const delivery = await sendActivationEmail(user, token);
-      if (!delivery.success || delivery.skipped) {
-        logger.error({ userId: user._id, code: delivery.code }, 'Career activation email resend failed');
-      }
-    } catch (error) {
-      logger.error({ err: error, userId: user._id }, 'Career activation email resend failed');
-    }
+    await sendActivationEmail(user, token);
   }
 
   return success(
@@ -165,25 +148,20 @@ export const activateCareerApplicant = asyncHandler(async (req, res) => {
     link: '/career/profile',
   });
 
-  let delivery;
-  try {
-    delivery = await emailService.careerWelcome({
+  dispatch(
+    () => emailService.careerWelcome({
       to: user.email,
       brand,
       name: user.name,
       loginUrl: new URL('/career/login', env.APP_URL).toString(),
-    });
-  } catch (error) {
-    logger.error({ err: error, userId: user._id }, 'Career welcome email could not be sent');
-    delivery = { success: false };
-  }
+    }),
+    { occasion: 'careerWelcome', userId: String(user._id) },
+  );
 
   return success(
     res,
-    { activated: true, welcomeEmailSent: Boolean(delivery.success && !delivery.skipped) },
-    delivery.success && !delivery.skipped
-      ? 'Your account is active. A welcome email has been sent.'
-      : 'Your account is active, but the welcome email could not be delivered.',
+    { activated: true, welcomeEmailSent: true },
+    'Your account is active. A welcome email has been queued.',
   );
 });
 

@@ -5,6 +5,7 @@ import type {
   ServicePricing,
   ServiceRequest,
   ServiceRequestStatus,
+  ServiceEarnings,
 } from '@/types/services';
 
 export const listServices = async () => {
@@ -55,6 +56,14 @@ export const listServiceRequests = async (params?: { page?: number; limit?: numb
     url: '/school/services/requests',
     method: 'GET',
     params,
+  });
+  return res.data;
+};
+
+export const listServiceEarnings = async () => {
+  const res = await request<ApiResponse<ServiceEarnings>>({
+    url: '/school/services/earnings',
+    method: 'GET',
   });
   return res.data;
 };

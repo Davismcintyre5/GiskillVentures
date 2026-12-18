@@ -11,6 +11,7 @@ import {
   Modal,
   Select,
   Spinner,
+  Switch,
 } from '@/components/ui';
 import {
   getCareerSettings,
@@ -52,6 +53,8 @@ export default function CareerRequestsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [applicationFeeKes, setApplicationFeeKes] = useState('');
+  const [careerSharePercentage, setCareerSharePercentage] = useState('');
+  const [autoPublishCareerServices, setAutoPublishCareerServices] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | CareerRequestStatus>('all');
   const [page, setPage] = useState(1);
   const [requestStatuses, setRequestStatuses] = useState<Record<string, CareerRequestStatus>>({});
@@ -81,20 +84,24 @@ export default function CareerRequestsPage() {
       setApplicationFeeKes(
         settingsQuery.data.applicationFeeKes ? String(settingsQuery.data.applicationFeeKes) : '',
       );
+      setCareerSharePercentage(String(settingsQuery.data.careerSharePercentage));
+      setAutoPublishCareerServices(settingsQuery.data.autoPublishCareerServices);
     }
   }, [settingsQuery.data]);
 
   const refreshRequests = () =>
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CAREER_REQUESTS });
-  const feeMutation = useMutation({
+  const settingsMutation = useMutation({
     mutationFn: updateCareerSettings,
     onSuccess: async (settings) => {
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CAREER_SETTINGS });
       setApplicationFeeKes(String(settings.applicationFeeKes));
-      toast({ title: 'Career application fee saved', variant: 'success' });
+      setCareerSharePercentage(String(settings.careerSharePercentage));
+      setAutoPublishCareerServices(settings.autoPublishCareerServices);
+      toast({ title: 'Career settings saved', variant: 'success' });
     },
     onError: (error: unknown) =>
-      toast({ title: 'Could not save application fee', message: errorMessage(error), variant: 'danger' }),
+      toast({ title: 'Could not save career settings', message: errorMessage(error), variant: 'danger' }),
   });
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: CareerRequestStatus }) =>
@@ -126,7 +133,9 @@ export default function CareerRequestsPage() {
   const requests = requestsQuery.data.items;
   const meta = requestsQuery.data.meta;
   const parsedFee = Number(applicationFeeKes);
+  const parsedShare = Number(careerSharePercentage);
   const isFeeValid = Number.isSafeInteger(parsedFee) && parsedFee > 0;
+  const isShareValid = Number.isInteger(parsedShare) && parsedShare >= 0 && parsedShare <= 100;
   const usdEstimate = settings.exchangeRateUsdToKes > 0 && isFeeValid
     ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
       .format(parsedFee / settings.exchangeRateUsdToKes)
@@ -136,9 +145,9 @@ export default function CareerRequestsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-text">Career requests</h1>
+          <h1 className="text-2xl font-bold text-text">Career management</h1>
           <p className="mt-1 text-sm text-text-muted">
-            Configure the application fee and review paid career applications.
+            Configure career service settings and review paid career applications.
           </p>
         </div>
         <Button
@@ -149,6 +158,65 @@ export default function CareerRequestsPage() {
           View registered applicants
         </Button>
       </div>
+
+      <Card>
+        <div className="max-w-2xl">
+          <h2 className="font-semibold text-text">Career service settings</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            Set the share paid to career users from each service amount. For example, a 50% share on KSh 1,000 gives the career user KSh 500.
+          </p>
+          <form
+            className="mt-4 space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!isShareValid) {
+                toast({ title: 'Enter a whole share percentage from 0 to 100', variant: 'danger' });
+                return;
+              }
+              settingsMutation.mutate({
+                careerSharePercentage: parsedShare,
+                autoPublishCareerServices,
+              });
+            }}
+          >
+            <FormField label="Career user share (%)" className="max-w-xs">
+              <Input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                required
+                value={careerSharePercentage}
+                onChange={(event) => setCareerSharePercentage(event.target.value)}
+                placeholder="Career user share"
+              />
+              <p className="mt-1 text-xs text-text-muted">
+                Admin share: {isShareValid ? 100 - parsedShare : 100 - settings.careerSharePercentage}%
+              </p>
+            </FormField>
+            <div className="flex items-start gap-3">
+              <Switch
+                id="career-auto-publish"
+                checked={autoPublishCareerServices}
+                onCheckedChange={setAutoPublishCareerServices}
+                disabled={settingsMutation.isPending}
+                label="Automatically publish career services"
+              />
+              <div>
+                <label htmlFor="career-auto-publish" className="text-sm font-medium text-text">
+                  Automatically publish submitted services
+                </label>
+                <p className="text-sm text-text-muted">
+                  Paid, unassigned service requests appear in Careers after payment succeeds. When off, an admin must approve each request.
+                </p>
+              </div>
+            </div>
+            <Button type="submit" loading={settingsMutation.isPending} disabled={!isShareValid}>
+              Save career settings
+            </Button>
+          </form>
+        </div>
+      </Card>
 
       <Card>
         <div className="max-w-2xl">
@@ -164,7 +232,7 @@ export default function CareerRequestsPage() {
                 toast({ title: 'Enter a positive whole KES amount', variant: 'danger' });
                 return;
               }
-              feeMutation.mutate(parsedFee);
+              settingsMutation.mutate({ applicationFeeKes: parsedFee });
             }}
           >
             <FormField
@@ -184,7 +252,7 @@ export default function CareerRequestsPage() {
                 <p className="mt-1 text-xs text-text-muted">Current international estimate: {usdEstimate}</p>
               )}
             </FormField>
-            <Button type="submit" loading={feeMutation.isPending} disabled={!isFeeValid}>
+            <Button type="submit" loading={settingsMutation.isPending} disabled={!isFeeValid}>
               Save fee
             </Button>
           </form>

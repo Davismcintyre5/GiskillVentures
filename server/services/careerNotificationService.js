@@ -3,9 +3,11 @@ import { getBrand } from '../config/brand.js';
 import User from '../models/User.js';
 import emailService from './emailService.js';
 import notificationService from './notificationService.js';
+import { dispatch, dispatchAll } from '../utils/dispatcher.js';
 import logger from '../utils/logger.js';
 
 const ADMIN_ROLES = ['super_admin', 'admin'];
+const CAREER_ROLE = 'career_applicant';
 
 const STATUS_MESSAGES = {
   submitted: {
@@ -76,15 +78,18 @@ export const notifyCareerApplicationSubmitted = async (careerRequest) => {
     await notifyAdminsInApp(admins, notificationPayload);
 
     const brand = await getBrand();
-    await Promise.all([
-      emailService.careerApplicationSubmitted({
+    dispatch(
+      () => emailService.careerApplicationSubmitted({
         to: careerRequest.applicant.email,
         brand,
         name: careerRequest.applicant.name,
         reference: careerRequest.reference,
         applicationUrl: new URL('/career/applications', env.APP_URL).toString(),
       }),
-      emailService.adminCareerApplicationSubmitted({
+      { occasion: 'careerApplicationSubmitted', requestId: String(careerRequest._id) },
+    );
+    dispatch(
+      () => emailService.adminCareerApplicationSubmitted({
         brand,
         name: careerRequest.applicant.name,
         email: careerRequest.applicant.email,
@@ -94,7 +99,8 @@ export const notifyCareerApplicationSubmitted = async (careerRequest) => {
         reference: careerRequest.reference,
         adminUrl,
       }),
-    ]);
+      { occasion: 'adminCareerApplicationSubmitted', requestId: String(careerRequest._id) },
+    );
   } catch (error) {
     logger.error(
       { err: error, requestId: careerRequest._id, reference: careerRequest.reference },
@@ -119,14 +125,17 @@ export const notifyCareerApplicationPaymentFailed = async (careerRequest) => {
     });
 
     const brand = await getBrand();
-    await emailService.careerPaymentFailed({
-      to: careerRequest.applicant.email,
-      brand,
-      name: careerRequest.applicant.name,
-      reference: careerRequest.reference,
-      failureMessage: careerRequest.payment.failureMessage,
-      applicationUrl: new URL('/career/applications', env.APP_URL).toString(),
-    });
+    dispatch(
+      () => emailService.careerPaymentFailed({
+        to: careerRequest.applicant.email,
+        brand,
+        name: careerRequest.applicant.name,
+        reference: careerRequest.reference,
+        failureMessage: careerRequest.payment.failureMessage,
+        applicationUrl: new URL('/career/applications', env.APP_URL).toString(),
+      }),
+      { occasion: 'careerPaymentFailed', requestId: String(careerRequest._id) },
+    );
   } catch (error) {
     logger.error(
       { err: error, requestId: careerRequest._id, reference: careerRequest.reference },
@@ -154,19 +163,221 @@ export const notifyCareerApplicationStatus = async (careerRequest, status) => {
     });
 
     const brand = await getBrand();
-    await emailService.careerApplicationStatusUpdated({
-      to: careerRequest.applicant.email,
-      brand,
-      name: careerRequest.applicant.name,
-      statusLabel: statusContent.label,
-      message: statusContent.message,
-      reference: careerRequest.reference,
-      applicationUrl: new URL('/career/applications', env.APP_URL).toString(),
-    });
+    dispatch(
+      () => emailService.careerApplicationStatusUpdated({
+        to: careerRequest.applicant.email,
+        brand,
+        name: careerRequest.applicant.name,
+        statusLabel: statusContent.label,
+        message: statusContent.message,
+        reference: careerRequest.reference,
+        applicationUrl: new URL('/career/applications', env.APP_URL).toString(),
+      }),
+      { occasion: 'careerApplicationStatusUpdated', requestId: String(careerRequest._id), status },
+    );
   } catch (error) {
     logger.error(
       { err: error, requestId: careerRequest._id, reference: careerRequest.reference, status },
       'Career application status notifications failed',
+    );
+  }
+};
+
+export const notifyCareerOpportunityPublished = async (serviceRequest) => {
+  try {
+    const users = await User.find({
+      role: CAREER_ROLE,
+      isActive: true,
+    }).select('_id email name').lean();
+    const payload = {
+      type: 'career_opportunity_published',
+      title: 'New Career opportunity',
+      message: `${serviceRequest.serviceName} is now open for bids.`,
+      data: {
+        serviceRequestId: String(serviceRequest._id),
+        reference: serviceRequest.reference,
+        status: 'published',
+      },
+      link: '/career/opportunities',
+    };
+    await notifyAdminsInApp(users, payload);
+
+    const brand = await getBrand();
+    const opportunityUrl = new URL('/career/opportunities', env.APP_URL).toString();
+    dispatchAll(
+      users,
+      ({ email, name }) => emailService.careerOpportunityPublished({
+        to: email,
+        brand,
+        name,
+        serviceName: serviceRequest.serviceName,
+        opportunityUrl,
+      }),
+      { occasion: 'careerOpportunityPublished', serviceRequestId: String(serviceRequest._id) },
+    );
+  } catch (error) {
+    logger.error(
+      { err: error, serviceRequestId: serviceRequest._id },
+      'Career opportunity publication notifications failed',
+    );
+  }
+};
+
+export const notifyCareerBidAwarded = async (bid, serviceRequest) => {
+  try {
+    const applicant = await User.findById(bid.applicantUser)
+      .select('email name')
+      .lean();
+    if (!applicant) return;
+    await notificationService.createNotification({
+      user: bid.applicantUser,
+      type: 'career_bid_awarded',
+      title: 'Your bid was awarded',
+      message: `Congratulations, your bid for ${serviceRequest.serviceName} has been awarded.`,
+      data: {
+        bidId: String(bid._id),
+        serviceRequestId: String(serviceRequest._id),
+        status: 'awarded',
+      },
+      link: '/career/bids',
+    });
+
+    const brand = await getBrand();
+    dispatch(
+      () => emailService.careerBidAwarded({
+        to: applicant.email,
+        brand,
+        name: applicant.name,
+        serviceName: serviceRequest.serviceName,
+        bidUrl: new URL('/career/bids', env.APP_URL).toString(),
+        customerName: serviceRequest.contact.name,
+        customerEmail: serviceRequest.contact.email,
+        customerPhone: serviceRequest.contact.phone,
+        customerCountry: serviceRequest.contact.country,
+        customerDetails: serviceRequest.details,
+        customerRequestUrl: serviceRequest.requestUrl,
+        customerAttachments: serviceRequest.requestAttachments,
+      }),
+      { occasion: 'careerBidAwarded', bidId: String(bid._id) },
+    );
+  } catch (error) {
+    logger.error(
+      { err: error, bidId: bid._id, serviceRequestId: serviceRequest._id },
+      'Career bid award notifications failed',
+    );
+  }
+};
+
+export const notifyCareerBidSubmitted = async (bid, serviceRequest) => {
+  try {
+    const admins = await User.find({
+      role: { $in: ADMIN_ROLES },
+      isActive: true,
+    }).select('_id').lean();
+    await notifyAdminsInApp(admins, {
+      type: 'career_bid_submitted',
+      title: 'Career bidder submitted work',
+      message: `${bid.applicant.name} submitted completed work for ${serviceRequest.serviceName}.`,
+      data: {
+        bidId: String(bid._id),
+        serviceRequestId: String(serviceRequest._id),
+        status: 'submitted',
+      },
+      link: '/school/career-bids',
+    });
+
+    const brand = await getBrand();
+    dispatch(
+      () => emailService.adminCareerBidSubmitted({
+        brand,
+        applicantName: bid.applicant.name,
+        serviceName: serviceRequest.serviceName,
+        adminUrl: new URL('/school/career-bids', env.APP_URL).toString(),
+      }),
+      { occasion: 'adminCareerBidSubmitted', bidId: String(bid._id) },
+    );
+  } catch (error) {
+    logger.error(
+      { err: error, bidId: bid._id, serviceRequestId: serviceRequest._id },
+      'Career bid submission notifications failed',
+    );
+  }
+};
+
+export const notifyCareerProposalSubmitted = async (bid, serviceRequest) => {
+  try {
+    const admins = await User.find({
+      role: { $in: ADMIN_ROLES },
+      isActive: true,
+    }).select('_id').lean();
+    await notifyAdminsInApp(admins, {
+      type: 'career_proposal_submitted',
+      title: 'New Career bid',
+      message: `${bid.applicant.name} submitted a proposal for ${serviceRequest.serviceName}.`,
+      data: {
+        bidId: String(bid._id),
+        serviceRequestId: String(serviceRequest._id),
+        status: 'submitted',
+      },
+      link: '/school/career-bids',
+    });
+
+    const brand = await getBrand();
+    dispatch(
+      () => emailService.adminCareerProposalSubmitted({
+        brand,
+        applicantName: bid.applicant.name,
+        applicantEmail: bid.applicant.email,
+        applicantPhone: bid.applicant.phone,
+        profession: bid.applicant.profession,
+        serviceName: serviceRequest.serviceName,
+        proposal: bid.proposal,
+        adminUrl: new URL('/school/career-bids', env.APP_URL).toString(),
+      }),
+      { occasion: 'adminCareerProposalSubmitted', bidId: String(bid._id) },
+    );
+  } catch (error) {
+    logger.error(
+      { err: error, bidId: bid._id, serviceRequestId: serviceRequest._id },
+      'Career proposal submission notifications failed',
+    );
+  }
+};
+
+export const notifyCareerOpportunityCompleted = async (serviceRequest, bid) => {
+  try {
+    const applicant = await User.findById(bid.applicantUser)
+      .select('email name')
+      .lean();
+    if (!applicant) return;
+    await notificationService.createNotification({
+      user: bid.applicantUser,
+      type: 'career_opportunity_completed',
+      title: 'Your submitted work was delivered',
+      message: `Admin delivered your work for ${serviceRequest.serviceName} to the service owner.`,
+      data: {
+        bidId: String(bid._id),
+        serviceRequestId: String(serviceRequest._id),
+        status: 'completed',
+      },
+      link: '/career/bids',
+    });
+
+    const brand = await getBrand();
+    dispatch(
+      () => emailService.careerOpportunityCompleted({
+        to: applicant.email,
+        brand,
+        name: applicant.name,
+        serviceName: serviceRequest.serviceName,
+        bidUrl: new URL('/career/bids', env.APP_URL).toString(),
+      }),
+      { occasion: 'careerOpportunityCompleted', bidId: String(bid._id) },
+    );
+  } catch (error) {
+    logger.error(
+      { err: error, bidId: bid._id, serviceRequestId: serviceRequest._id },
+      'Career opportunity completion notifications failed',
     );
   }
 };

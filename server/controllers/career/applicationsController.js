@@ -169,6 +169,15 @@ export const getCareerApplications = asyncHandler(async (req, res) => {
 });
 
 export const createCareerApplication = asyncHandler(async (req, res) => {
+  const existingApplication = await CareerRequest.findOne({
+    applicantUser: req.user.id,
+  }).select('_id').lean();
+  if (existingApplication) {
+    throw ApiError.conflict(
+      'You already have a career application. Retry its payment or wait for the admin decision.',
+    );
+  }
+
   const [user, school] = await Promise.all([
     User.findById(req.user.id).select('email phone avatarUrl careerProfile'),
     School.findOne().select('careerApplicationFeeKes serviceExchangeRateUsdToKes').lean(),
@@ -199,37 +208,47 @@ export const createCareerApplication = asyncHandler(async (req, res) => {
   const message = String(req.body.message || '').trim();
   if (message.length > 4000) throw ApiError.badRequest('Application message must be at most 4000 characters');
   const reference = `CAR-${randomBytes(12).toString('hex').toUpperCase()}`;
-  const careerRequest = await CareerRequest.create({
-    reference,
-    applicantUser: user._id,
-    applicant: {
-      name: user.careerProfile.fullName,
-      email: user.email,
-      phone: user.phone,
-      country,
-      profession: user.careerProfile.profession,
-      skills: user.careerProfile.skills,
-      cv: {
-        url: user.careerProfile.cv.publicId
-          ? signedUrl(user.careerProfile.cv.publicId, { resourceType: 'raw' })
-          : user.careerProfile.cv.url,
-        filename: user.careerProfile.cv.filename,
-        publicId: user.careerProfile.cv.publicId,
-      },
-      avatarUrl: user.avatarUrl,
-      links: user.careerProfile.links,
-    },
-    application: { message },
-    fee: { amountKes: feeKes, exchangeRateUsdToKes: exchangeRate },
-    payment: {
-      provider,
-      status: 'pending',
-      amountMinor,
-      currency: kenyanApplicant ? 'KES' : 'USD',
+  let careerRequest;
+  try {
+    careerRequest = await CareerRequest.create({
       reference,
-    },
-    status: 'payment_pending',
-  });
+      applicantUser: user._id,
+      applicant: {
+        name: user.careerProfile.fullName,
+        email: user.email,
+        phone: user.phone,
+        country,
+        profession: user.careerProfile.profession,
+        skills: user.careerProfile.skills,
+        cv: {
+          url: user.careerProfile.cv.publicId
+            ? signedUrl(user.careerProfile.cv.publicId, { resourceType: 'raw' })
+            : user.careerProfile.cv.url,
+          filename: user.careerProfile.cv.filename,
+          publicId: user.careerProfile.cv.publicId,
+        },
+        avatarUrl: user.avatarUrl,
+        links: user.careerProfile.links,
+      },
+      application: { message },
+      fee: { amountKes: feeKes, exchangeRateUsdToKes: exchangeRate },
+      payment: {
+        provider,
+        status: 'pending',
+        amountMinor,
+        currency: kenyanApplicant ? 'KES' : 'USD',
+        reference,
+      },
+      status: 'payment_pending',
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      throw ApiError.conflict(
+        'You already have a career application. Retry its payment or wait for the admin decision.',
+      );
+    }
+    throw error;
+  }
 
   const checkout = await startPayment(careerRequest, { email: user.email, phone: user.phone });
   return created(res, { request: careerRequest, checkout }, 'Application payment started');

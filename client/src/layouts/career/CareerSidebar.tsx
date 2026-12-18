@@ -5,6 +5,9 @@ import { cn } from '@/utils/cn';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', to: ROUTES.CAREER_DASHBOARD, end: true },
+  { label: 'Opportunities', to: ROUTES.CAREER_OPPORTUNITIES, end: true },
+  { label: 'My job bids', to: ROUTES.CAREER_BIDS, end: true },
+  { label: 'Payouts', to: ROUTES.CAREER_PAYOUTS, end: true },
   { label: 'My Applications', to: ROUTES.CAREER_APPLICATIONS, end: false },
   { label: 'Profile', to: ROUTES.CAREER_PROFILE, end: true },
 ];

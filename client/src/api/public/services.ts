@@ -5,6 +5,7 @@ import type {
   PublicServiceRequestStatus,
   ServiceCatalog,
   ServiceCheckout,
+  ServicePaymentStart,
 } from '@/types/services';
 
 export type CreateServiceRequestPayload = {
@@ -58,6 +59,28 @@ export const getPublicServiceRequestStatus = async (payload: { reference: string
 export const verifyPublicServicePayment = async (payload: { reference: string; email: string }) => {
   const res = await request<ApiResponse<PublicServiceRequestStatus>>({
     url: '/public/services/requests/verify-payment',
+    method: 'POST',
+    data: payload,
+  });
+  return res.data;
+};
+
+export const startPublicServicePayment = async (payload: { reference: string; email: string; phone: string }) => {
+  const res = await request<ApiResponse<ServicePaymentStart>>({
+    url: '/public/services/requests/start-payment',
+    method: 'POST',
+    data: payload,
+  });
+  return res.data;
+};
+
+export const requestPublicServiceMeeting = async (payload: {
+  reference: string;
+  email: string;
+  type: 'live_session' | 'physical_meetup';
+}) => {
+  const res = await request<ApiResponse<null>>({
+    url: '/public/services/requests/meeting',
     method: 'POST',
     data: payload,
   });

@@ -33,9 +33,33 @@ export type ServiceRequestStatus =
   | 'payment_failed'
   | 'submitted'
   | 'assigned'
+  | 'in_progress'
   | 'revision_requested'
   | 'work_submitted'
   | 'completed';
+
+export type ServiceEarnings = {
+  totals: {
+    paidServiceCount: number;
+    paidServicesKes: number;
+    systemEarningsKes: number;
+    careerEarningsKes: number;
+    payoutPaidKes: number;
+    payoutPendingKes: number;
+  };
+  items: Array<{
+    serviceRequestId: string;
+    reference: string;
+    serviceName: string;
+    paidAt: string | null;
+    amountKes: number | null;
+    systemEarningsKes: number | null;
+    careerEarningsKes: number;
+    payoutStatus: 'not_earned' | 'pending' | 'paid';
+    payoutReference: string;
+    createdAt: string;
+  }>;
+};
 
 export type ServiceRequest = {
   _id: string;
@@ -110,10 +134,23 @@ export type ServiceCheckout = {
   serviceName: string;
 };
 
+export type ServicePaymentStart = {
+  alreadyPaid?: boolean;
+  paymentProvider: 'mpesa' | 'paystack';
+  amountMinor: number;
+  currency: string;
+  authorizationUrl?: string;
+  checkoutRequestId?: string;
+  paymentPhone?: string;
+};
+
 export type PublicServiceRequestStatus = {
   reference: string;
   serviceName: string;
-  status: ServiceRequestStatus;
+  status:
+    | Exclude<ServiceRequestStatus, 'assigned' | 'completed'>
+    | 'in_progress'
+    | 'delivered';
   details: string;
   requestUrl: string;
   requestAttachments: ServiceAttachment[];
@@ -135,6 +172,8 @@ export type PublicServiceRequestStatus = {
     receipt: string;
     failureMessage: string;
   };
+  canPay: boolean;
+  paymentPhone: string;
   createdAt: string;
   submission?: {
     message: string;

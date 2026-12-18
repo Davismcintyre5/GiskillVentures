@@ -5,6 +5,7 @@ import { runBackup, uploadBackupFile } from '../../services/backupService.js';
 import ApiError from '../../utils/apiError.js';
 import { getBrand } from '../../config/brand.js';
 import emailService from '../../services/emailService.js';
+import { dispatch } from '../../utils/dispatcher.js';
 import fs from 'node:fs/promises';
 
 export const listBackups = asyncHandler(async (req, res) => {
@@ -69,18 +70,22 @@ export const emailBackup = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('A valid recipient email is required');
   }
 
-  const result = await emailService.backupCompleted({
-    to: email,
-    brand: await getBrand(),
-    status: 'ready to download',
-    sizeFormatted: `${(backup.sizeBytes / 1024 / 1024).toFixed(2)} MB`,
-    durationMs: backup.durationMs,
-    location: backup.location,
-  });
-  if (result.skipped) throw ApiError.serviceUnavailable('Email delivery is disabled');
-  if (!result.success) throw new ApiError(502, 'Unable to send backup email');
+  dispatch(
+    async () => {
+      const brand = await getBrand();
+      await emailService.backupCompleted({
+        to: email,
+        brand,
+        status: 'ready to download',
+        sizeFormatted: `${(backup.sizeBytes / 1024 / 1024).toFixed(2)} MB`,
+        durationMs: backup.durationMs,
+        location: backup.location,
+      });
+    },
+    { occasion: 'backupCompletedEmail', backupId: String(backup._id), email },
+  );
 
-  return success(res, { email }, 'Backup download link sent');
+  return success(res, { email }, 'Backup download link email queued');
 });
 
 export const deleteBackup = asyncHandler(async (req, res) => {

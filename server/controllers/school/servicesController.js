@@ -13,11 +13,13 @@ import { getBrand } from '../../config/brand.js';
 import emailService from '../../services/emailService.js';
 import {
   notifyServiceRequestAssigned,
+  notifyServiceRequestPaymentRequested,
   notifyServiceRequestRedoAssigned,
   notifyServiceRequestRevisionRequested,
   notifyServiceRequestWorkSubmitted,
 } from '../../services/serviceRequestNotificationService.js';
 import env from '../../config/env.js';
+import { getServiceRequestAmountKes } from '../../services/careerOpportunityService.js';
 
 const ADMIN_ROLES = ['super_admin', 'admin'];
 const SERVICE_STAFF_ROLES = ['super_admin', 'admin', 'accountant', 'trainer'];
@@ -176,7 +178,7 @@ export const updateServicePricing = asyncHandler(async (req, res) => {
 export const listServiceRequests = asyncHandler(async (req, res) => {
   requireRole(req, ADMIN_ROLES);
   const { page, limit, skip } = getPagination(req.query);
-  const filter = { 'payment.status': 'paid' };
+  const filter = { 'payment.status': { $in: ['pending', 'failed', 'paid'] } };
   if (req.query.status && PAID_REQUEST_STATUSES.includes(req.query.status)) {
     filter.status = req.query.status;
   }
@@ -192,7 +194,69 @@ export const listServiceRequests = asyncHandler(async (req, res) => {
       .lean(),
     ServiceRequest.countDocuments(filter),
   ]);
-  return success(res, { items, meta: buildMeta(total, page, limit) }, 'OK');
+  const normalizedItems = items.map((item) => {
+    const careerStatus = item.careerListing?.status;
+    if (careerStatus === 'completed') {
+      return { ...item, status: 'completed' };
+    }
+    if (careerStatus === 'awarded' && item.status === 'submitted') {
+      return { ...item, status: 'in_progress' };
+    }
+    return item;
+  });
+  return success(res, { items: normalizedItems, meta: buildMeta(total, page, limit) }, 'OK');
+});
+
+export const listServiceEarnings = asyncHandler(async (req, res) => {
+  requireRole(req, ADMIN_ROLES);
+  const requests = await ServiceRequest.find({
+    'payment.status': 'paid',
+  })
+    .select('reference serviceName payment careerListing createdAt')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const items = requests.map((request) => {
+    const amountKes = getServiceRequestAmountKes(request);
+    const careerEarned = request.careerListing?.status === 'completed'
+      ? Number(request.careerListing.payoutAmountKes || 0)
+      : 0;
+    const payoutStatus = request.careerListing?.payoutStatus || 'not_earned';
+    return {
+      serviceRequestId: String(request._id),
+      reference: request.reference,
+      serviceName: request.serviceName,
+      paidAt: request.payment.paidAt,
+      amountKes,
+      systemEarningsKes: amountKes === null ? null : amountKes - careerEarned,
+      careerEarningsKes: careerEarned,
+      payoutStatus,
+      payoutReference: request.careerListing?.paymentReference || '',
+      createdAt: request.createdAt,
+    };
+  });
+
+  const validItems = items.filter((item) => item.amountKes !== null);
+  const paidServicesKes = validItems.reduce((sum, item) => sum + item.amountKes, 0);
+  const careerEarningsKes = validItems.reduce((sum, item) => sum + item.careerEarningsKes, 0);
+  const payoutPaidKes = validItems
+    .filter((item) => item.payoutStatus === 'paid')
+    .reduce((sum, item) => sum + item.careerEarningsKes, 0);
+  const payoutPendingKes = validItems
+    .filter((item) => item.payoutStatus === 'pending')
+    .reduce((sum, item) => sum + item.careerEarningsKes, 0);
+
+  return success(res, {
+    totals: {
+      paidServiceCount: validItems.length,
+      paidServicesKes,
+      systemEarningsKes: paidServicesKes - careerEarningsKes,
+      careerEarningsKes,
+      payoutPaidKes,
+      payoutPendingKes,
+    },
+    items,
+  }, 'OK');
 });
 
 export const assignServiceRequest = asyncHandler(async (req, res) => {
@@ -203,28 +267,46 @@ export const assignServiceRequest = asyncHandler(async (req, res) => {
     _id: assigneeId,
     role: { $in: ASSIGNABLE_ROLES },
     isActive: true,
-  }).select('_id name email role').lean();
+  }).select('_id name email phone role').lean();
   if (!assignee) throw ApiError.badRequest('Staff member is not active or cannot receive service requests');
 
   const serviceRequest = await getRequestById(req.params.id);
-  if (serviceRequest.payment.status !== 'paid') {
-    throw ApiError.badRequest('Only paid service requests can be assigned');
+  if (['published', 'awarded', 'completed'].includes(serviceRequest.careerListing?.status)) {
+    throw ApiError.badRequest('Close the career listing before assigning this request to staff');
   }
   if (!['submitted', 'assigned', 'revision_requested'].includes(serviceRequest.status)) {
     throw ApiError.badRequest('This request cannot be assigned in its current state');
   }
 
-  serviceRequest.assignedTo = assignee._id;
-  serviceRequest.assignedBy = req.user.id;
-  serviceRequest.assignedAt = new Date();
-  serviceRequest.status = 'assigned';
-  serviceRequest.review = { decision: '', message: '', reviewedBy: null, reviewedAt: null };
-  await serviceRequest.save();
-  dispatch(
-    () => notifyServiceRequestAssigned(serviceRequest, assignee),
-    { occasion: 'serviceRequestAssignedNotification', serviceRequestId: String(serviceRequest._id) },
+  const updatedServiceRequest = await ServiceRequest.findOneAndUpdate(
+    {
+      _id: serviceRequest._id,
+      status: { $in: ['submitted', 'assigned', 'revision_requested'] },
+      'careerListing.status': { $nin: ['published', 'awarded', 'completed'] },
+    },
+    {
+      $set: {
+        assignedTo: assignee._id,
+        assignedBy: req.user.id,
+        assignedAt: new Date(),
+        status: 'assigned',
+        review: { decision: '', message: '', reviewedBy: null, reviewedAt: null },
+      },
+    },
+    { new: true, runValidators: true },
   );
-  return success(res, serviceRequest, 'Service request assigned');
+  if (!updatedServiceRequest) {
+    throw ApiError.conflict('This service request is already assigned or listed in Career');
+  }
+  dispatch(
+    () => notifyServiceRequestAssigned(updatedServiceRequest, assignee),
+    { occasion: 'serviceRequestAssignedNotification', serviceRequestId: String(updatedServiceRequest._id) },
+  );
+  dispatch(
+    () => notifyServiceRequestPaymentRequested(updatedServiceRequest, assignee),
+    { occasion: 'serviceRequestPaymentRequested', serviceRequestId: String(updatedServiceRequest._id) },
+  );
+  return success(res, updatedServiceRequest, 'Service request assigned');
 });
 
 export const listAssignedServiceRequests = asyncHandler(async (req, res) => {
@@ -232,7 +314,7 @@ export const listAssignedServiceRequests = asyncHandler(async (req, res) => {
   const items = await ServiceRequest.find({
     assignedTo: req.user.id,
     status: { $in: ['assigned', 'revision_requested', 'work_submitted'] },
-    'payment.status': 'paid',
+    'payment.status': { $in: ['pending', 'failed', 'paid'] },
   })
     .sort({ updatedAt: -1 })
     .lean();
@@ -317,6 +399,9 @@ export const reviewServiceRequest = asyncHandler(async (req, res) => {
   const serviceRequest = await getRequestById(req.params.id);
   if (serviceRequest.status !== 'work_submitted') {
     throw ApiError.badRequest('Only submitted work can be reviewed');
+  }
+  if (decision === 'deliver' && serviceRequest.payment.status !== 'paid') {
+    throw ApiError.badRequest('Payment must be completed before work can be delivered');
   }
   const assignee = decision === 'revise'
     ? await User.findOne({
@@ -459,6 +544,7 @@ export default {
   getServicePricing,
   updateServicePricing,
   listServiceRequests,
+  listServiceEarnings,
   assignServiceRequest,
   listAssignedServiceRequests,
   uploadAssignedServiceDeliverable,

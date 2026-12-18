@@ -32,7 +32,7 @@ const getCourseTitle = (session: LiveSession) =>
   typeof session.course === 'string' ? 'Course' : session.course.title;
 
 const getTrainer = (session: LiveSession) =>
-  typeof session.trainer === 'string'
+  !session.trainer || typeof session.trainer === 'string'
     ? { name: 'Trainer', photoUrl: '' }
     : session.trainer;
 
@@ -82,7 +82,7 @@ export default function LiveSessionsPage({ role }: Props) {
   });
 
   const startMutation = useMutation({
-    mutationFn: startLiveSession,
+    mutationFn: (sessionId: string) => startLiveSession(sessionId),
     onSuccess: async (session) => {
       await queryClient.invalidateQueries({ queryKey: ['live-sessions', role] });
       toast({

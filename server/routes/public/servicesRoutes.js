@@ -7,6 +7,10 @@ import {
   listPublicServices,
   createPublicServiceRequest,
   getPublicServiceRequestStatus,
+  getPublicServiceLiveSession,
+  getPublicServiceLiveSessionToken,
+  requestPublicServiceMeeting,
+  startPublicServicePayment,
   verifyPublicServicePayment,
   submitPublicServiceFeedback,
 } from '../../controllers/public/servicesController.js';
@@ -35,6 +39,14 @@ const lookupSchema = z.object({
   email: z.string().trim().email().max(254),
 });
 
+const startPaymentSchema = lookupSchema.extend({
+  phone: z.string().trim().max(32).optional().default(''),
+});
+
+const meetingSchema = lookupSchema.extend({
+  type: z.enum(['live_session', 'physical_meetup']),
+});
+
 const feedbackSchema = z.object({
   email: z.string().trim().email().max(254),
   type: z.enum(['review', 'complaint', 'redo']),
@@ -48,7 +60,11 @@ const referenceParamsSchema = z.object({
 router.get('/', listPublicServices);
 router.post('/requests', publicLimiter, uploadServiceRequestFiles, validateBody(createRequestSchema), createPublicServiceRequest);
 router.post('/requests/status', publicLimiter, validateBody(lookupSchema), getPublicServiceRequestStatus);
+router.post('/requests/start-payment', publicLimiter, validateBody(startPaymentSchema), startPublicServicePayment);
+router.post('/requests/meeting', publicLimiter, validateBody(meetingSchema), requestPublicServiceMeeting);
 router.post('/requests/verify-payment', publicLimiter, validateBody(lookupSchema), verifyPublicServicePayment);
+router.get('/live-sessions/:id', publicLimiter, getPublicServiceLiveSession);
+router.get('/live-sessions/:id/token', publicLimiter, getPublicServiceLiveSessionToken);
 router.post(
   '/requests/:reference/feedback',
   publicLimiter,

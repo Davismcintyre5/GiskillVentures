@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Participant,
   Room,
@@ -21,7 +21,7 @@ import { useToast } from '@/hooks/useToast';
 import { errorMessage } from '@/utils/errorMessage';
 import { ROUTES } from '@/utils/constants';
 
-type Props = { role: 'trainer' | 'trainee' };
+type Props = { role: 'trainer' | 'trainee' | 'career' | 'customer' };
 type ChatMessage = {
   id: string;
   type: 'chat' | 'reaction' | 'hand';
@@ -129,13 +129,15 @@ function MediaTile({
               Speaking
             </span>
           )}
-          {metadata.role === 'trainer' && (
-            <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-950">Host · Trainer</span>
+          {(metadata.role === 'trainer' || metadata.role === 'career') && (
+            <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-950">
+              {metadata.role === 'career' ? 'Host · Giskill Ventures' : 'Host · Trainer'}
+            </span>
           )}
         </div>
         {raised && <span aria-label="Raised hand" title="Raised hand" className="text-xl">✋</span>}
       </div>
-      {!screen && metadata.role === 'trainer' && (
+      {!screen && (metadata.role === 'trainer' || metadata.role === 'career') && (
         <span className="absolute right-3 top-3 rounded-full bg-amber-400 px-2 py-1 text-[10px] font-bold uppercase text-slate-950">Host</span>
       )}
     </div>
@@ -498,7 +500,7 @@ function MeetingRoom({
     setEnding(true);
     setEndError('');
     try {
-      await endLiveSession(session._id);
+      await endLiveSession(session._id, role === 'career' ? 'career' : 'trainer');
       await room.disconnect();
       await queryClient.invalidateQueries({ queryKey: ['live-sessions', role] });
       onEnded();
@@ -660,7 +662,7 @@ function MeetingRoom({
           >
             Sound cues {soundCuesEnabled ? 'on' : 'off'}
           </Button>
-          {role === 'trainer' ? (
+          {role === 'trainer' || role === 'career' ? (
             <Button variant="danger" loading={ending} onClick={() => void endMeeting()}>
               End meeting for everyone
             </Button>
@@ -712,7 +714,15 @@ function MeetingRoom({
                     <Avatar src={metadata.avatarUrl} name={metadata.name || participant.name || participant.identity} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-text">{metadata.name || participant.name || participant.identity}</p>
-                      <p className="text-xs text-text-muted">{metadata.role === 'trainer' ? 'Host · Trainer' : 'Trainee'}</p>
+                      <p className="text-xs text-text-muted">
+                        {metadata.role === 'trainer'
+                          ? 'Host · Trainer'
+                          : metadata.role === 'career'
+                            ? 'Host · Giskill Ventures'
+                            : metadata.role === 'customer'
+                              ? 'Customer'
+                              : 'Trainee'}
+                      </p>
                     </div>
                     {raisedHands.includes(participant.identity) && <span title="Raised hand">✋</span>}
                   </div>
@@ -753,16 +763,23 @@ function MeetingRoom({
 
 export default function LiveSessionRoomPage({ role }: Props) {
   const { sessionId = '' } = useParams<{ sessionId: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [room, setRoom] = useState<Room | null>(null);
   const [joinError, setJoinError] = useState('');
   const [deviceNotice, setDeviceNotice] = useState('');
   const [starting, setStarting] = useState(false);
+  const customerCredentials = role === 'customer'
+    ? {
+      reference: searchParams.get('reference') || '',
+      email: searchParams.get('email') || '',
+    }
+    : undefined;
 
   const sessionQuery = useQuery({
     queryKey: ['live-session', role, sessionId],
-    queryFn: () => getLiveSession(role, sessionId),
+    queryFn: () => getLiveSession(role, sessionId, customerCredentials),
     enabled: Boolean(sessionId),
   });
   const session = sessionQuery.data;
@@ -770,7 +787,7 @@ export default function LiveSessionRoomPage({ role }: Props) {
 
   const connectMutation = useMutation({
     mutationFn: async () => {
-      const credentials = await getLiveSessionToken(role, sessionId);
+      const credentials = await getLiveSessionToken(role, sessionId, customerCredentials);
       const liveRoom = new Room({
         adaptiveStream: true,
         dynacast: true,
@@ -808,8 +825,8 @@ export default function LiveSessionRoomPage({ role }: Props) {
     setJoinError('');
     setStarting(true);
     try {
-      if (role === 'trainer' && sessionStatus === 'scheduled') {
-        const started = await startLiveSession(session._id);
+      if ((role === 'trainer' || role === 'career') && sessionStatus === 'scheduled') {
+        const started = await startLiveSession(session._id, role);
         queryClient.setQueryData(['live-session', role, sessionId], started);
         await queryClient.invalidateQueries({ queryKey: ['live-sessions', role] });
       }
@@ -841,7 +858,15 @@ export default function LiveSessionRoomPage({ role }: Props) {
     if (room) void room.disconnect();
     setRoom(null);
     void queryClient.invalidateQueries({ queryKey: ['live-session', role, sessionId] });
-    navigate(role === 'trainer' ? ROUTES.TEACHER_LIVE_SESSIONS : ROUTES.TRAINEE_LIVE_SESSIONS);
+    navigate(
+      role === 'trainer'
+        ? ROUTES.TEACHER_LIVE_SESSIONS
+        : role === 'career'
+          ? ROUTES.CAREER_BIDS
+          : role === 'customer'
+            ? `${ROUTES.SERVICE_REQUEST_TRACK}?reference=${encodeURIComponent(customerCredentials?.reference || '')}`
+            : ROUTES.TRAINEE_LIVE_SESSIONS,
+    );
   };
 
   if (sessionQuery.isLoading) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
@@ -849,10 +874,20 @@ export default function LiveSessionRoomPage({ role }: Props) {
     return <Card className="p-6"><Alert variant="danger" title="Unable to load session">{errorMessage(sessionQuery.error)}</Alert></Card>;
   }
 
-  const courseTitle = typeof session.course === 'string' ? 'Course' : session.course.title;
-  const trainer = typeof session.trainer === 'string' ? { name: 'Trainer', photoUrl: '' } : session.trainer;
-  const canJoin = sessionStatus === 'live' || (role === 'trainer' && sessionStatus === 'scheduled');
-  const backPath = role === 'trainer' ? ROUTES.TEACHER_LIVE_SESSIONS : ROUTES.TRAINEE_LIVE_SESSIONS;
+  const courseTitle = session.serviceName
+    || (typeof session.course === 'string' ? 'Course' : session.course?.title || 'Service');
+  const trainer = typeof session.trainer === 'string'
+    ? { name: 'Host', photoUrl: '' }
+    : session.trainer || { name: 'Giskill Ventures', photoUrl: '' };
+  const canJoin = sessionStatus === 'live'
+    || ((role === 'trainer' || role === 'career') && sessionStatus === 'scheduled');
+  const backPath = role === 'trainer'
+    ? ROUTES.TEACHER_LIVE_SESSIONS
+    : role === 'career'
+      ? ROUTES.CAREER_BIDS
+      : role === 'customer'
+        ? `${ROUTES.SERVICE_REQUEST_TRACK}?reference=${encodeURIComponent(customerCredentials?.reference || '')}`
+        : ROUTES.TRAINEE_LIVE_SESSIONS;
   const actualDurationSeconds = sessionStatus === 'ended'
     ? getElapsedSeconds(session.startedAt, session.endedAt)
     : null;
@@ -928,10 +963,14 @@ export default function LiveSessionRoomPage({ role }: Props) {
                   loading={starting || connectMutation.isPending}
                   onClick={() => void startAndJoin()}
                 >
-                  {sessionStatus === 'scheduled' ? 'Start meeting & notify trainees' : 'Join live meeting'}
+                  {sessionStatus === 'scheduled'
+                    ? role === 'career'
+                      ? 'Start meeting & notify customer'
+                      : 'Start meeting & notify trainees'
+                    : 'Join live meeting'}
                 </Button>
               )}
-              {sessionStatus === 'scheduled' && role === 'trainee' && (
+              {sessionStatus === 'scheduled' && (role === 'trainee' || role === 'customer') && (
                 <p className="self-center text-sm text-text-muted">You can join once your trainer starts the meeting.</p>
               )}
               {sessionStatus === 'ended' && <p className="self-center text-sm text-text-muted">This meeting has ended.</p>}
@@ -946,9 +985,9 @@ export default function LiveSessionRoomPage({ role }: Props) {
               <li>• Participant list with host badge</li>
               <li>• In-meeting chat, reactions, and raised hands</li>
             </ul>
-            {role === 'trainer' && sessionStatus === 'scheduled' && (
+            {(role === 'trainer' || role === 'career') && sessionStatus === 'scheduled' && (
               <p className="mt-4 rounded-lg bg-surface-muted p-3 text-xs leading-5 text-text-muted">
-                Starting sends an in-app notification and email to trainees enrolled in this course.
+                Starting opens the meeting room for the scheduled participants.
               </p>
             )}
           </Card>

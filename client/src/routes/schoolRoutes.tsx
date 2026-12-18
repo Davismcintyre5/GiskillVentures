@@ -28,8 +28,10 @@ import AssessmentsPage from '@/pages/school/assessments/AssessmentsPage';
 import CertificatesPage from '@/pages/school/certificates/CertificatesPage';
 import ServicesManagementPage from '@/pages/school/services/ServicesManagementPage';
 import ServiceRequestsPage from '@/pages/school/services/ServiceRequestsPage';
+import ServiceEarningsPage from '@/pages/school/services/ServiceEarningsPage';
 import AssignedServiceWorkPage from '@/pages/school/services/AssignedServiceWorkPage';
 import CareerRequestsPage from '@/pages/school/career/CareerRequestsPage';
+import CareerBidsPage from '@/pages/school/career/CareerBidsPage';
 
 export const schoolRoutes = (
   <>
@@ -73,7 +75,9 @@ export const schoolRoutes = (
           <Route path="website-content" element={<WebsiteContentPage />} />
           <Route path="services" element={<ServicesManagementPage />} />
           <Route path="service-requests" element={<ServiceRequestsPage />} />
+          <Route path="service-earnings" element={<ServiceEarningsPage />} />
           <Route path="career-requests" element={<CareerRequestsPage />} />
+          <Route path="career-bids" element={<CareerBidsPage />} />
         </Route>
       </Route>
     </Route>

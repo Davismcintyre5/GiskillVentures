@@ -14,7 +14,7 @@ import { formatMoney } from '@/utils/formatMoney';
 import { QUERY_KEYS } from '@/utils/constants';
 import type { ServiceRequest } from '@/types/services';
 
-const label = (value: string) => value.replaceAll('_', ' ');
+const label = (value: string) => (value === 'completed' ? 'delivered' : value.replaceAll('_', ' '));
 
 export default function ServiceRequestsPage() {
   const { toast } = useToast();
@@ -88,7 +88,7 @@ export default function ServiceRequestsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-text">Service requests</h1>
-        <p className="mt-1 text-sm text-text-muted">Paid requests appear here. Assign work to staff, review submissions, and deliver completed work.</p>
+        <p className="mt-1 text-sm text-text-muted">Requests appear here before payment. Assign work to staff, review submissions, and deliver completed work after payment.</p>
       </div>
       {requests.length === 0 ? (
         <Card><p className="text-sm text-text-muted">There are no paid service requests to review.</p></Card>
@@ -146,7 +146,8 @@ export default function ServiceRequestsPage() {
                   </p>
                 )}
                 <p className="text-sm text-text-muted">
-                  Paid {formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency)} by {serviceRequest.payment.provider === 'mpesa' ? 'M-Pesa' : 'Paystack'}
+                  {serviceRequest.payment.status === 'paid' ? 'Paid' : 'Payment pending'}{' '}
+                  {formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency)} via {serviceRequest.payment.provider === 'mpesa' ? 'M-Pesa' : 'Paystack'}
                 </p>
 
                 {['submitted', 'assigned', 'revision_requested'].includes(serviceRequest.status) && (

@@ -4,6 +4,7 @@ import env from '../config/env.js';
 import { formatMoney } from '../utils/money.js';
 import notificationService from './notificationService.js';
 import emailService from './emailService.js';
+import { dispatch } from '../utils/dispatcher.js';
 
 const ADMIN_ROLES = ['super_admin', 'admin'];
 
@@ -19,13 +20,19 @@ const getStaffRequestsUrl = (role) => new URL(
   env.APP_URL,
 ).toString();
 
+const getStatusUrl = (reference) => {
+  const url = new URL('/services/track', env.APP_URL);
+  url.searchParams.set('reference', reference);
+  return url.toString();
+};
+
 export const notifyServiceRequestReceived = async (serviceRequest) => {
   const admins = await getAdminUsers();
   await notificationService.createMany(
     admins.map(({ _id }) => _id),
     {
       type: 'service_request_received',
-      title: 'New paid service request',
+      title: 'New service request',
       message: `${serviceRequest.serviceName} (${serviceRequest.reference}) is waiting for assignment.`,
       data: {
         serviceRequestId: String(serviceRequest._id),
@@ -36,20 +43,23 @@ export const notifyServiceRequestReceived = async (serviceRequest) => {
   );
 
   const brand = await getBrand();
-  await emailService.adminServiceRequestReceived({
-    brand,
-    name: serviceRequest.contact.name,
-    email: serviceRequest.contact.email,
-    phone: serviceRequest.contact.phone,
-    country: serviceRequest.contact.country,
-    serviceName: serviceRequest.serviceName,
-    reference: serviceRequest.reference,
-    amountFormatted: formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency),
-    requestUrl: serviceRequest.requestUrl,
-    adminUrl: getAdminServiceRequestsUrl(),
-    details: serviceRequest.details,
-    attachments: serviceRequest.requestAttachments,
-  });
+  dispatch(
+    () => emailService.adminServiceRequestReceived({
+      brand,
+      name: serviceRequest.contact.name,
+      email: serviceRequest.contact.email,
+      phone: serviceRequest.contact.phone,
+      country: serviceRequest.contact.country,
+      serviceName: serviceRequest.serviceName,
+      reference: serviceRequest.reference,
+      amountFormatted: formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency),
+      requestUrl: serviceRequest.requestUrl,
+      adminUrl: getAdminServiceRequestsUrl(),
+      details: serviceRequest.details,
+      attachments: serviceRequest.requestAttachments,
+    }),
+    { occasion: 'adminServiceRequestReceived', serviceRequestId: String(serviceRequest._id) },
+  );
 };
 
 export const notifyServiceRequestAssigned = async (serviceRequest, assignee) => {
@@ -65,7 +75,10 @@ export const notifyServiceRequestAssigned = async (serviceRequest, assignee) => 
     },
     link: workUrl,
   });
-  const email = getBrand().then((brand) => emailService.serviceRequestAssigned({
+  dispatch(
+    async () => {
+      const brand = await getBrand();
+      await emailService.serviceRequestAssigned({
       to: assignee.email,
       brand,
       name: assignee.name,
@@ -85,8 +98,108 @@ export const notifyServiceRequestAssigned = async (serviceRequest, assignee) => 
       requestUrl: serviceRequest.requestUrl,
       requestAttachments: serviceRequest.requestAttachments,
       workUrl,
-    }));
-  await Promise.all([notification, email]);
+      });
+    },
+    { occasion: 'serviceRequestAssigned', serviceRequestId: String(serviceRequest._id) },
+  );
+  await notification;
+};
+
+export const notifyServiceRequestPaymentRequested = async (serviceRequest, assignedUser = null) => {
+  if (serviceRequest.payment.status === 'paid') return;
+  const brand = await getBrand();
+  dispatch(
+    () => emailService.serviceRequestPaymentRequested({
+      to: serviceRequest.contact.email,
+      brand,
+      name: serviceRequest.contact.name,
+      serviceName: serviceRequest.serviceName,
+      reference: serviceRequest.reference,
+      amountFormatted: formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency),
+      statusUrl: getStatusUrl(serviceRequest.reference),
+      assignedName: assignedUser?.name || '',
+      assignedEmail: assignedUser?.email || '',
+      assignedPhone: assignedUser?.phone || '',
+    }),
+    { occasion: 'serviceRequestPaymentRequested', serviceRequestId: String(serviceRequest._id) },
+  );
+};
+
+export const notifyServiceRequestMeetingRequested = async (serviceRequest, worker, type) => {
+  const isLiveSession = type === 'live_session';
+  const requestLabel = isLiveSession ? 'live session' : 'physical meetup';
+  const title = isLiveSession ? 'Live session requested' : 'Physical meetup requested';
+  const message = `${serviceRequest.contact.name} requested a ${requestLabel} for ${serviceRequest.serviceName}.`;
+  const admins = await getAdminUsers();
+  await notificationService.createMany(
+    admins.map(({ _id }) => _id),
+    {
+      type: 'service_request_meeting_requested',
+      title,
+      message,
+      data: {
+        serviceRequestId: String(serviceRequest._id),
+        reference: serviceRequest.reference,
+        meetingType: type,
+      },
+      link: '/school/service-requests',
+    },
+  );
+
+  const workerNotificationLink = worker.role === 'career_applicant'
+    ? '/career/bids'
+    : getStaffRequestsUrl(worker.role);
+  const workUrl = worker.role === 'career_applicant'
+    ? new URL('/career/bids', env.APP_URL).toString()
+    : getStaffRequestsUrl(worker.role);
+  await notificationService.createNotification({
+    user: worker._id,
+    type: 'service_request_meeting_requested',
+    title,
+    message,
+    data: {
+      serviceRequestId: String(serviceRequest._id),
+      reference: serviceRequest.reference,
+      meetingType: type,
+    },
+    link: workerNotificationLink,
+  });
+
+  const brand = await getBrand();
+  dispatch(
+    () => emailService.serviceRequestMeetingRequested({
+      to: worker.email,
+      brand,
+      name: worker.name,
+      serviceName: serviceRequest.serviceName,
+      reference: serviceRequest.reference,
+      requestLabel,
+      customerName: serviceRequest.contact.name,
+      customerEmail: serviceRequest.contact.email,
+      customerPhone: serviceRequest.contact.phone,
+      customerCountry: serviceRequest.contact.country,
+      details: serviceRequest.details,
+      workUrl,
+    }),
+    { occasion: 'serviceRequestMeetingRequested', serviceRequestId: String(serviceRequest._id) },
+  );
+  dispatch(
+    () => emailService.adminServiceRequestMeetingRequested({
+      brand,
+      serviceName: serviceRequest.serviceName,
+      reference: serviceRequest.reference,
+      requestLabel,
+      customerName: serviceRequest.contact.name,
+      customerEmail: serviceRequest.contact.email,
+      customerPhone: serviceRequest.contact.phone,
+      customerCountry: serviceRequest.contact.country,
+      workerName: worker.name,
+      workerEmail: worker.email,
+      workerPhone: worker.phone,
+      adminUrl: getAdminServiceRequestsUrl(),
+    }),
+    { occasion: 'adminServiceRequestMeetingRequested', serviceRequestId: String(serviceRequest._id) },
+  );
 };
 
 export const notifyServiceRequestWorkSubmitted = async (serviceRequest) => {
@@ -106,8 +219,9 @@ export const notifyServiceRequestWorkSubmitted = async (serviceRequest) => {
   );
 
   const brand = await getBrand();
-  await emailService.adminServiceWorkSubmitted({
-    brand,
+  dispatch(
+    () => emailService.adminServiceWorkSubmitted({
+      brand,
     serviceName: serviceRequest.serviceName,
     reference: serviceRequest.reference,
     amountFormatted: formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency),
@@ -124,8 +238,10 @@ export const notifyServiceRequestWorkSubmitted = async (serviceRequest) => {
     requesterMessage: serviceRequest.submission?.message || '',
     deliverableUrl: serviceRequest.submission?.url || '',
     deliverableAttachments: serviceRequest.submission?.attachments || [],
-    reviewUrl: getAdminServiceRequestsUrl(),
-  });
+      reviewUrl: getAdminServiceRequestsUrl(),
+    }),
+    { occasion: 'adminServiceWorkSubmitted', serviceRequestId: String(serviceRequest._id) },
+  );
 };
 
 export const notifyServiceRequestFeedback = async (serviceRequest, feedback) => {
@@ -146,15 +262,18 @@ export const notifyServiceRequestFeedback = async (serviceRequest, feedback) => 
   );
 
   const brand = await getBrand();
-  await emailService.adminServiceRequestFeedback({
-    brand,
+  dispatch(
+    () => emailService.adminServiceRequestFeedback({
+      brand,
     serviceName: serviceRequest.serviceName,
     reference: serviceRequest.reference,
     feedbackType: feedback.type,
     message: feedback.message,
     attachments: feedback.attachments,
-    reviewUrl: getAdminServiceRequestsUrl(),
-  });
+      reviewUrl: getAdminServiceRequestsUrl(),
+    }),
+    { occasion: 'adminServiceRequestFeedback', serviceRequestId: String(serviceRequest._id) },
+  );
 };
 
 export const notifyServiceRequestRedoAssigned = async (serviceRequest, assignee, feedback) => {
@@ -172,16 +291,22 @@ export const notifyServiceRequestRedoAssigned = async (serviceRequest, assignee,
     },
     link: workUrl,
   });
-  const email = getBrand().then((brand) => emailService.serviceRequestRedoAssigned({
-      to: assignee.email,
-      brand,
-      name: assignee.name,
-      serviceName: serviceRequest.serviceName,
-      reference: serviceRequest.reference,
-      feedbackMessage: instructions,
-      workUrl,
-    }));
-  await Promise.all([notification, email]);
+  dispatch(
+    async () => {
+      const brand = await getBrand();
+      await emailService.serviceRequestRedoAssigned({
+        to: assignee.email,
+        brand,
+        name: assignee.name,
+        serviceName: serviceRequest.serviceName,
+        reference: serviceRequest.reference,
+        feedbackMessage: instructions,
+        workUrl,
+      });
+    },
+    { occasion: 'serviceRequestRedoAssigned', serviceRequestId: String(serviceRequest._id) },
+  );
+  await notification;
 };
 
 export const notifyServiceRequestRevisionRequested = async (serviceRequest, assignee) => {
@@ -197,21 +322,29 @@ export const notifyServiceRequestRevisionRequested = async (serviceRequest, assi
     },
     link: workUrl,
   });
-  const email = getBrand().then((brand) => emailService.serviceRequestRevisionRequested({
-      to: assignee.email,
-      brand,
-      name: assignee.name,
-      serviceName: serviceRequest.serviceName,
-      reference: serviceRequest.reference,
-      message: serviceRequest.review.message,
-      workUrl,
-    }));
-  await Promise.all([notification, email]);
+  dispatch(
+    async () => {
+      const brand = await getBrand();
+      await emailService.serviceRequestRevisionRequested({
+        to: assignee.email,
+        brand,
+        name: assignee.name,
+        serviceName: serviceRequest.serviceName,
+        reference: serviceRequest.reference,
+        message: serviceRequest.review.message,
+        workUrl,
+      });
+    },
+    { occasion: 'serviceRequestRevisionRequested', serviceRequestId: String(serviceRequest._id) },
+  );
+  await notification;
 };
 
 export default {
   notifyServiceRequestReceived,
   notifyServiceRequestAssigned,
+  notifyServiceRequestPaymentRequested,
+  notifyServiceRequestMeetingRequested,
   notifyServiceRequestWorkSubmitted,
   notifyServiceRequestFeedback,
   notifyServiceRequestRedoAssigned,

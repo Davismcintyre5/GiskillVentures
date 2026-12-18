@@ -124,8 +124,20 @@ export const adminServiceRequestReceived = ({ brand, ...rest }) =>
     { occasion: 'adminServiceRequestReceived' },
   );
 
+export const serviceRequestPaymentRequested = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestPaymentRequested({ brand, ...rest }) });
+
 export const serviceRequestAssigned = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.serviceRequestAssigned({ brand, ...rest }) });
+
+export const serviceRequestMeetingRequested = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.serviceRequestMeetingRequested({ brand, ...rest }) });
+
+export const adminServiceRequestMeetingRequested = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminServiceRequestMeetingRequested({ brand, ...rest }),
+    { occasion: 'adminServiceRequestMeetingRequested' },
+  );
 
 export const serviceRequestRedoAssigned = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.serviceRequestRedoAssigned({ brand, ...rest }) });
@@ -256,6 +268,30 @@ export const adminCareerApplicationSubmitted = ({ brand, ...rest }) =>
 export const careerApplicationStatusUpdated = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.careerApplicationStatusUpdated({ brand, ...rest }) });
 
+export const careerOpportunityPublished = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerOpportunityPublished({ brand, ...rest }) });
+
+export const careerBidAwarded = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerBidAwarded({ brand, ...rest }) });
+
+export const adminCareerBidSubmitted = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminCareerBidSubmitted({ brand, ...rest }),
+    { occasion: 'adminCareerBidSubmitted' },
+  );
+
+export const adminCareerProposalSubmitted = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminCareerProposalSubmitted({ brand, ...rest }),
+    { occasion: 'adminCareerProposalSubmitted' },
+  );
+
+export const careerOpportunityCompleted = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerOpportunityCompleted({ brand, ...rest }) });
+
+export const careerPayoutReleased = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.careerPayoutReleased({ brand, ...rest }) });
+
 export const backupCompleted = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.backupCompleted({ brand, ...rest }) });
 
@@ -273,7 +309,10 @@ export default {
   serviceRequestDelivered,
   serviceRequestFeedbackReviewed,
   adminServiceRequestReceived,
+  serviceRequestPaymentRequested,
   serviceRequestAssigned,
+  serviceRequestMeetingRequested,
+  adminServiceRequestMeetingRequested,
   serviceRequestRedoAssigned,
   serviceRequestRevisionRequested,
   adminServiceRequestFeedback,
@@ -313,5 +352,11 @@ export default {
   careerPaymentFailed,
   adminCareerApplicationSubmitted,
   careerApplicationStatusUpdated,
+  careerOpportunityPublished,
+  careerBidAwarded,
+  adminCareerBidSubmitted,
+  adminCareerProposalSubmitted,
+  careerOpportunityCompleted,
+  careerPayoutReleased,
   backupCompleted,
 };

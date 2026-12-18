@@ -69,9 +69,11 @@ export default function CareerApplicationsPage() {
           <h1 className="text-2xl font-bold text-text">My Applications</h1>
           <p className="mt-1 text-sm text-text-muted">Review application, payment, and decision status.</p>
         </div>
-        <Link to={ROUTES.CAREER_NEW_APPLICATION}>
-          <Button variant="accent">New application</Button>
-        </Link>
+        {applications.length === 0 && (
+          <Link to={ROUTES.CAREER_NEW_APPLICATION}>
+            <Button variant="accent">New application</Button>
+          </Link>
+        )}
       </div>
 
       {error && <Alert variant="danger" title="Could not start payment">{error}</Alert>}
@@ -86,6 +88,14 @@ export default function CareerApplicationsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
+          {applications.some((application) => application.status === 'accepted') && (
+            <Alert variant="success" title="Your application was accepted">
+              You can now browse and bid on career opportunities.
+              <Link to={ROUTES.CAREER_OPPORTUNITIES} className="ml-1 font-semibold underline">
+                View opportunities
+              </Link>
+            </Alert>
+          )}
           {applications.map((application) => (
             <Card key={application._id} className="p-5 sm:p-6">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">

@@ -4,7 +4,7 @@ import { dispatch } from '../utils/dispatcher.js';
 import { formatMoney } from '../utils/money.js';
 import ServiceRequest from '../models/ServiceRequest.js';
 import emailService from './emailService.js';
-import { notifyServiceRequestReceived } from './serviceRequestNotificationService.js';
+import { prepareCareerListingAfterPayment } from './careerOpportunityService.js';
 import logger from '../utils/logger.js';
 
 const getStatusUrl = (reference) => {
@@ -27,6 +27,12 @@ export const markServiceRequestPaid = async (serviceRequest, { provider, amountM
   }
 
   if (serviceRequest.payment.status === 'paid') {
+    if (
+      serviceRequest.status === 'submitted'
+      && serviceRequest.careerListing?.status === 'not_listed'
+    ) {
+      await prepareCareerListingAfterPayment(serviceRequest);
+    }
     if (receipt && !serviceRequest.payment.receipt) {
       await ServiceRequest.updateOne(
         {
@@ -55,12 +61,18 @@ export const markServiceRequestPaid = async (serviceRequest, { provider, amountM
         'payment.receipt': String(receipt || ''),
         'payment.failureMessage': '',
         'payment.paidAt': paidAt,
-        status: 'submitted',
       },
     },
     { new: true, runValidators: true },
   );
   if (!updated) return false;
+
+  if (updated.status === 'pending_payment') {
+    updated.status = 'submitted';
+    await updated.save();
+  }
+
+  await prepareCareerListingAfterPayment(updated);
 
   const brand = await getBrand();
   dispatch(
@@ -75,11 +87,6 @@ export const markServiceRequestPaid = async (serviceRequest, { provider, amountM
     }),
     { occasion: 'serviceRequestPaymentReceived', serviceRequestId: String(updated._id) },
   );
-  dispatch(
-    () => notifyServiceRequestReceived(updated),
-    { occasion: 'serviceRequestReceivedAdminNotification', serviceRequestId: String(updated._id) },
-  );
-
   return true;
 };
 
@@ -93,10 +100,14 @@ export const markServiceRequestPaymentFailed = async (serviceRequest, message = 
       $set: {
         'payment.status': 'failed',
         'payment.failureMessage': String(message || 'Payment was not completed').slice(0, 500),
-        status: 'payment_failed',
       },
     },
     { new: true, runValidators: true },
   );
-  return Boolean(updated);
+  if (!updated) return false;
+  if (updated.status === 'pending_payment') {
+    updated.status = 'payment_failed';
+    await updated.save();
+  }
+  return true;
 };

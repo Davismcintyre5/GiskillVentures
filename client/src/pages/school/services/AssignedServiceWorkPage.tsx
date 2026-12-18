@@ -80,7 +80,8 @@ export default function AssignedServiceWorkPage({ portal = 'school' }: { portal?
               </div>
               <p className="whitespace-pre-line text-sm text-text">{serviceRequest.details}</p>
               <p className="text-sm text-text-muted">
-                Paid {formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency)}
+                {serviceRequest.payment.status === 'paid' ? 'Paid' : 'Payment pending'}{' '}
+                {formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency)}
                 {serviceRequest.pricingType === 'hourly'
                   ? ` · ${formatMoney(serviceRequest.servicePriceUsdCents, 'USD')}/hour · estimated ${serviceRequest.estimatedHours} hours`
                   : ''}

@@ -42,6 +42,13 @@ const serviceRequestSchema = new mongoose.Schema(
     requestUrl: { type: String, default: '', trim: true, maxlength: 2000 },
     requestAttachments: { type: [attachmentSchema], default: [] },
     feedback: { type: [feedbackSchema], default: [] },
+    meetingRequests: {
+      type: [{
+        type: { type: String, enum: ['live_session', 'physical_meetup'], required: true },
+        requestedAt: { type: Date, default: Date.now },
+      }],
+      default: [],
+    },
     payment: {
       provider: { type: String, enum: ['mpesa', 'paystack'], required: true },
       status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending', index: true },
@@ -60,6 +67,7 @@ const serviceRequestSchema = new mongoose.Schema(
         'payment_failed',
         'submitted',
         'assigned',
+        'in_progress',
         'revision_requested',
         'work_submitted',
         'completed',
@@ -82,6 +90,27 @@ const serviceRequestSchema = new mongoose.Schema(
       reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
       reviewedAt: { type: Date, default: null },
     },
+    careerListing: {
+      status: {
+        type: String,
+        enum: ['not_listed', 'pending_approval', 'published', 'awarded', 'completed', 'closed'],
+        default: 'not_listed',
+        index: true,
+      },
+      fullAmountKes: { type: Number, min: 0, default: null },
+      sharePercentage: { type: Number, min: 0, max: 100, default: null },
+      payoutAmountKes: { type: Number, min: 0, default: null },
+      publishedAt: { type: Date, default: null },
+      publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      awardedBid: { type: mongoose.Schema.Types.ObjectId, ref: 'CareerBid', default: null },
+      awardedAt: { type: Date, default: null },
+      completedAt: { type: Date, default: null },
+      completedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      payoutStatus: { type: String, enum: ['not_earned', 'pending', 'paid'], default: 'not_earned' },
+      paidAt: { type: Date, default: null },
+      paidBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      paymentReference: { type: String, default: '', trim: true, maxlength: 120 },
+    },
     deliveredAt: { type: Date, default: null },
   },
   { timestamps: true },
@@ -89,5 +118,6 @@ const serviceRequestSchema = new mongoose.Schema(
 
 serviceRequestSchema.index({ status: 1, createdAt: -1 });
 serviceRequestSchema.index({ assignedTo: 1, status: 1, updatedAt: -1 });
+serviceRequestSchema.index({ 'careerListing.status': 1, 'payment.status': 1, createdAt: -1 });
 
 export default mongoose.model('ServiceRequest', serviceRequestSchema);

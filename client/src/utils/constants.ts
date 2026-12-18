@@ -47,7 +47,9 @@ export const ROUTES = {
   SCHOOL_PAYMENT_METHODS: '/school/payment-methods',
   SCHOOL_SERVICES: '/school/services',
   SCHOOL_SERVICE_REQUESTS: '/school/service-requests',
+  SCHOOL_SERVICE_EARNINGS: '/school/service-earnings',
   SCHOOL_CAREER_REQUESTS: '/school/career-requests',
+  SCHOOL_CAREER_BIDS: '/school/career-bids',
   SCHOOL_ASSIGNED_SERVICES: '/school/assigned-services',
   SCHOOL_ASSESSMENTS: '/school/assessments',
   SCHOOL_CERTIFICATES: '/school/certificates',
@@ -111,8 +113,12 @@ export const ROUTES = {
   CAREER_DASHBOARD: '/career/dashboard',
   CAREER_APPLICATIONS: '/career/applications',
   CAREER_NEW_APPLICATION: '/career/applications/new',
+  CAREER_OPPORTUNITIES: '/career/opportunities',
+  CAREER_BIDS: '/career/bids',
+  CAREER_PAYOUTS: '/career/payouts',
   CAREER_PROFILE: '/career/profile',
   CAREER_PAYMENT_RETURN: '/career/payment/return',
+  CAREER_LIVE_SESSION: (id: string) => `/career/live-sessions/${id}`,
 } as const;
 
 export const SOCKET_EVENTS = {
@@ -145,6 +151,9 @@ export const QUERY_KEYS = {
   CAREER_PROFILE: ['career-profile'] as const,
   CAREER_APPLICATIONS_LIST: ['career-applications'] as const,
   CAREER_PORTAL_SETTINGS: ['career-portal-settings'] as const,
+  CAREER_OPPORTUNITIES_LIST: ['career-opportunities'] as const,
+  CAREER_BIDS_LIST: ['career-bids'] as const,
+  CAREER_PAYOUTS_SUMMARY: ['career-payouts'] as const,
   CAREER_REGISTERED_APPLICANTS: ['career-registered-applicants'] as const,
   FEES: ['fees'] as const,
   CERTIFICATES: ['certificates'] as const,

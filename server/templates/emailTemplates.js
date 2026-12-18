@@ -353,19 +353,46 @@ export const adminServiceRequestReceived = ({
 }) =>
   build({
     brand,
-    title: 'New paid service request',
+    title: 'New service request',
     preheader: `${serviceName} is ready for admin review.`,
     bodyHtml:
-      p('A new service request has been paid and is waiting for assignment.') +
+      p('A new service request is waiting for assignment. Payment will be requested after assignment.') +
       p(`Requester: ${strong(name)} (${escapeHtml(email)})`) +
       p(`Phone: ${escapeHtml(phone || 'Not provided')} · Country: ${escapeHtml(country)}`) +
       p(`Service: ${strong(serviceName)}`) +
       p(formattedText(details)) +
       (requestUrl ? p(`<a href="${escapeHtml(requestUrl)}">Open requester’s reference link</a>`) : '') +
       linkedFileList(attachments),
-    infoBox: kv('Request reference', reference) + kv('Amount paid', amountFormatted),
+    infoBox: kv('Request reference', reference) + kv('Amount due', amountFormatted),
     ctaLabel: 'Review service requests',
     ctaUrl: adminUrl,
+  });
+
+export const serviceRequestPaymentRequested = ({
+  brand,
+  name,
+  serviceName,
+  reference,
+  amountFormatted,
+  statusUrl,
+  assignedName = '',
+  assignedEmail = '',
+  assignedPhone = '',
+}) =>
+  build({
+    brand,
+    title: 'Payment required for your service request',
+    preheader: `${serviceName} has been assigned and payment is now required.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your ${strong(serviceName)} request has been assigned. Work can begin, but payment is required before the completed work can be delivered.`) +
+      (assignedName
+        ? p(`Assigned assistant: ${strong(assignedName)} · ${escapeHtml(assignedEmail)} · ${escapeHtml(assignedPhone || 'Phone not provided')}`)
+        : '') +
+      p('Open the request tracking page to pay securely.'),
+    infoBox: kv('Request reference', reference) + kv('Amount due', amountFormatted),
+    ctaLabel: 'Pay for this request',
+    ctaUrl: statusUrl,
   });
 
 export const serviceRequestAssigned = ({
@@ -400,12 +427,66 @@ export const serviceRequestAssigned = ({
       linkedFileList(requestAttachments),
     infoBox:
       kv('Request reference', reference) +
-      kv('Amount paid', amountFormatted) +
+      kv('Amount due', amountFormatted) +
       (pricingType === 'hourly'
         ? kv('Hourly estimate', `${hourlyRateFormatted} × ${estimatedHours} hours`)
         : ''),
     ctaLabel: 'Open assigned requests',
     ctaUrl: workUrl,
+  });
+
+export const serviceRequestMeetingRequested = ({
+  brand,
+  name,
+  serviceName,
+  reference,
+  requestLabel,
+  customerName,
+  customerEmail,
+  customerPhone,
+  customerCountry,
+  details,
+  workUrl,
+}) =>
+  build({
+    brand,
+    title: `${requestLabel === 'live session' ? 'Live session' : 'Physical meetup'} requested`,
+    preheader: `${customerName} requested a ${requestLabel} for ${serviceName}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`${strong(customerName)} requested a ${escapeHtml(requestLabel)} for ${strong(serviceName)}.`) +
+      p(`Customer: ${escapeHtml(customerEmail)} · ${escapeHtml(customerPhone || 'Phone not provided')} · ${escapeHtml(customerCountry)}`) +
+      p(formattedText(details)),
+    infoBox: kv('Request reference', reference),
+    ctaLabel: 'Open assigned work',
+    ctaUrl: workUrl,
+  });
+
+export const adminServiceRequestMeetingRequested = ({
+  brand,
+  serviceName,
+  reference,
+  requestLabel,
+  customerName,
+  customerEmail,
+  customerPhone,
+  customerCountry,
+  workerName,
+  workerEmail,
+  workerPhone,
+  adminUrl,
+}) =>
+  build({
+    brand,
+    title: `${requestLabel === 'live session' ? 'Live session' : 'Physical meetup'} requested`,
+    preheader: `${customerName} requested a ${requestLabel} for ${serviceName}.`,
+    bodyHtml:
+      p(`Customer ${strong(customerName)} requested a ${escapeHtml(requestLabel)}.`) +
+      p(`Customer contact: ${escapeHtml(customerEmail)} · ${escapeHtml(customerPhone || 'Phone not provided')} · ${escapeHtml(customerCountry)}`) +
+      p(`Assigned person: ${strong(workerName)} · ${escapeHtml(workerEmail)} · ${escapeHtml(workerPhone || 'Phone not provided')}`),
+    infoBox: kv('Request reference', reference),
+    ctaLabel: 'Review service request',
+    ctaUrl: adminUrl,
   });
 
 export const adminServiceWorkSubmitted = ({
@@ -748,7 +829,7 @@ export const liveSessionStarted = ({ brand, name, courseName, sessionTitle, join
     preheader: `${sessionTitle || courseName} has started.`,
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
-      p(`${strong(sessionTitle || 'Your live session')} for ${strong(courseName)} is live now. Join your trainer and coursemates.`),
+      p(`${strong(sessionTitle || 'Your live session')} for ${strong(courseName)} is live now. Join Giskill Ventures.`),
     ctaLabel: 'Join live session',
     ctaUrl: joinUrl,
   });
@@ -1013,6 +1094,122 @@ export const careerApplicationStatusUpdated = ({
     ctaUrl: applicationUrl,
   });
 
+export const careerOpportunityPublished = ({ brand, name, serviceName, opportunityUrl }) =>
+  build({
+    brand,
+    title: 'New Career opportunity',
+    preheader: `${serviceName} is now open for bids.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`A new Career opportunity is available: ${strong(serviceName)}.`) +
+      p('Sign in to review the work details and submit your proposal.'),
+    ctaLabel: 'View opportunities',
+    ctaUrl: opportunityUrl,
+  });
+
+export const careerBidAwarded = ({
+  brand,
+  name,
+  serviceName,
+  bidUrl,
+  customerName,
+  customerEmail,
+  customerPhone,
+  customerCountry,
+  customerDetails,
+  customerRequestUrl,
+  customerAttachments = [],
+}) =>
+  build({
+    brand,
+    title: 'Your Career bid was awarded',
+    preheader: `Congratulations — you have been awarded ${serviceName}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Congratulations, your bid for ${strong(serviceName)} has been awarded.`) +
+      p(`Customer: ${strong(customerName)} (${escapeHtml(customerEmail)})`) +
+      p(`Phone: ${escapeHtml(customerPhone || 'Not provided')} · Country: ${escapeHtml(customerCountry)}`) +
+      p(formattedText(customerDetails)) +
+      (customerRequestUrl ? p(`<a href="${escapeHtml(customerRequestUrl)}">Open customer’s reference link</a>`) : '') +
+      linkedFileList(customerAttachments) +
+      p('Open My Job Bids to view the job details, files, and submission area.'),
+    ctaLabel: 'View awarded job',
+    ctaUrl: bidUrl,
+  });
+
+export const adminCareerBidSubmitted = ({ brand, applicantName, serviceName, adminUrl }) =>
+  build({
+    brand,
+    title: 'Career bidder submitted completed work',
+    preheader: `${applicantName} submitted work for ${serviceName}.`,
+    bodyHtml:
+      p('A winning Career bidder has submitted completed work for admin review.') +
+      p(`Bidder: ${strong(applicantName)}`) +
+      p(`Opportunity: ${escapeHtml(serviceName)}`),
+    ctaLabel: 'Review submission',
+    ctaUrl: adminUrl,
+  });
+
+export const adminCareerProposalSubmitted = ({
+  brand,
+  applicantName,
+  applicantEmail,
+  applicantPhone,
+  profession,
+  serviceName,
+  proposal,
+  adminUrl,
+}) =>
+  build({
+    brand,
+    title: 'New Career bid submitted',
+    preheader: `${applicantName} submitted a bid for ${serviceName}.`,
+    bodyHtml:
+      p('A Career Portal user has submitted a new proposal.') +
+      p(`Bidder: ${strong(applicantName)} (${escapeHtml(applicantEmail)})`) +
+      p(`Phone: ${escapeHtml(applicantPhone || 'Not provided')} · Profession: ${escapeHtml(profession)}`) +
+      p(`Opportunity: ${strong(serviceName)}`) +
+      p(formattedText(proposal)),
+    ctaLabel: 'Review Career bids',
+    ctaUrl: adminUrl,
+  });
+
+export const careerOpportunityCompleted = ({ brand, name, serviceName, bidUrl }) =>
+  build({
+    brand,
+    title: 'Your submitted work was delivered',
+    preheader: `Admin has delivered your work for ${serviceName}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`The admin has submitted your completed work for ${strong(serviceName)} to the service owner.`) +
+      p('Your payout is now pending and will appear in your Career payout history.'),
+    ctaLabel: 'View my job bids',
+    ctaUrl: bidUrl,
+  });
+
+export const careerPayoutReleased = ({
+  brand,
+  name,
+  serviceName,
+  amountFormatted,
+  paymentReference,
+  paidAtFormatted,
+  payoutsUrl,
+}) =>
+  build({
+    brand,
+    title: 'Career payout released',
+    preheader: `Your payout for ${serviceName} has been released.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Your payout for ${strong(serviceName)} has been released.`) +
+      p(`Amount: ${strong(amountFormatted)}`) +
+      p(`Payment reference: ${escapeHtml(paymentReference)}`) +
+      p(`Released: ${escapeHtml(paidAtFormatted)}`),
+    ctaLabel: 'View payout history',
+    ctaUrl: payoutsUrl,
+  });
+
 /* ─── BACKUP (1) ────────────────────────────────────────────────── */
 
 export const backupCompleted = ({ brand, status, sizeFormatted, durationMs, location, error }) => {
@@ -1045,7 +1242,10 @@ export default {
   serviceRequestDelivered,
   serviceRequestFeedbackReviewed,
   adminServiceRequestReceived,
+  serviceRequestPaymentRequested,
   serviceRequestAssigned,
+  serviceRequestMeetingRequested,
+  adminServiceRequestMeetingRequested,
   serviceRequestRedoAssigned,
   serviceRequestRevisionRequested,
   adminServiceRequestFeedback,
@@ -1085,5 +1285,11 @@ export default {
   careerPaymentFailed,
   adminCareerApplicationSubmitted,
   careerApplicationStatusUpdated,
+  careerOpportunityPublished,
+  careerBidAwarded,
+  adminCareerBidSubmitted,
+  adminCareerProposalSubmitted,
+  careerOpportunityCompleted,
+  careerPayoutReleased,
   backupCompleted,
 };

@@ -60,20 +60,16 @@ export default function ServicesPage() {
 
   const createRequestMutation = useMutation({
     mutationFn: createPublicServiceRequest,
-    onSuccess: (checkout) => {
-      window.sessionStorage.setItem(`service-request-email:${checkout.reference}`, form.email.trim());
+    onSuccess: (request) => {
+      window.sessionStorage.setItem(`service-request-email:${request.reference}`, form.email.trim());
       setSelectedService(null);
       setForm(EMPTY_FORM);
-      if (checkout.paymentProvider === 'paystack') {
-        if (!checkout.authorizationUrl) {
-          toast({ title: 'Checkout unavailable', message: 'Paystack did not return a checkout link.', variant: 'danger' });
-          return;
-        }
-        window.location.assign(checkout.authorizationUrl);
-        return;
-      }
-      navigate(`${ROUTES.SERVICE_REQUEST_TRACK}?reference=${encodeURIComponent(checkout.reference)}`);
-      toast({ title: 'M-Pesa prompt sent', message: 'Approve the payment request on your phone.', variant: 'success' });
+      navigate(`${ROUTES.SERVICE_REQUEST_TRACK}?reference=${encodeURIComponent(request.reference)}`);
+      toast({
+        title: 'Service request submitted',
+        message: 'Payment will be requested after your request is assigned.',
+        variant: 'success',
+      });
     },
     onError: (requestError: unknown) => setFormError(errorMessage(requestError)),
   });
@@ -241,10 +237,13 @@ export default function ServicesPage() {
               {form.attachments.map((file) => <li key={`${file.name}-${file.lastModified}`}>{file.name}</li>)}
             </ul>
           )}
-          {formError && <Alert variant="danger" title="Could not start request">{formError}</Alert>}
+          <p className="text-sm text-text-muted">
+            No payment is required now. After your request is assigned, we will email you a payment link and you can pay from the tracking page.
+          </p>
+          {formError && <Alert variant="danger" title="Could not submit request">{formError}</Alert>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setSelectedService(null)}>Cancel</Button>
-            <Button type="submit" loading={createRequestMutation.isPending}>Continue to payment</Button>
+            <Button type="submit" loading={createRequestMutation.isPending}>Submit request</Button>
           </div>
         </form>
       </Modal>

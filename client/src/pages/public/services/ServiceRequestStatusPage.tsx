@@ -4,6 +4,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Alert, Badge, Button, Card, FormField, Input, Spinner, Textarea } from '@/components/ui';
 import {
   getPublicServiceRequestStatus,
+  requestPublicServiceMeeting,
+  startPublicServicePayment,
   submitPublicServiceFeedback,
   verifyPublicServicePayment,
 } from '@/api/public/services';
@@ -20,6 +22,11 @@ export default function ServiceRequestStatusPage() {
   const [email, setEmail] = useState('');
   const [result, setResult] = useState<PublicServiceRequestStatus | null>(null);
   const [errorText, setErrorText] = useState('');
+  const [paymentErrorText, setPaymentErrorText] = useState('');
+  const [paymentPromptSent, setPaymentPromptSent] = useState(false);
+  const [paymentPhone, setPaymentPhone] = useState('');
+  const [meetingErrorText, setMeetingErrorText] = useState('');
+  const [meetingSuccessText, setMeetingSuccessText] = useState('');
   const [feedbackType, setFeedbackType] = useState<'review' | 'complaint' | 'redo'>('review');
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [feedbackFiles, setFeedbackFiles] = useState<File[]>([]);
@@ -46,10 +53,50 @@ export default function ServiceRequestStatusPage() {
         setFeedbackType('complaint');
       }
       setErrorText('');
+      setPaymentErrorText('');
+      setPaymentPromptSent(false);
+      setPaymentPhone(response.paymentPhone || '');
     },
     onError: (lookupError: unknown) => {
       setResult(null);
       setErrorText(errorMessage(lookupError));
+    },
+  });
+
+  const paymentMutation = useMutation({
+    mutationFn: (credentials: { reference: string; email: string; phone: string }) =>
+      startPublicServicePayment(credentials),
+    onSuccess: (response, credentials) => {
+      setPaymentErrorText('');
+      if (response.alreadyPaid) {
+        refreshMutation.mutate(credentials);
+        return;
+      }
+      if (response.authorizationUrl) {
+        window.location.assign(response.authorizationUrl);
+        return;
+      }
+      setPaymentPromptSent(true);
+    },
+    onError: (paymentError: unknown) => setPaymentErrorText(errorMessage(paymentError)),
+  });
+
+  const meetingMutation = useMutation({
+    mutationFn: (type: 'live_session' | 'physical_meetup') =>
+      requestPublicServiceMeeting({
+        reference: reference.trim(),
+        email: email.trim(),
+        type,
+      }),
+    onSuccess: (_response, type) => {
+      setMeetingErrorText('');
+      setMeetingSuccessText(
+        type === 'live_session' ? 'Live session request sent' : 'Physical meetup request sent',
+      );
+    },
+    onError: (meetingError: unknown) => {
+      setMeetingSuccessText('');
+      setMeetingErrorText(errorMessage(meetingError));
     },
   });
 
@@ -99,7 +146,7 @@ export default function ServiceRequestStatusPage() {
     <section className="bg-surface py-12 sm:py-16">
       <div className="mx-auto max-w-2xl px-4 sm:px-6">
         <h1 className="text-3xl font-bold tracking-tight text-text">Track a service request</h1>
-        <p className="mt-2 text-sm text-text-muted">Use the request reference and the email address used at checkout.</p>
+        <p className="mt-2 text-sm text-text-muted">Use the request reference and the email address used when submitting the request.</p>
         <Card className="mt-6">
           <form onSubmit={lookup} className="space-y-4">
             <FormField label="Request reference" required>
@@ -121,17 +168,73 @@ export default function ServiceRequestStatusPage() {
                 <p className="text-xs text-text-muted">Reference {result.reference}</p>
                 <h2 className="mt-1 text-xl font-semibold text-text">{result.serviceName}</h2>
               </div>
-              <Badge variant={result.status === 'completed' ? 'success' : result.status === 'payment_failed' ? 'danger' : 'info'}>
+              <Badge variant={result.status === 'delivered' ? 'success' : result.status === 'payment_failed' ? 'danger' : 'info'}>
                 {statusLabel}
               </Badge>
             </div>
             <p className="text-sm text-text-muted">
               Payment: {result.payment.status} via {result.payment.provider === 'mpesa' ? 'M-Pesa' : 'Paystack'} — {formatMoney(result.payment.amountMinor, result.payment.currency)}
             </p>
+            {result.canPay && result.payment.status !== 'paid' && (
+              <div className="space-y-3 rounded border border-border p-4">
+                <p className="text-sm text-text-muted">
+                  Payment is required before the completed work can be delivered.
+                </p>
+                {result.payment.provider === 'mpesa' && (
+                  <FormField label="M-Pesa phone number" required>
+                    <Input
+                      type="tel"
+                      required
+                      value={paymentPhone}
+                      onChange={(event) => setPaymentPhone(event.target.value)}
+                      placeholder="e.g. 2547..."
+                    />
+                  </FormField>
+                )}
+                <Button
+                  type="button"
+                  loading={paymentMutation.isPending}
+                  onClick={() => {
+                    setPaymentErrorText('');
+                    paymentMutation.mutate({
+                      reference: reference.trim(),
+                      email: email.trim(),
+                      phone: paymentPhone,
+                    });
+                  }}
+                >
+                  Pay now
+                </Button>
+                {paymentPromptSent && (
+                  <Alert variant="success" title="Payment prompt sent">
+                    Approve the M-Pesa prompt on your phone, then refresh this page to confirm payment.
+                  </Alert>
+                )}
+                {paymentErrorText && (
+                  <Alert variant="danger" title="Could not start payment">{paymentErrorText}</Alert>
+                )}
+              </div>
+            )}
+            {!result.canPay && result.payment.status !== 'paid' && (
+              <p className="text-sm text-text-muted">
+                Payment will be requested after your request has been assigned.
+              </p>
+            )}
             {result.payment.receipt && <p className="text-sm text-text-muted">Receipt: {result.payment.receipt}</p>}
             {result.payment.failureMessage && <Alert variant="warning" title="Payment not completed">{result.payment.failureMessage}</Alert>}
             <div className="border-t border-border pt-4">
-              <h3 className="font-semibold text-text">Your request</h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-semibold text-text">Your request</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  loading={refreshMutation.isPending}
+                  onClick={() => refreshMutation.mutate({ reference: reference.trim(), email: email.trim() })}
+                >
+                  Refresh status
+                </Button>
+              </div>
               <p className="mt-2 whitespace-pre-line text-sm text-text-muted">{result.details}</p>
               {result.requestUrl && (
                 <a className="mt-2 block break-all text-sm text-accent underline" href={result.requestUrl} target="_blank" rel="noreferrer">
@@ -143,8 +246,43 @@ export default function ServiceRequestStatusPage() {
                   {file.filename}
                 </a>
               ))}
+              {result.status === 'in_progress' && (
+                <div className="mt-4 space-y-3 rounded border border-border p-4">
+                  <p className="text-sm text-text-muted">
+                    Request a meeting with the person assigned to your work.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      loading={meetingMutation.isPending && meetingMutation.variables === 'live_session'}
+                      onClick={() => {
+                        setMeetingErrorText('');
+                        setMeetingSuccessText('');
+                        meetingMutation.mutate('live_session');
+                      }}
+                    >
+                      Request live session
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      loading={meetingMutation.isPending && meetingMutation.variables === 'physical_meetup'}
+                      onClick={() => {
+                        setMeetingErrorText('');
+                        setMeetingSuccessText('');
+                        meetingMutation.mutate('physical_meetup');
+                      }}
+                    >
+                      Request physical meetup
+                    </Button>
+                  </div>
+                  {meetingSuccessText && <Alert variant="success" title="Request sent">{meetingSuccessText}</Alert>}
+                  {meetingErrorText && <Alert variant="danger" title="Could not send request">{meetingErrorText}</Alert>}
+                </div>
+              )}
             </div>
-            {result.status === 'completed' && result.submission && (
+            {result.status === 'delivered' && result.submission && (
               <div className="border-t border-border pt-4">
                 <h3 className="font-semibold text-text">Completed work</h3>
                 {result.submission.message && <p className="mt-2 whitespace-pre-line text-sm text-text-muted">{result.submission.message}</p>}
@@ -176,7 +314,7 @@ export default function ServiceRequestStatusPage() {
                 </div>
               </div>
             )}
-            {result.status === 'completed' && (
+            {result.status === 'delivered' && (
               <form className="space-y-3 border-t border-border pt-4" onSubmit={submitFeedback}>
                 <h3 className="font-semibold text-text">Review or request follow-up</h3>
                 <FormField label="Feedback type" required>

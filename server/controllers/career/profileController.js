@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import CareerRequest from '../../models/CareerRequest.js';
+import CareerBid from '../../models/CareerBid.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
@@ -138,10 +139,16 @@ export const uploadCareerCv = asyncHandler(async (req, res) => {
   const filename = path.basename(req.file.originalname).slice(0, 180) || 'cv.pdf';
   const previousPublicId = user.careerProfile.cv?.publicId;
   const previousIsInUse = previousPublicId
-    ? await CareerRequest.exists({
-      applicantUser: user._id,
-      'applicant.cv.publicId': previousPublicId,
-    })
+    ? (await Promise.all([
+      CareerRequest.exists({
+        applicantUser: user._id,
+        'applicant.cv.publicId': previousPublicId,
+      }),
+      CareerBid.exists({
+        applicantUser: user._id,
+        'applicant.cv.publicId': previousPublicId,
+      }),
+    ])).some(Boolean)
     : false;
   const uploaded = await uploadPrivatePdf(req.file.buffer, {
     folder: 'career/cv',

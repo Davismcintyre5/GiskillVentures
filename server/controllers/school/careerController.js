@@ -29,34 +29,58 @@ const getCareerRequest = async (id) => {
 export const getCareerSettings = asyncHandler(async (req, res) => {
   requireAdmin(req);
   const school = await School.findOne()
-    .select('careerApplicationFeeKes serviceExchangeRateUsdToKes')
+    .select('careerApplicationFeeKes serviceExchangeRateUsdToKes careerSharePercentage autoPublishCareerServices')
     .lean();
   if (!school) throw ApiError.notFound('School settings not found');
 
   return success(res, {
     applicationFeeKes: school.careerApplicationFeeKes || 0,
     exchangeRateUsdToKes: school.serviceExchangeRateUsdToKes || 0,
+    careerSharePercentage: school.careerSharePercentage ?? 50,
+    autoPublishCareerServices: school.autoPublishCareerServices ?? false,
   }, 'OK');
 });
 
 export const updateCareerSettings = asyncHandler(async (req, res) => {
   requireAdmin(req);
-  const { applicationFeeKes } = req.body;
-  if (!Number.isSafeInteger(applicationFeeKes) || applicationFeeKes < 1) {
-    throw ApiError.badRequest('Application fee must be a positive whole KES amount');
+  const updates = {};
+  if (Object.hasOwn(req.body, 'applicationFeeKes')) {
+    const { applicationFeeKes } = req.body;
+    if (!Number.isSafeInteger(applicationFeeKes) || applicationFeeKes < 1) {
+      throw ApiError.badRequest('Application fee must be a positive whole KES amount');
+    }
+    updates.careerApplicationFeeKes = applicationFeeKes;
+  }
+  if (Object.hasOwn(req.body, 'careerSharePercentage')) {
+    const { careerSharePercentage } = req.body;
+    if (!Number.isInteger(careerSharePercentage) || careerSharePercentage < 0 || careerSharePercentage > 100) {
+      throw ApiError.badRequest('Career share must be a whole percentage from 0 to 100');
+    }
+    updates.careerSharePercentage = careerSharePercentage;
+  }
+  if (Object.hasOwn(req.body, 'autoPublishCareerServices')) {
+    if (typeof req.body.autoPublishCareerServices !== 'boolean') {
+      throw ApiError.badRequest('Auto-publish must be a boolean');
+    }
+    updates.autoPublishCareerServices = req.body.autoPublishCareerServices;
+  }
+  if (Object.keys(updates).length === 0) {
+    throw ApiError.badRequest('Provide at least one career setting to update');
   }
 
   const school = await School.findOneAndUpdate(
     {},
-    { $set: { careerApplicationFeeKes: applicationFeeKes } },
+    { $set: updates },
     { new: true, runValidators: true },
-  ).select('careerApplicationFeeKes serviceExchangeRateUsdToKes').lean();
+  ).select('careerApplicationFeeKes serviceExchangeRateUsdToKes careerSharePercentage autoPublishCareerServices').lean();
   if (!school) throw ApiError.notFound('School settings not found');
 
   return success(res, {
-    applicationFeeKes: school.careerApplicationFeeKes,
+    applicationFeeKes: school.careerApplicationFeeKes || 0,
     exchangeRateUsdToKes: school.serviceExchangeRateUsdToKes || 0,
-  }, 'Career application fee updated');
+    careerSharePercentage: school.careerSharePercentage ?? 50,
+    autoPublishCareerServices: school.autoPublishCareerServices ?? false,
+  }, 'Career settings updated');
 });
 
 export const listCareerRequests = asyncHandler(async (req, res) => {

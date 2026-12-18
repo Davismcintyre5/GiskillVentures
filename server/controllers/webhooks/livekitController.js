@@ -25,13 +25,17 @@ export const handleLiveKitEvent = asyncHandler(async (req, res) => {
         { $set: { status: LIVE_SESSION_STATUS.LIVE, startedAt: new Date() } }
       );
 
-      await Attendance.findOneAndUpdate(
-        { session: session._id, trainee: identity },
-        { $set: { joinedAt: new Date() }, $setOnInsert: { course: session.course } },
-        { upsert: true }
-      );
+      if (session.course) {
+        await Attendance.findOneAndUpdate(
+          { session: session._id, trainee: identity },
+          { $set: { joinedAt: new Date() }, $setOnInsert: { course: session.course } },
+          { upsert: true }
+        );
+      }
     } else {
-      const attendance = await Attendance.findOne({ session: session._id, trainee: identity });
+      const attendance = session.course
+        ? await Attendance.findOne({ session: session._id, trainee: identity })
+        : null;
       if (attendance) {
         attendance.leftAt = new Date();
         if (attendance.joinedAt) {

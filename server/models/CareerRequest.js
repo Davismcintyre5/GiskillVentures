@@ -19,7 +19,13 @@ const paymentAttemptSchema = new mongoose.Schema(
 const careerRequestSchema = new mongoose.Schema(
   {
     reference: { type: String, required: true, unique: true, index: true, trim: true },
-    applicantUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    applicantUser: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      unique: true,
+      index: true,
+    },
     applicant: {
       name: { type: String, required: true, trim: true, maxlength: 120 },
       email: { type: String, required: true, lowercase: true, trim: true, maxlength: 254 },

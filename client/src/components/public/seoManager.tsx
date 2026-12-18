@@ -8,10 +8,7 @@ import seoRoutes from '@/seo/routes.json';
 
 const SITE_URL = seoRoutes.siteUrl;
 const FALLBACK_IMAGE = `${SITE_URL}/og-image.png`;
-const NOINDEX_TITLES: Record<string, string> = {
-  '/school/career-requests': 'Career Requests | GISKILL Ventures',
-  '/career/activate': 'Activate Career Portal Account | GISKILL Ventures',
-};
+const NOINDEX_TITLES: Record<string, string> = seoRoutes.noindexTitles;
 const PRIVATE_AREAS = [
   {
     prefix: '/school',
@@ -27,6 +24,11 @@ const PRIVATE_AREAS = [
     prefix: '/trainee',
     title: 'Trainee Portal | GISKILL Ventures',
     description: 'Secure trainee portal for GISKILL Ventures.',
+  },
+  {
+    prefix: '/career',
+    title: 'Career Portal | GISKILL Ventures',
+    description: 'Secure Career Portal for GISKILL Ventures applicants.',
   },
 ];
 
@@ -88,6 +90,9 @@ const getCourseSlug = (pathname: string) => {
   }
 };
 
+const isPublicLiveSessionPath = (pathname: string) =>
+  /^\/services\/live-sessions\/[^/]+\/?$/.test(pathname);
+
 export default function SeoManager() {
   const { pathname } = useLocation();
   const courseSlug = getCourseSlug(pathname);
@@ -113,7 +118,8 @@ export default function SeoManager() {
       seoRoutes.noindexPrefixes.some((prefix) => normalizedPath.startsWith(prefix)) ||
       Boolean(privateArea);
     const isCoursePath = Boolean(courseSlug);
-    const isUnknownPath = !page && !isCoursePath && !isKnownNoindex;
+    const isLiveSessionPath = isPublicLiveSessionPath(normalizedPath);
+    const isUnknownPath = !page && !isCoursePath && !isKnownNoindex && !isLiveSessionPath;
 
     let title = page?.title || NOINDEX_TITLES[normalizedPath] || privateArea?.title || 'GISKILL Ventures';
     let description = page?.description || privateArea?.description || seoRoutes.organizationDescription;
@@ -130,7 +136,11 @@ export default function SeoManager() {
       },
     ];
 
-    if (isCoursePath) {
+    if (isLiveSessionPath) {
+      title = 'Service Live Session | GISKILL Ventures';
+      description = 'Join your scheduled service live session.';
+      robots = 'noindex, follow';
+    } else if (isCoursePath) {
       title = course
         ? `${course.title} Training Course | GISKILL Ventures`
         : 'Course | GISKILL Ventures';

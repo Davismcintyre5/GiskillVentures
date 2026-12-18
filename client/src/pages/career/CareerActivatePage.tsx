@@ -28,7 +28,7 @@ export default function CareerActivatePage() {
             title="Your account is active"
           >
             {activationMutation.data.welcomeEmailSent
-              ? 'A welcome email has been sent. You can now sign in.'
+              ? 'A welcome email has been queued for delivery. You can now sign in.'
               : 'Your account is active, but the welcome email could not be delivered. You can still sign in.'}
           </Alert>
           <Link to={ROUTES.CAREER_LOGIN}>

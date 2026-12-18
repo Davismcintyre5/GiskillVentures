@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Route } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import CareerLayout from '@/layouts/career/CareerLayout';
@@ -11,7 +12,13 @@ import CareerApplicationsPage from '@/pages/career/CareerApplicationsPage';
 import CareerNewApplicationPage from '@/pages/career/CareerNewApplicationPage';
 import CareerProfilePage from '@/pages/career/CareerProfilePage';
 import CareerPaymentReturnPage from '@/pages/career/CareerPaymentReturnPage';
+import CareerOpportunitiesPage from '@/pages/career/CareerOpportunitiesPage';
+import CareerBidsPortalPage from '@/pages/career/CareerBidsPortalPage';
+import CareerPayoutsPage from '@/pages/career/CareerPayoutsPage';
+import { Spinner } from '@/components/ui';
 import { ROUTES } from '@/utils/constants';
+
+const LiveSessionRoomPage = lazy(() => import('@/pages/liveSessions/LiveSessionRoomPage'));
 
 export const careerRoutes = (
   <>
@@ -24,10 +31,18 @@ export const careerRoutes = (
     <Route path="/career" element={<ProtectedRoute allowedRoles={['career_applicant']} loginRoute={ROUTES.CAREER_LOGIN} />}>
       <Route element={<CareerLayout />}>
         <Route path="dashboard" element={<CareerDashboardPage />} />
+        <Route path="opportunities" element={<CareerOpportunitiesPage />} />
+        <Route path="bids" element={<CareerBidsPortalPage />} />
+        <Route path="payouts" element={<CareerPayoutsPage />} />
         <Route path="applications" element={<CareerApplicationsPage />} />
         <Route path="applications/new" element={<CareerNewApplicationPage />} />
         <Route path="profile" element={<CareerProfilePage />} />
         <Route path="payment/return" element={<CareerPaymentReturnPage />} />
+        <Route path="live-sessions/:sessionId" element={
+          <Suspense fallback={<div className="flex justify-center py-16"><Spinner size="lg" /></div>}>
+            <LiveSessionRoomPage role="career" />
+          </Suspense>
+        } />
       </Route>
     </Route>
   </>

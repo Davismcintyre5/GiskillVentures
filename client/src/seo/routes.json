@@ -72,10 +72,31 @@
     "/career/dashboard",
     "/career/applications",
     "/career/applications/new",
+    "/career/opportunities",
+    "/career/bids",
+    "/career/payouts",
     "/career/profile",
     "/career/payment/return",
-    "/school/career-requests"
+    "/school/career-requests",
+    "/school/career-bids"
   ],
+  "noindexTitles": {
+    "/school/career-requests": "Career Management | GISKILL Ventures",
+    "/school/career-bids": "Career Bids | GISKILL Ventures",
+    "/career/login": "Career Portal Login | GISKILL Ventures",
+    "/career/register": "Create Career Portal Account | GISKILL Ventures",
+    "/career/activate": "Activate Career Portal Account | GISKILL Ventures",
+    "/career/forgot-password": "Forgot Career Portal Password | GISKILL Ventures",
+    "/career/reset-password": "Reset Career Portal Password | GISKILL Ventures",
+    "/career/dashboard": "Career Dashboard | GISKILL Ventures",
+    "/career/opportunities": "Career Opportunities | GISKILL Ventures",
+    "/career/bids": "My Job Bids | GISKILL Ventures",
+    "/career/payouts": "Career Payouts | GISKILL Ventures",
+    "/career/applications": "My Career Applications | GISKILL Ventures",
+    "/career/applications/new": "New Career Application | GISKILL Ventures",
+    "/career/profile": "Career Profile | GISKILL Ventures",
+    "/career/payment/return": "Career Payment Status | GISKILL Ventures"
+  },
   "noindexPrefixes": [
     "/legal/",
     "/career/reset-password/"

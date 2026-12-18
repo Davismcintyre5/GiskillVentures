@@ -1,6 +1,6 @@
-import { useContext } from 'react';
+import { lazy, Suspense, useContext } from 'react';
 import { Route } from 'react-router-dom';
-import { Alert } from '@/components/ui';
+import { Alert, Spinner } from '@/components/ui';
 import { MaintenanceContext } from '@/context/MaintenanceContext';
 import PublicLayout from '@/layouts/public/publicLayout';
 import HomePage from '@/pages/public/home/HomePage';
@@ -21,6 +21,8 @@ import VerifyCertificatePage from '@/pages/public/verifyCertificate/VerifyCertif
 import ServicesPage from '@/pages/public/services/ServicesPage';
 import ServiceRequestStatusPage from '@/pages/public/services/ServiceRequestStatusPage';
 import CareerLandingPage from '@/pages/career/CareerLandingPage';
+
+const LiveSessionRoomPage = lazy(() => import('@/pages/liveSessions/LiveSessionRoomPage'));
 
 const OnlineAdmissionRoute = () => {
   const { flags } = useContext(MaintenanceContext);
@@ -58,6 +60,11 @@ export const publicRoutes = (
     <Route path="/services" element={<ServicesPage />} />
     <Route path="/services/track" element={<ServiceRequestStatusPage />} />
     <Route path="/services/payment/return" element={<ServiceRequestStatusPage />} />
+    <Route path="/services/live-sessions/:sessionId" element={
+      <Suspense fallback={<div className="flex justify-center py-16"><Spinner size="lg" /></div>}>
+        <LiveSessionRoomPage role="customer" />
+      </Suspense>
+    } />
     <Route path="/career" element={<CareerLandingPage />} />
   </Route>
 );

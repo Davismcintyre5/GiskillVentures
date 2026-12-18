@@ -259,7 +259,8 @@ const main = async () => {
   ];
   for (const routePath of noindexRoutes) {
     const heading = routePath.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Page';
-    const title = `${heading.replace(/\b\w/g, (letter) => letter.toUpperCase())} | GISKILL Ventures`;
+    const title = seoRoutes.noindexTitles?.[routePath]
+      || `${heading.replace(/\b\w/g, (letter) => letter.toUpperCase())} | GISKILL Ventures`;
     await writeRoute(template, {
       path: routePath,
       title,

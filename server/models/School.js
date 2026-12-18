@@ -107,6 +107,8 @@ const schoolSchema = new mongoose.Schema(
     exchangeRateUsdToKes: { type: Number, default: 0, min: 0 },
     serviceExchangeRateUsdToKes: { type: Number, default: 0, min: 0 },
     careerApplicationFeeKes: { type: Number, default: 0, min: 0 },
+    careerSharePercentage: { type: Number, default: 50, min: 0, max: 100 },
+    autoPublishCareerServices: { type: Boolean, default: false },
     fromEmail: { type: String, default: '' },
     fromName: { type: String, default: '' },
     smsSenderId: { type: String, default: '' },

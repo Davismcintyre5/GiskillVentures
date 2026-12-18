@@ -7,6 +7,7 @@ import {
   getServicePricing,
   updateServicePricing,
   listServiceRequests,
+  listServiceEarnings,
   assignServiceRequest,
   listAssignedServiceRequests,
   uploadAssignedServiceDeliverable,
@@ -22,6 +23,7 @@ router.post('/', createService);
 router.get('/pricing', getServicePricing);
 router.patch('/pricing', updateServicePricing);
 router.get('/requests', listServiceRequests);
+router.get('/earnings', listServiceEarnings);
 router.patch('/requests/:id/assign', assignServiceRequest);
 router.patch('/requests/:id/review', reviewServiceRequest);
 router.patch('/requests/:id/feedback/:feedbackId', reviewServiceRequestFeedback);

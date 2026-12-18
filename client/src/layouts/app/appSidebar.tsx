@@ -34,13 +34,14 @@ const NAV_GROUPS = [
     items: [
       { label: 'Service Catalog', to: ROUTES.SCHOOL_SERVICES, roles: ['super_admin', 'admin'] },
       { label: 'Service Requests', to: ROUTES.SCHOOL_SERVICE_REQUESTS, roles: ['super_admin', 'admin'] },
-      { label: 'Assigned Work', to: ROUTES.SCHOOL_ASSIGNED_SERVICES, roles: ['super_admin', 'admin', 'accountant'] },
+      { label: 'Earnings', to: ROUTES.SCHOOL_SERVICE_EARNINGS, roles: ['super_admin', 'admin'] },
     ],
   },
   {
     title: 'Career',
     items: [
-      { label: 'Career Requests', to: ROUTES.SCHOOL_CAREER_REQUESTS, roles: ['super_admin', 'admin'] },
+      { label: 'Career Management', to: ROUTES.SCHOOL_CAREER_REQUESTS, roles: ['super_admin', 'admin'] },
+      { label: 'Bids', to: ROUTES.SCHOOL_CAREER_BIDS, roles: ['super_admin', 'admin'] },
     ],
   },
   {

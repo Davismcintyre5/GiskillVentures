@@ -3,8 +3,17 @@ import { LIVE_SESSION_STATUS } from '../utils/constants.js';
 
 const liveSessionSchema = new mongoose.Schema(
   {
-    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
-    trainer: { type: mongoose.Schema.Types.ObjectId, ref: 'Trainer', required: true, index: true },
+    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', default: null, index: true },
+    trainer: { type: mongoose.Schema.Types.ObjectId, ref: 'Trainer', default: null, index: true },
+    serviceRequest: { type: mongoose.Schema.Types.ObjectId, ref: 'ServiceRequest', default: null, index: true },
+    careerUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+    serviceName: { type: String, default: '', trim: true, maxlength: 120 },
+    customer: {
+      name: { type: String, default: '', trim: true, maxlength: 120 },
+      email: { type: String, default: '', lowercase: true, trim: true, maxlength: 254 },
+      phone: { type: String, default: '', trim: true, maxlength: 32 },
+      country: { type: String, default: '', trim: true, maxlength: 80 },
+    },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, default: '', maxlength: 2000 },
     roomName: { type: String, required: true, unique: true, trim: true },

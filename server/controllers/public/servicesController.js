@@ -2,6 +2,9 @@ import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import Service from '../../models/Service.js';
 import ServiceRequest from '../../models/ServiceRequest.js';
+import LiveSession from '../../models/LiveSession.js';
+import CareerBid from '../../models/CareerBid.js';
+import User from '../../models/User.js';
 import PaymentMethod from '../../models/PaymentMethod.js';
 import School from '../../models/School.js';
 import env from '../../config/env.js';
@@ -13,24 +16,42 @@ import { normalizeKenyanPhone } from '../../utils/phone.js';
 import { dispatch } from '../../utils/dispatcher.js';
 import mpesaService from '../../services/mpesaService.js';
 import paystackService from '../../services/paystackService.js';
+import livekitService from '../../services/livekitService.js';
 import {
   markServiceRequestPaid,
   markServiceRequestPaymentFailed,
 } from '../../services/serviceRequestPaymentService.js';
 import {
+  prepareCareerListingAfterRequest,
+} from '../../services/careerOpportunityService.js';
+import {
   deleteServiceRequestFiles,
   uploadServiceRequestFile,
 } from '../../services/serviceRequestFileService.js';
-import { notifyServiceRequestFeedback } from '../../services/serviceRequestNotificationService.js';
+import {
+  notifyServiceRequestFeedback,
+  notifyServiceRequestMeetingRequested,
+  notifyServiceRequestReceived,
+} from '../../services/serviceRequestNotificationService.js';
 import logger from '../../utils/logger.js';
 
 const isKenya = (country) => ['ke', 'kenya', 'republic of kenya']
   .includes(String(country || '').trim().toLowerCase());
 
+const publicStatus = (serviceRequest) => {
+  if (serviceRequest.careerListing?.status === 'awarded') return 'in_progress';
+  if (serviceRequest.careerListing?.status === 'completed') return 'delivered';
+  return ({
+    assigned: 'in_progress',
+    in_progress: 'in_progress',
+    completed: 'delivered',
+  }[serviceRequest.status] || serviceRequest.status);
+};
+
 const toPublicStatus = (serviceRequest) => ({
   reference: serviceRequest.reference,
   serviceName: serviceRequest.serviceName,
-  status: serviceRequest.status,
+  status: publicStatus(serviceRequest),
   details: serviceRequest.details,
   requestUrl: serviceRequest.requestUrl,
   requestAttachments: (serviceRequest.requestAttachments || []).map(({ url, filename }) => ({ url, filename })),
@@ -52,6 +73,12 @@ const toPublicStatus = (serviceRequest) => ({
     receipt: serviceRequest.payment.receipt,
     failureMessage: serviceRequest.payment.failureMessage,
   },
+  paymentPhone: serviceRequest.contact.phone,
+  canPay: serviceRequest.payment.status !== 'paid'
+    && (
+      Boolean(serviceRequest.assignedTo)
+      || ['awarded', 'completed'].includes(serviceRequest.careerListing?.status)
+    ),
   createdAt: serviceRequest.createdAt,
   ...(serviceRequest.deliveredAt
     ? {
@@ -117,21 +144,18 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
     : service.priceUsdCents;
   const isKenyanRequest = isKenya(normalizedCountry);
   const provider = isKenyanRequest ? 'mpesa' : 'paystack';
-  const school = isKenyanRequest
-    ? await School.findOne().select('serviceExchangeRateUsdToKes').lean()
-    : null;
+  const school = await School.findOne().select('serviceExchangeRateUsdToKes').lean();
 
   let amountMinor = serviceTotalUsdCents;
   let currency = 'USD';
   let normalizedPhone = '';
-  let exchangeRateUsdToKes = null;
+  let exchangeRateUsdToKes = Number(school?.serviceExchangeRateUsdToKes || 0) || null;
 
   if (isKenyanRequest) {
     normalizedPhone = normalizeKenyanPhone(phone);
     if (!PHONE_REGEX.test(normalizedPhone)) {
       throw ApiError.badRequest('Enter a valid Kenyan mobile number for the M-Pesa prompt');
     }
-    exchangeRateUsdToKes = Number(school?.serviceExchangeRateUsdToKes || 0);
     if (!Number.isFinite(exchangeRateUsdToKes) || exchangeRateUsdToKes <= 0) {
       throw ApiError.serviceUnavailable('The KES-per-USD service exchange rate has not been configured');
     }
@@ -139,20 +163,6 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
     if (amountKes < 1) throw ApiError.badRequest('Converted M-Pesa amount must be at least KES 1');
     amountMinor = amountKes * 100;
     currency = 'KES';
-  }
-
-  const paymentMethodCode = provider === 'mpesa' ? 'mpesa_stk' : 'paystack';
-  const paymentMethod = await PaymentMethod.findOne({
-    code: paymentMethodCode,
-    isActive: true,
-    archivedAt: null,
-  }).lean();
-  if (!paymentMethod) {
-    throw ApiError.serviceUnavailable(`${provider === 'mpesa' ? 'M-Pesa STK' : 'Paystack'} is not enabled`);
-  }
-
-  if (provider === 'paystack' && (!env.PAYSTACK_SECRET_KEY || !env.PAYSTACK_CALLBACK_URL)) {
-    throw ApiError.serviceUnavailable('Paystack checkout is not fully configured');
   }
 
   const reference = `SVC-${randomBytes(12).toString('hex').toUpperCase()}`;
@@ -192,21 +202,80 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
         currency,
         reference,
       },
+      status: 'submitted',
     });
   } catch (error) {
     await deleteServiceRequestFiles(uploadedFiles);
     throw error;
   }
 
+  await prepareCareerListingAfterRequest(serviceRequest);
+  dispatch(
+    () => notifyServiceRequestReceived(serviceRequest),
+    { occasion: 'serviceRequestReceivedAdminNotification', serviceRequestId: String(serviceRequest._id) },
+  );
+
+  return created(res, {
+    reference,
+    paymentProvider: provider,
+    amountMinor,
+    currency,
+    serviceName: service.name,
+  }, 'Service request submitted');
+});
+
+export const startPublicServicePayment = asyncHandler(async (req, res) => {
+  const reference = String(req.body.reference || '').trim().toUpperCase();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const submittedPhone = String(req.body.phone || '').trim();
+  const serviceRequest = await ServiceRequest.findOne({
+    $or: [{ reference }, { 'payment.reference': reference }],
+    'contact.email': email,
+  });
+  if (!serviceRequest) throw ApiError.notFound('Service request not found');
+  if (serviceRequest.payment.status === 'paid') {
+    return success(res, {
+      alreadyPaid: true,
+      paymentProvider: serviceRequest.payment.provider,
+      amountMinor: serviceRequest.payment.amountMinor,
+      currency: serviceRequest.payment.currency,
+    }, 'Payment already completed');
+  }
+
+  const paymentEligible = Boolean(serviceRequest.assignedTo)
+    || ['awarded', 'completed'].includes(serviceRequest.careerListing?.status);
+  if (!paymentEligible) {
+    throw ApiError.badRequest('Payment can be started after work has been assigned');
+  }
+  if (serviceRequest.payment.status === 'failed') {
+    serviceRequest.payment.status = 'pending';
+    serviceRequest.payment.failureMessage = '';
+    await serviceRequest.save();
+  }
+
+  const provider = serviceRequest.payment.provider;
+  const paymentMethodCode = provider === 'mpesa' ? 'mpesa_stk' : 'paystack';
+  const paymentMethod = await PaymentMethod.findOne({
+    code: paymentMethodCode,
+    isActive: true,
+    archivedAt: null,
+  }).lean();
+  if (!paymentMethod) {
+    throw ApiError.serviceUnavailable(`${provider === 'mpesa' ? 'M-Pesa STK' : 'Paystack'} is not enabled`);
+  }
+
   if (provider === 'mpesa') {
+    const normalizedPhone = normalizeKenyanPhone(submittedPhone || serviceRequest.contact.phone);
+    if (!PHONE_REGEX.test(normalizedPhone)) {
+      throw ApiError.badRequest('Enter a valid Kenyan M-Pesa phone number');
+    }
     try {
       const result = await mpesaService.stkPush({
         phone: normalizedPhone,
-        amountCents: amountMinor,
-        accountReference: reference,
-        description: `Service ${service.name}`,
+        amountCents: serviceRequest.payment.amountMinor,
+        accountReference: serviceRequest.reference,
+        description: `Service ${serviceRequest.serviceName}`,
       });
-
       if (!result.success) {
         await markServiceRequestPaymentFailed(
           serviceRequest,
@@ -214,54 +283,142 @@ export const createPublicServiceRequest = asyncHandler(async (req, res) => {
         );
         throw ApiError.serviceUnavailable(result.error?.errorMessage || 'M-Pesa payment request failed');
       }
-
+      serviceRequest.payment.status = 'pending';
       serviceRequest.payment.checkoutRequestId = result.data.CheckoutRequestID;
+      serviceRequest.payment.failureMessage = '';
+      serviceRequest.contact.phone = normalizedPhone;
       await serviceRequest.save();
+      return success(res, {
+        paymentProvider: provider,
+        amountMinor: serviceRequest.payment.amountMinor,
+        currency: serviceRequest.payment.currency,
+        checkoutRequestId: serviceRequest.payment.checkoutRequestId,
+        paymentPhone: normalizedPhone,
+      }, 'M-Pesa payment prompt sent');
     } catch (error) {
-      if (serviceRequest.payment.status === 'pending') {
-        await markServiceRequestPaymentFailed(serviceRequest, error.message);
-      }
-      throw error;
+      if (error instanceof ApiError) throw error;
+      await markServiceRequestPaymentFailed(serviceRequest, error.message);
+      throw ApiError.serviceUnavailable('Unable to start M-Pesa payment');
     }
-
-    return created(res, {
-      reference,
-      paymentProvider: provider,
-      amountMinor,
-      currency,
-      checkoutRequestId: serviceRequest.payment.checkoutRequestId,
-      serviceName: service.name,
-    }, 'M-Pesa payment prompt sent');
   }
 
+  if (!env.PAYSTACK_SECRET_KEY || !env.PAYSTACK_CALLBACK_URL) {
+    throw ApiError.serviceUnavailable('Paystack checkout is not fully configured');
+  }
   try {
     const checkout = await paystackService.initializeTransaction({
-      email: normalizedEmail,
-      amountMinor,
-      reference,
+      email,
+      amountMinor: serviceRequest.payment.amountMinor,
+      reference: serviceRequest.payment.reference,
       metadata: {
         serviceRequestId: String(serviceRequest._id),
-        serviceName: service.name,
+        serviceName: serviceRequest.serviceName,
       },
     });
 
-    serviceRequest.payment.reference = checkout.reference || reference;
+    serviceRequest.payment.status = 'pending';
+    serviceRequest.payment.reference = checkout.reference || serviceRequest.payment.reference;
+    serviceRequest.payment.checkoutRequestId = checkout.reference || serviceRequest.payment.reference;
+    serviceRequest.payment.failureMessage = '';
     await serviceRequest.save();
-
-    return created(res, {
-      reference,
+    return success(res, {
       paymentProvider: provider,
-      amountMinor,
-      currency,
+      amountMinor: serviceRequest.payment.amountMinor,
+      currency: serviceRequest.payment.currency,
       authorizationUrl: checkout.authorization_url,
-      serviceName: service.name,
     }, 'Paystack checkout created');
   } catch (error) {
-    if (serviceRequest.payment.status === 'pending') {
-      await markServiceRequestPaymentFailed(serviceRequest, error.message);
-    }
-    throw error;
+    if (error instanceof ApiError) throw error;
+    await markServiceRequestPaymentFailed(serviceRequest, error.message);
+    throw ApiError.serviceUnavailable('Unable to start Paystack payment');
   }
+});
+
+export const requestPublicServiceMeeting = asyncHandler(async (req, res) => {
+  const reference = String(req.body.reference || '').trim().toUpperCase();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const type = String(req.body.type || '');
+  if (!['live_session', 'physical_meetup'].includes(type)) {
+    throw ApiError.badRequest('Choose a valid meeting request type');
+  }
+
+  const serviceRequest = await ServiceRequest.findOne({
+    $or: [{ reference }, { 'payment.reference': reference }],
+    'contact.email': email,
+  });
+  if (!serviceRequest) throw ApiError.notFound('Service request not found');
+
+  let worker = null;
+  if (serviceRequest.assignedTo) {
+    worker = await User.findById(serviceRequest.assignedTo)
+      .select('_id name email phone role')
+      .lean();
+  } else if (serviceRequest.careerListing?.awardedBid) {
+    const bid = await CareerBid.findById(serviceRequest.careerListing.awardedBid)
+      .select('applicantUser')
+      .lean();
+    if (bid) {
+      worker = await User.findById(bid.applicantUser)
+        .select('_id name email phone role')
+        .lean();
+    }
+  }
+  if (!worker) {
+    throw ApiError.badRequest('This request has not been assigned to a worker yet');
+  }
+
+  serviceRequest.meetingRequests = [
+    ...(serviceRequest.meetingRequests || []),
+    { type },
+  ];
+  await serviceRequest.save();
+  await notifyServiceRequestMeetingRequested(serviceRequest, worker, type);
+  return success(res, null, 'Meeting request sent');
+});
+
+const getPublicLiveSession = async (sessionId, reference, email) => {
+  if (!mongoose.Types.ObjectId.isValid(sessionId)) {
+    throw ApiError.notFound('Live session not found');
+  }
+  const serviceRequest = await ServiceRequest.findOne({
+    $or: [{ reference }, { 'payment.reference': reference }],
+    'contact.email': email,
+  }).select('_id reference contact').lean();
+  if (!serviceRequest) throw ApiError.notFound('Service request not found');
+  const session = await LiveSession.findOne({
+    _id: sessionId,
+    serviceRequest: serviceRequest._id,
+  }).lean();
+  if (!session) throw ApiError.notFound('Live session not found');
+  return session;
+};
+
+export const getPublicServiceLiveSession = asyncHandler(async (req, res) => {
+  const reference = String(req.query.reference || '').trim().toUpperCase();
+  const email = String(req.query.email || '').trim().toLowerCase();
+  const session = await getPublicLiveSession(req.params.id, reference, email);
+  return success(res, session, 'OK');
+});
+
+export const getPublicServiceLiveSessionToken = asyncHandler(async (req, res) => {
+  const reference = String(req.query.reference || '').trim().toUpperCase();
+  const email = String(req.query.email || '').trim().toLowerCase();
+  const session = await getPublicLiveSession(req.params.id, reference, email);
+  if (session.status !== 'live') {
+    throw ApiError.badRequest('The Career bidder has not started this session yet');
+  }
+  const roomName = await livekitService.ensureRoom(session.roomName);
+  const token = await livekitService.issueToken({
+    identity: `customer_${String(session.serviceRequest)}`,
+    roomName,
+    ttl: `${session.durationMinutes + 30}m`,
+    metadata: {
+      name: session.customer?.name || 'Customer',
+      role: 'customer',
+      avatarUrl: '',
+    },
+  });
+  return success(res, { token, url: env.LIVEKIT_URL, roomName }, 'LiveKit token generated');
 });
 
 export const getPublicServiceRequestStatus = asyncHandler(async (req, res) => {
@@ -286,7 +443,7 @@ export const verifyPublicServicePayment = asyncHandler(async (req, res) => {
 
   if (!serviceRequest) throw ApiError.notFound('Service request not found');
   if (serviceRequest.payment.status !== 'paid') {
-    if (serviceRequest.payment.provider === 'paystack') {
+    if (serviceRequest.payment.provider === 'paystack' && serviceRequest.payment.checkoutRequestId) {
       const transaction = await paystackService.verifyTransaction(serviceRequest.payment.reference);
       if (transaction.status === 'success') {
         await markServiceRequestPaid(serviceRequest, {
@@ -410,6 +567,10 @@ export default {
   listPublicServices,
   createPublicServiceRequest,
   getPublicServiceRequestStatus,
+  startPublicServicePayment,
+  requestPublicServiceMeeting,
+  getPublicServiceLiveSession,
+  getPublicServiceLiveSessionToken,
   verifyPublicServicePayment,
   submitPublicServiceFeedback,
   settlePaystackWebhookPayment,
