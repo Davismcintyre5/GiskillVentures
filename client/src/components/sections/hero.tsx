@@ -53,6 +53,15 @@ export const Hero = () => {
                   Hire our Services
                 </Button>
               </Link>
+              <Link to={ROUTES.CAREER_HOME}>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10 sm:w-auto"
+                >
+                  Work with Us
+                </Button>
+              </Link>
             </div>
           </div>
 
