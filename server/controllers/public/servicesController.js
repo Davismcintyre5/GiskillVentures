@@ -79,6 +79,8 @@ const toPublicStatus = (serviceRequest) => ({
       Boolean(serviceRequest.assignedTo)
       || ['awarded', 'completed'].includes(serviceRequest.careerListing?.status)
     ),
+  canRequestMeeting: serviceRequest.service?.allowCareerLiveSessions === true
+    && publicStatus(serviceRequest) === 'in_progress',
   createdAt: serviceRequest.createdAt,
   ...(serviceRequest.deliveredAt
     ? {
@@ -96,7 +98,7 @@ const toPublicStatus = (serviceRequest) => ({
 export const listPublicServices = asyncHandler(async (_req, res) => {
   const [items, school] = await Promise.all([
     Service.find({ isActive: true })
-      .select('name description scope priceUsdCents pricingType estimatedHours')
+      .select('name description scope priceUsdCents pricingType estimatedHours allowCareerContactSharing allowCareerLiveSessions')
       .sort({ name: 1 })
       .lean(),
     School.findOne().select('serviceExchangeRateUsdToKes').lean(),
@@ -233,6 +235,12 @@ export const startPublicServicePayment = asyncHandler(async (req, res) => {
     'contact.email': email,
   });
   if (!serviceRequest) throw ApiError.notFound('Service request not found');
+  const service = await Service.findById(serviceRequest.service)
+    .select('allowCareerLiveSessions')
+    .lean();
+  if (!service?.allowCareerLiveSessions) {
+    throw ApiError.badRequest('Live and physical meeting requests are disabled for this service');
+  }
   if (serviceRequest.payment.status === 'paid') {
     return success(res, {
       alreadyPaid: true,
@@ -259,7 +267,9 @@ export const startPublicServicePayment = asyncHandler(async (req, res) => {
     code: paymentMethodCode,
     isActive: true,
     archivedAt: null,
-  }).lean();
+  })
+    .populate('service', 'allowCareerLiveSessions')
+    .lean();
   if (!paymentMethod) {
     throw ApiError.serviceUnavailable(`${provider === 'mpesa' ? 'M-Pesa STK' : 'Paystack'} is not enabled`);
   }
@@ -393,10 +403,25 @@ const getPublicLiveSession = async (sessionId, reference, email) => {
   return session;
 };
 
+const ensurePublicLiveSessionAllowed = async (session) => {
+  const serviceRequest = await ServiceRequest.findById(session.serviceRequest)
+    .select('service')
+    .lean();
+  const service = serviceRequest
+    ? await Service.findById(serviceRequest.service)
+      .select('allowCareerLiveSessions')
+      .lean()
+    : null;
+  if (!service?.allowCareerLiveSessions) {
+    throw ApiError.badRequest('Live sessions are disabled for this service');
+  }
+};
+
 export const getPublicServiceLiveSession = asyncHandler(async (req, res) => {
   const reference = String(req.query.reference || '').trim().toUpperCase();
   const email = String(req.query.email || '').trim().toLowerCase();
   const session = await getPublicLiveSession(req.params.id, reference, email);
+  await ensurePublicLiveSessionAllowed(session);
   return success(res, session, 'OK');
 });
 
@@ -404,6 +429,7 @@ export const getPublicServiceLiveSessionToken = asyncHandler(async (req, res) =>
   const reference = String(req.query.reference || '').trim().toUpperCase();
   const email = String(req.query.email || '').trim().toLowerCase();
   const session = await getPublicLiveSession(req.params.id, reference, email);
+  await ensurePublicLiveSessionAllowed(session);
   if (session.status !== 'live') {
     throw ApiError.badRequest('The Career bidder has not started this session yet');
   }
@@ -476,7 +502,9 @@ export const verifyPublicServicePayment = asyncHandler(async (req, res) => {
     }
   }
 
-  const updated = await ServiceRequest.findById(serviceRequest._id).lean();
+  const updated = await ServiceRequest.findById(serviceRequest._id)
+    .populate('service', 'allowCareerLiveSessions')
+    .lean();
   return success(res, toPublicStatus(updated), 'Payment status verified');
 });
 

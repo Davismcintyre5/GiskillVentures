@@ -7,19 +7,23 @@ export const CTABanner = () => {
   const { school } = useSchool();
 
   return (
-    <section className="bg-accent py-16 text-accent-fg">
-      <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-        <h2 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">
-          Ready to start?
-        </h2>
-        <p className="mb-8 text-base text-accent-fg/90">
-          Apply to {school?.name || 'us'} and join the next intake.
-        </p>
-        <Link to={ROUTES.APPLY}>
-          <Button variant="primary" size="lg" className="bg-primary hover:opacity-90">
-            Apply now
-          </Button>
-        </Link>
+    <section className="bg-surface px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-primary px-6 py-10 text-primary-fg shadow-lg sm:px-10 sm:py-12">
+        <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full border border-primary-fg/10" />
+        <div className="relative text-center">
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary-fg/60">Take the next step</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            Ready to start?
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-base text-primary-fg/75">
+            Apply to {school?.name || 'us'} and join the next intake.
+          </p>
+          <Link to={ROUTES.APPLY}>
+            <Button variant="accent" size="lg" className="mt-7">
+              Apply now
+            </Button>
+          </Link>
+        </div>
       </div>
     </section>
   );

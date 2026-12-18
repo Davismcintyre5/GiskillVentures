@@ -29,13 +29,13 @@ export const Hero = () => {
                 {school.description}
               </p>
             )}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link to={ROUTES.APPLY}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link to={ROUTES.APPLY} className="w-full sm:w-auto">
                 <Button variant="accent" size="lg" className="w-full sm:w-auto">
                   Apply now
                 </Button>
               </Link>
-              <Link to={ROUTES.COURSES}>
+              <Link to={ROUTES.COURSES} className="w-full sm:w-auto">
                 <Button
                   variant="outline"
                   size="lg"
@@ -44,7 +44,7 @@ export const Hero = () => {
                   Browse courses
                 </Button>
               </Link>
-              <Link to={ROUTES.SERVICES}>
+              <Link to={ROUTES.SERVICES} className="w-full sm:w-auto">
                 <Button
                   variant="outline"
                   size="lg"
@@ -53,13 +53,22 @@ export const Hero = () => {
                   Hire our Services
                 </Button>
               </Link>
-              <Link to={ROUTES.CAREER_HOME}>
+              <Link to={ROUTES.CAREER_HOME} className="w-full sm:w-auto">
                 <Button
                   variant="outline"
                   size="lg"
                   className="w-full border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10 sm:w-auto"
                 >
                   Work with Us
+                </Button>
+              </Link>
+              <Link to={ROUTES.STUDY_ABROAD} className="w-full sm:w-auto">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10 sm:w-auto"
+                >
+                  Study Abroad
                 </Button>
               </Link>
             </div>
@@ -91,10 +100,13 @@ export const Hero = () => {
                   <span className="text-sm text-primary-fg/80">50/50 Revenue Split</span>
                   <span className="font-mono text-sm font-bold text-accent">→</span>
                 </div>
-                <div className="flex items-center justify-between rounded-lg bg-surface/10 p-4">
+                <Link
+                  to={ROUTES.STUDY_ABROAD}
+                  className="flex items-center justify-between rounded-lg bg-surface/10 p-4 transition hover:bg-surface/15"
+                >
                   <span className="text-sm text-primary-fg/80">Study Abroad Support</span>
                   <span className="font-mono text-sm font-bold text-accent">→</span>
-                </div>
+                </Link>
               </div>
             </div>
           </div>

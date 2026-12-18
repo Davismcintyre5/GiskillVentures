@@ -20,9 +20,9 @@ export default function ClientInfo() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {packages.map((item, index) => (
-                <Card key={item._id || `${item.title}-${index}`}>
-                  <h3 className="text-base font-semibold text-text">{item.title}</h3>
-                  <p className="mt-2 text-lg font-bold text-accent">
+                <Card key={item._id || `${item.title}-${index}`} className="p-6 transition hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg">
+                  <h3 className="text-lg font-bold text-text">{item.title}</h3>
+                  <p className="mt-3 text-2xl font-bold text-accent">
                     {item.minimumContribution ? 'From ' : ''}
                     {formatMoney(item.amountCents, 'KES')}
                     {item.minimumContribution ? '+' : ''}

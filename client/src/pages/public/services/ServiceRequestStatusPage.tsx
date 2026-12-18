@@ -246,7 +246,7 @@ export default function ServiceRequestStatusPage() {
                   {file.filename}
                 </a>
               ))}
-              {result.status === 'in_progress' && (
+              {result.canRequestMeeting && result.status === 'in_progress' && (
                 <div className="mt-4 space-y-3 rounded border border-border p-4">
                   <p className="text-sm text-text-muted">
                     Request a meeting with the person assigned to your work.

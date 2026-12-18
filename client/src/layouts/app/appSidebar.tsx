@@ -20,6 +20,7 @@ const NAV_GROUPS = [
       { label: 'Applicants', to: ROUTES.SCHOOL_APPLICANTS, roles: ['super_admin', 'admin'] },
       { label: 'Assessments', to: ROUTES.SCHOOL_ASSESSMENTS, roles: ['super_admin', 'admin'] },
       { label: 'Certificates', to: ROUTES.SCHOOL_CERTIFICATES, roles: ['super_admin', 'admin'] },
+      { label: 'Study Abroad', to: ROUTES.SCHOOL_STUDY_ABROAD_MESSAGES, roles: ['super_admin', 'admin'] },
     ],
   },
   {

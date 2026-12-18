@@ -4,6 +4,7 @@ import env from '../config/env.js';
 import { formatMoney } from '../utils/money.js';
 import notificationService from './notificationService.js';
 import emailService from './emailService.js';
+import Service from '../models/Service.js';
 import { dispatch } from '../utils/dispatcher.js';
 
 const ADMIN_ROLES = ['super_admin', 'admin'];
@@ -108,6 +109,10 @@ export const notifyServiceRequestAssigned = async (serviceRequest, assignee) => 
 export const notifyServiceRequestPaymentRequested = async (serviceRequest, assignedUser = null) => {
   if (serviceRequest.payment.status === 'paid') return;
   const brand = await getBrand();
+  const service = await Service.findById(serviceRequest.service)
+    .select('allowCareerContactSharing')
+    .lean();
+  const canShareContact = service?.allowCareerContactSharing === true;
   dispatch(
     () => emailService.serviceRequestPaymentRequested({
       to: serviceRequest.contact.email,
@@ -117,9 +122,9 @@ export const notifyServiceRequestPaymentRequested = async (serviceRequest, assig
       reference: serviceRequest.reference,
       amountFormatted: formatMoney(serviceRequest.payment.amountMinor, serviceRequest.payment.currency),
       statusUrl: getStatusUrl(serviceRequest.reference),
-      assignedName: assignedUser?.name || '',
-      assignedEmail: assignedUser?.email || '',
-      assignedPhone: assignedUser?.phone || '',
+      assignedName: canShareContact ? assignedUser?.name || '' : '',
+      assignedEmail: canShareContact ? assignedUser?.email || '' : '',
+      assignedPhone: canShareContact ? assignedUser?.phone || '' : '',
     }),
     { occasion: 'serviceRequestPaymentRequested', serviceRequestId: String(serviceRequest._id) },
   );

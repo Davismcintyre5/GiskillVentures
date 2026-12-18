@@ -10,6 +10,7 @@ const contactSchema = z.object({
   email: z.string().email(),
   phone: z.string().max(20).optional(),
   message: z.string().min(5).max(3000),
+  source: z.enum(['general', 'study_abroad']).optional().default('general'),
 });
 
 router.post('/', validateBody(contactSchema), submitContact);

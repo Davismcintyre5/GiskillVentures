@@ -1,6 +1,7 @@
 import env from '../config/env.js';
 import { getBrand } from '../config/brand.js';
 import User from '../models/User.js';
+import Service from '../models/Service.js';
 import emailService from './emailService.js';
 import notificationService from './notificationService.js';
 import { dispatch, dispatchAll } from '../utils/dispatcher.js';
@@ -242,6 +243,10 @@ export const notifyCareerBidAwarded = async (bid, serviceRequest) => {
       link: '/career/bids',
     });
 
+    const service = await Service.findById(serviceRequest.service)
+      .select('allowCareerContactSharing')
+      .lean();
+    const canShareContact = service?.allowCareerContactSharing === true;
     const brand = await getBrand();
     dispatch(
       () => emailService.careerBidAwarded({
@@ -250,10 +255,10 @@ export const notifyCareerBidAwarded = async (bid, serviceRequest) => {
         name: applicant.name,
         serviceName: serviceRequest.serviceName,
         bidUrl: new URL('/career/bids', env.APP_URL).toString(),
-        customerName: serviceRequest.contact.name,
-        customerEmail: serviceRequest.contact.email,
-        customerPhone: serviceRequest.contact.phone,
-        customerCountry: serviceRequest.contact.country,
+        customerName: canShareContact ? serviceRequest.contact.name : '',
+        customerEmail: canShareContact ? serviceRequest.contact.email : '',
+        customerPhone: canShareContact ? serviceRequest.contact.phone : '',
+        customerCountry: canShareContact ? serviceRequest.contact.country : '',
         customerDetails: serviceRequest.details,
         customerRequestUrl: serviceRequest.requestUrl,
         customerAttachments: serviceRequest.requestAttachments,

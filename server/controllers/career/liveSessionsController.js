@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import CareerBid from '../../models/CareerBid.js';
 import LiveSession from '../../models/LiveSession.js';
 import ServiceRequest from '../../models/ServiceRequest.js';
+import Service from '../../models/Service.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
@@ -41,6 +42,18 @@ const getOwnedSession = async (sessionId, userId) => {
   return session;
 };
 
+const ensureLiveSessionsAllowed = async (session) => {
+  const serviceRequest = await ServiceRequest.findById(session.serviceRequest)
+    .select('service')
+    .lean();
+  const service = serviceRequest
+    ? await Service.findById(serviceRequest.service).select('allowCareerLiveSessions').lean()
+    : null;
+  if (!service?.allowCareerLiveSessions) {
+    throw ApiError.badRequest('Live sessions are disabled for this service');
+  }
+};
+
 const getCareerJoinUrl = (brand, sessionId, serviceRequest) => {
   const url = new URL('/services/live-sessions', brand.appUrl);
   url.pathname += `/${sessionId}`;
@@ -59,6 +72,12 @@ export const scheduleCareerLiveSession = asyncHandler(async (req, res) => {
   }).lean();
   if (!serviceRequest) {
     throw ApiError.conflict('This bid is no longer awaiting a live session');
+  }
+  const service = await Service.findById(serviceRequest.service)
+    .select('allowCareerLiveSessions')
+    .lean();
+  if (!service?.allowCareerLiveSessions) {
+    throw ApiError.badRequest('Live sessions are disabled for this service');
   }
 
   const normalizedTitle = String(title || '').trim();
@@ -127,6 +146,7 @@ export const scheduleCareerLiveSession = asyncHandler(async (req, res) => {
 
 export const getCareerLiveSession = asyncHandler(async (req, res) => {
   const session = await getOwnedSession(req.params.id, req.user.id);
+  await ensureLiveSessionsAllowed(session);
   return success(res, session, 'OK');
 });
 
@@ -150,6 +170,7 @@ export const startCareerLiveSession = asyncHandler(async (req, res) => {
     if (existing.status === 'live') return success(res, existing, 'Session is already live');
     throw ApiError.conflict('This session can no longer be started');
   }
+  await ensureLiveSessionsAllowed(session);
 
   const brand = await getBrand();
   const serviceRequest = await ServiceRequest.findById(session.serviceRequest)
@@ -206,6 +227,7 @@ export const endCareerLiveSession = asyncHandler(async (req, res) => {
 
 export const getCareerLiveSessionToken = asyncHandler(async (req, res) => {
   const session = await getOwnedSession(req.params.id, req.user.id);
+  await ensureLiveSessionsAllowed(session);
   if (session.status !== 'live') {
     throw ApiError.badRequest('Start the live session before joining');
   }

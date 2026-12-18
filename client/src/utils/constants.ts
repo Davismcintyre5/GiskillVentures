@@ -60,6 +60,7 @@ export const ROUTES = {
   SCHOOL_SETTINGS: '/school/settings',
   SCHOOL_PROFILE: '/school/profile',
   SCHOOL_HEALTH: '/school/health',
+  SCHOOL_STUDY_ABROAD_MESSAGES: '/school/study-abroad',
   SCHOOL_WEBSITE: '/school/website-content',
 
   TEACHER_LOGIN: '/teacher/auth/login',

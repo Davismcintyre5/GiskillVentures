@@ -8,6 +8,8 @@ const serviceSchema = new mongoose.Schema(
     priceUsdCents: { type: Number, required: true, min: 1, validate: Number.isInteger },
     pricingType: { type: String, enum: ['one_time', 'hourly'], default: 'one_time' },
     estimatedHours: { type: Number, min: 0.25, max: 1000, default: null },
+    allowCareerContactSharing: { type: Boolean, default: false },
+    allowCareerLiveSessions: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true, index: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },

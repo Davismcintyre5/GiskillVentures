@@ -20,14 +20,36 @@ export default function CoursesPage() {
   });
 
   return (
-    <section className="bg-surface py-12 sm:py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <h1 className="mb-3 text-3xl font-bold tracking-tight text-text sm:text-4xl">
-          Courses
-        </h1>
-        <p className="mb-10 text-base text-text-muted">
-          Practical, hands-on training in high-demand skills.
-        </p>
+    <section className="bg-surface-muted">
+      <div className="relative overflow-hidden bg-primary text-primary-fg">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_38%),radial-gradient(circle_at_bottom_left,_rgba(255,255,255,0.08),_transparent_32%)]" />
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="max-w-3xl">
+            <Badge variant="info" className="border-primary-fg/20 bg-primary-fg/10 text-primary-fg">
+              Learn practical skills
+            </Badge>
+            <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+              Courses designed for real-world success
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-primary-fg/75 sm:text-lg">
+              Explore hands-on training in high-demand skills, guided by practical learning and clear career outcomes.
+            </p>
+            <button
+              type="button"
+              className="mt-8 inline-flex h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-fg transition hover:opacity-90"
+              onClick={() => document.getElementById('course-catalog')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Explore courses
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div id="course-catalog" className="mb-8">
+          <p className="text-sm font-semibold uppercase tracking-widest text-accent">Course catalog</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-text">Find your next course</h2>
+        </div>
 
         {isLoading && (
           <div className="flex justify-center py-12">
@@ -42,32 +64,37 @@ export default function CoursesPage() {
         {courses && courses.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((c) => (
-              <Card key={c._id} className="flex flex-col">
+              <Card key={c._id} className="group flex flex-col overflow-hidden p-0 transition duration-200 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg">
                 {c.thumbnailUrl && (
                   <img
                     src={c.thumbnailUrl}
                     alt={c.title}
-                    className="mb-4 h-40 w-full rounded object-cover"
+                    className="h-48 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                   />
                 )}
-                <div className="mb-2 flex flex-wrap gap-2">
-                  {c.category && <Badge variant="info">{c.category}</Badge>}
-                  {c.level && <Badge>{c.level}</Badge>}
+                <div className="flex flex-1 flex-col p-6">
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {c.category && <Badge variant="info">{c.category}</Badge>}
+                    {c.level && <Badge>{c.level}</Badge>}
+                  </div>
+                  <h3 className="mb-2 text-xl font-bold text-text">{c.title}</h3>
+                  <p className="mb-5 flex-1 text-sm leading-6 text-text-muted">{c.shortDescription}</p>
+                  <div className="border-t border-border pt-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">Course fee</p>
+                    <p className="mt-1 text-2xl font-bold text-accent">
+                      {formatDualMoney(c.feeCents, c.feeUsdCents, {
+                        showUsd: school?.showUsd || false,
+                        exchangeRateUsdToKes: school?.exchangeRateUsdToKes || 0,
+                        currency: c.currency,
+                      })}
+                    </p>
+                  </div>
+                  <Link to={ROUTES.COURSE_DETAIL(c.slug)} className="mt-5">
+                    <Button variant="primary" className="w-full">
+                      View course details
+                    </Button>
+                  </Link>
                 </div>
-                <h3 className="mb-2 text-base font-semibold text-text">{c.title}</h3>
-                <p className="mb-4 flex-1 text-sm text-text-muted">{c.shortDescription}</p>
-                <p className="mb-4 text-lg font-bold text-accent">
-                  {formatDualMoney(c.feeCents, c.feeUsdCents, {
-                    showUsd: school?.showUsd || false,
-                    exchangeRateUsdToKes: school?.exchangeRateUsdToKes || 0,
-                    currency: c.currency,
-                  })}
-                </p>
-                <Link to={ROUTES.COURSE_DETAIL(c.slug)}>
-                  <Button variant="primary" size="sm" className="w-full">
-                    View details
-                  </Button>
-                </Link>
               </Card>
             ))}
           </div>
@@ -82,13 +109,14 @@ export default function CoursesPage() {
         )}
 
         {paymentMethods && paymentMethods.length > 0 && (
-          <div className="mt-12">
-            <h2 className="mb-4 text-xl font-bold text-text">Payment Options</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14">
+            <p className="text-sm font-semibold uppercase tracking-widest text-accent">Enrollment</p>
+            <h2 className="mt-2 mb-6 text-3xl font-bold text-text">Payment Options</h2>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {paymentMethods.map((method) => (
-                <Card key={method._id}>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-text">{method.name}</h3>
+                <Card key={method._id} className="p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-lg font-bold text-text">{method.name}</h3>
                     {method.mode === 'online' && <Badge variant="info">Online</Badge>}
                   </div>
                   {method.code === 'bank' && (

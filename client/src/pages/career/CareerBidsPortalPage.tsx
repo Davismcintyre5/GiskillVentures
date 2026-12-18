@@ -125,8 +125,9 @@ function AwardedSubmission({ bid }: { bid: CareerBid }) {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {bid.liveSession ? (
+      {bid.allowCareerLiveSessions && (
+        <div className="flex flex-wrap gap-2">
+          {bid.liveSession ? (
           <>
             <p className="w-full text-sm text-text-muted">
               Scheduled {new Date(bid.liveSession.scheduledAt).toLocaleString()} for {bid.liveSession.durationMinutes} minutes.
@@ -137,12 +138,13 @@ function AwardedSubmission({ bid }: { bid: CareerBid }) {
               </Button>
             </Link>
           </>
-        ) : (
-          <Button type="button" variant="outline" onClick={() => setSessionOpen(true)}>
-            Schedule live session with customer
-          </Button>
-        )}
-      </div>
+          ) : (
+            <Button type="button" variant="outline" onClick={() => setSessionOpen(true)}>
+              Schedule live session with customer
+            </Button>
+          )}
+        </div>
+      )}
 
       {bid.submission ? (
         <div className="rounded border border-border p-4">

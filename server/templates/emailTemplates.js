@@ -1127,8 +1127,10 @@ export const careerBidAwarded = ({
     bodyHtml:
       p(`Hi ${escapeHtml(name)},`) +
       p(`Congratulations, your bid for ${strong(serviceName)} has been awarded.`) +
-      p(`Customer: ${strong(customerName)} (${escapeHtml(customerEmail)})`) +
-      p(`Phone: ${escapeHtml(customerPhone || 'Not provided')} · Country: ${escapeHtml(customerCountry)}`) +
+      (customerName
+        ? p(`Customer: ${strong(customerName)} (${escapeHtml(customerEmail)})`) +
+          p(`Phone: ${escapeHtml(customerPhone || 'Not provided')} · Country: ${escapeHtml(customerCountry)}`)
+        : '') +
       p(formattedText(customerDetails)) +
       (customerRequestUrl ? p(`<a href="${escapeHtml(customerRequestUrl)}">Open customer’s reference link</a>`) : '') +
       linkedFileList(customerAttachments) +

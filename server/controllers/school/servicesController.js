@@ -66,6 +66,8 @@ export const createService = asyncHandler(async (req, res) => {
     pricingType = 'one_time',
     estimatedHours = null,
     scope = 'local',
+    allowCareerContactSharing = false,
+    allowCareerLiveSessions = false,
   } = req.body;
 
   if (!String(name || '').trim()) throw ApiError.badRequest('Service name is required');
@@ -80,6 +82,9 @@ export const createService = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Hourly services need an estimated duration between 0.25 and 1000 hours');
   }
   if (!['global', 'local'].includes(scope)) throw ApiError.badRequest('Invalid service scope');
+  if (typeof allowCareerContactSharing !== 'boolean' || typeof allowCareerLiveSessions !== 'boolean') {
+    throw ApiError.badRequest('Career access settings must be boolean values');
+  }
   if (scope === 'global' && req.user.role !== 'super_admin') {
     throw ApiError.forbidden('Only a super admin can create global services');
   }
@@ -91,6 +96,8 @@ export const createService = asyncHandler(async (req, res) => {
     pricingType,
     estimatedHours: pricingType === 'hourly' ? Number(estimatedHours) : null,
     scope,
+    allowCareerContactSharing,
+    allowCareerLiveSessions,
     createdBy: req.user.id,
   });
   return created(res, service, 'Service created');
@@ -105,7 +112,17 @@ export const updateService = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('Only a super admin can update global services');
   }
 
-  const { name, description, priceUsdCents, pricingType, estimatedHours, scope, isActive } = req.body;
+  const {
+    name,
+    description,
+    priceUsdCents,
+    pricingType,
+    estimatedHours,
+    scope,
+    isActive,
+    allowCareerContactSharing,
+    allowCareerLiveSessions,
+  } = req.body;
   if (name !== undefined) {
     if (!String(name).trim()) throw ApiError.badRequest('Service name is required');
     service.name = String(name).trim();
@@ -138,6 +155,18 @@ export const updateService = asyncHandler(async (req, res) => {
       throw ApiError.forbidden('Only a super admin can create global services');
     }
     service.scope = scope;
+  }
+  if (allowCareerContactSharing !== undefined) {
+    if (typeof allowCareerContactSharing !== 'boolean') {
+      throw ApiError.badRequest('Customer contact sharing must be enabled or disabled');
+    }
+    service.allowCareerContactSharing = allowCareerContactSharing;
+  }
+  if (allowCareerLiveSessions !== undefined) {
+    if (typeof allowCareerLiveSessions !== 'boolean') {
+      throw ApiError.badRequest('Career live sessions must be enabled or disabled');
+    }
+    service.allowCareerLiveSessions = allowCareerLiveSessions;
   }
   if (isActive !== undefined) {
     if (typeof isActive !== 'boolean') throw ApiError.badRequest('isActive must be a boolean');

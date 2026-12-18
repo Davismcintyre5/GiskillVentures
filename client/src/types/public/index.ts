@@ -99,6 +99,7 @@ export type ContactPayload = {
   email: string;
   phone?: string;
   message: string;
+  source?: 'general' | 'study_abroad';
 };
 
 export type LegalType = 'terms' | 'privacy' | 'refund' | 'cookie';

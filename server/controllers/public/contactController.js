@@ -4,13 +4,25 @@ import asyncHandler from '../../utils/asyncHandler.js';
 import { dispatch } from '../../utils/dispatcher.js';
 import { getBrand } from '../../config/brand.js';
 import emailService from '../../services/emailService.js';
+import ContactMessage from '../../models/ContactMessage.js';
 
 export const submitContact = asyncHandler(async (req, res) => {
-  const { name, email, phone, message } = req.body;
+  const { name, email, phone, message, source = 'general' } = req.body;
 
   if (!name || !email || !message) {
     throw ApiError.badRequest('Name, email and message are required');
   }
+  if (!['general', 'study_abroad'].includes(source)) {
+    throw ApiError.badRequest('Invalid contact source');
+  }
+
+  await ContactMessage.create({
+    source,
+    name: String(name).trim(),
+    email: String(email).trim(),
+    phone: String(phone || '').trim(),
+    message: String(message).trim(),
+  });
 
   const brand = await getBrand();
   const adminEmail = brand.email || brand.fromEmail;
@@ -31,7 +43,9 @@ export const submitContact = asyncHandler(async (req, res) => {
     () => emailService.schoolNotice({
       to: adminEmail,
       brand,
-      subject: `New contact from ${String(name).trim()}`,
+      subject: source === 'study_abroad'
+        ? `New Study Abroad inquiry from ${String(name).trim()}`
+        : `New contact from ${String(name).trim()}`,
       htmlBody,
     }),
     { occasion: 'contactForm', senderEmail: String(email).trim() },

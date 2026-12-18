@@ -4,6 +4,7 @@ import CareerPayoutAccount from '../../models/CareerPayoutAccount.js';
 import LiveSession from '../../models/LiveSession.js';
 import CareerRequest from '../../models/CareerRequest.js';
 import ServiceRequest from '../../models/ServiceRequest.js';
+import Service from '../../models/Service.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/apiError.js';
 import asyncHandler from '../../utils/asyncHandler.js';
@@ -192,9 +193,15 @@ export const listMyCareerBids = asyncHandler(async (req, res) => {
   ]);
   const requestIds = bids.map((bid) => bid.serviceRequest);
   const requests = await ServiceRequest.find({ _id: { $in: requestIds } })
-    .select('serviceName details requestUrl requestAttachments contact payment.amountMinor payment.currency careerListing createdAt')
+    .select('service serviceName details requestUrl requestAttachments contact payment.amountMinor payment.currency careerListing createdAt')
     .lean();
   const requestById = new Map(requests.map((request) => [String(request._id), request]));
+  const services = await Service.find({
+    _id: { $in: requests.map((request) => request.service).filter(Boolean) },
+  })
+    .select('allowCareerContactSharing allowCareerLiveSessions')
+    .lean();
+  const serviceById = new Map(services.map((service) => [String(service._id), service]));
   const liveSessions = await LiveSession.find({
     serviceRequest: { $in: requestIds },
     careerUser: req.user.id,
@@ -207,6 +214,7 @@ export const listMyCareerBids = asyncHandler(async (req, res) => {
   );
   const items = bids.map((bid) => {
     const request = requestById.get(String(bid.serviceRequest));
+    const service = request ? serviceById.get(String(request.service)) : null;
     const isAwarded = bid.status === 'awarded'
       && request
       && String(request.careerListing.awardedBid) === String(bid._id);
@@ -224,7 +232,7 @@ export const listMyCareerBids = asyncHandler(async (req, res) => {
               details: request.details,
               requestUrl: request.requestUrl,
               requestAttachments: request.requestAttachments,
-              contact: request.contact,
+              ...(service?.allowCareerContactSharing ? { contact: request.contact } : {}),
             }
             : {}),
         }
@@ -234,6 +242,7 @@ export const listMyCareerBids = asyncHandler(async (req, res) => {
       statusUpdatedAt: bid.statusUpdatedAt,
       submission: bid.submission || null,
       liveSession: liveSessionByRequest.get(String(bid.serviceRequest)) || null,
+      allowCareerLiveSessions: service?.allowCareerLiveSessions === true,
       createdAt: bid.createdAt,
     };
   });

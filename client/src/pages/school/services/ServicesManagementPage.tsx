@@ -16,6 +16,8 @@ type ServiceDraft = {
   pricingType: 'one_time' | 'hourly';
   estimatedHours: string;
   scope: 'global' | 'local';
+  allowCareerContactSharing: boolean;
+  allowCareerLiveSessions: boolean;
 };
 const EMPTY_DRAFT: ServiceDraft = {
   name: '',
@@ -24,6 +26,8 @@ const EMPTY_DRAFT: ServiceDraft = {
   pricingType: 'one_time',
   estimatedHours: '',
   scope: 'local',
+  allowCareerContactSharing: false,
+  allowCareerLiveSessions: false,
 };
 
 export default function ServicesManagementPage() {
@@ -55,6 +59,8 @@ export default function ServicesManagementPage() {
         pricingType: draft.pricingType,
         estimatedHours: draft.pricingType === 'hourly' ? Number(draft.estimatedHours) : null,
         scope: isSuperAdmin ? draft.scope : 'local' as const,
+        allowCareerContactSharing: draft.allowCareerContactSharing,
+        allowCareerLiveSessions: draft.allowCareerLiveSessions,
       };
       return editing ? updateService(editing._id, payload) : createService(payload);
     },
@@ -103,6 +109,8 @@ export default function ServicesManagementPage() {
       pricingType: service.pricingType || 'one_time',
       estimatedHours: service.estimatedHours ? String(service.estimatedHours) : '',
       scope: service.scope,
+      allowCareerContactSharing: service.allowCareerContactSharing ?? false,
+      allowCareerLiveSessions: service.allowCareerLiveSessions ?? false,
     });
     setFormError('');
     setIsModalOpen(true);
@@ -244,6 +252,37 @@ export default function ServicesManagementPage() {
               </select>
             </FormField>
           )}
+          <div className="space-y-3 rounded border border-border p-4">
+            <p className="text-sm font-medium text-text">Career portal access</p>
+            <label className="flex items-start gap-3 text-sm text-text">
+              <input
+                type="checkbox"
+                checked={draft.allowCareerContactSharing}
+                onChange={(event) => setDraft({
+                  ...draft,
+                  allowCareerContactSharing: event.target.checked,
+                })}
+              />
+              <span>
+                Allow Career users to receive customer contact details
+                <span className="block text-xs text-text-muted">When disabled, Career users cannot see customer email, phone, or country.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3 text-sm text-text">
+              <input
+                type="checkbox"
+                checked={draft.allowCareerLiveSessions}
+                onChange={(event) => setDraft({
+                  ...draft,
+                  allowCareerLiveSessions: event.target.checked,
+                })}
+              />
+              <span>
+                Allow live sessions and meeting requests
+                <span className="block text-xs text-text-muted">When disabled, Career users cannot schedule live sessions and customers cannot request meetings.</span>
+              </span>
+            </label>
+          </div>
           {formError && <Alert variant="danger" title="Could not save service">{formError}</Alert>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={closeModal}>Cancel</Button>

@@ -15,6 +15,8 @@ export type Service = {
   pricingType: ServicePricingType;
   estimatedHours: number | null;
   isActive: boolean;
+  allowCareerContactSharing: boolean;
+  allowCareerLiveSessions: boolean;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -173,6 +175,7 @@ export type PublicServiceRequestStatus = {
     failureMessage: string;
   };
   canPay: boolean;
+  canRequestMeeting: boolean;
   paymentPhone: string;
   createdAt: string;
   submission?: {

@@ -85,6 +85,7 @@ export type CareerBid = {
     durationMinutes: number;
     status: 'scheduled' | 'live' | 'ended' | 'cancelled';
   } | null;
+  allowCareerLiveSessions: boolean;
   createdAt: string;
 };
 
