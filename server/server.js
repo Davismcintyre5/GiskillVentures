@@ -56,8 +56,6 @@ const buildRootPayload = () => ({
   success: true,
   message: 'API',
   version: env.APP_VERSION,
-  environment: env.NODE_ENV,
-  docs: `${env.API_URL}/api`,
   timestamp: new Date().toISOString(),
 });
 
@@ -65,32 +63,12 @@ const buildApiPayload = () => ({
   success: true,
   message: 'API',
   version: env.APP_VERSION,
-  endpoints: {
-    auth: '/api/auth',
-    public: '/api/public',
-    school: '/api/school',
-    teacher: '/api/teacher',
-    student: '/api/student',
-    webhooks: '/api/webhooks',
-    health: '/health',
-  },
   timestamp: new Date().toISOString(),
 });
 
 const buildHealthPayload = () => ({
   success: true,
   message: 'OK',
-  uptimeSeconds: Math.floor(process.uptime()),
-  version: env.APP_VERSION,
-  environment: env.NODE_ENV,
-  connections: {
-    mongo: getDBStatus(),
-    redis: getRedisStatus(),
-  },
-  memory: {
-    rssMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
-    heapUsedMb: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
-  },
   timestamp: new Date().toISOString(),
 });
 

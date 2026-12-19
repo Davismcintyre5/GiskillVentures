@@ -8,26 +8,31 @@ import { QUERY_KEYS, ROUTES } from '@/utils/constants';
 import type { PublicCourse } from '@/types/public';
 
 const CourseCard = ({ course, showUsd, rate }: { course: PublicCourse; showUsd: boolean; rate: number }) => (
-  <Card className="flex flex-col">
+  <Card className="group flex flex-col overflow-hidden p-0 transition duration-200 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg">
     {course.thumbnailUrl && (
       <img
         src={course.thumbnailUrl}
         alt={course.title}
-        className="mb-4 h-40 w-full rounded object-cover"
+        className="h-48 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
       />
     )}
-    <div className="mb-2 flex items-center gap-2">
-      {course.category && <Badge variant="info">{course.category}</Badge>}
-      {course.level && <Badge variant="default">{course.level}</Badge>}
+    <div className="flex flex-1 flex-col p-6">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {course.category && <Badge variant="info">{course.category}</Badge>}
+        {course.level && <Badge variant="default">{course.level}</Badge>}
+      </div>
+      <h3 className="mb-2 text-xl font-bold text-text">{course.title}</h3>
+      <p className="mb-5 flex-1 text-sm leading-6 text-text-muted">{course.shortDescription}</p>
+      <div className="border-t border-border pt-5">
+        <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">Course fee</p>
+        <p className="mt-1 text-2xl font-bold text-accent">
+          {formatDualMoney(course.feeCents, course.feeUsdCents, { showUsd, exchangeRateUsdToKes: rate, currency: course.currency })}
+        </p>
+      </div>
+      <Link to={ROUTES.COURSE_DETAIL(course.slug)} className="mt-5">
+        <Button variant="outline" className="w-full">View course details</Button>
+      </Link>
     </div>
-    <h3 className="mb-2 text-base font-semibold text-text">{course.title}</h3>
-    <p className="mb-4 flex-1 text-sm text-text-muted">{course.shortDescription}</p>
-    <p className="mb-4 text-lg font-bold text-accent">
-      {formatDualMoney(course.feeCents, course.feeUsdCents, { showUsd, exchangeRateUsdToKes: rate, currency: course.currency })}
-    </p>
-    <Link to={ROUTES.COURSE_DETAIL(course.slug)}>
-      <Button variant="outline" size="sm" className="w-full">View details</Button>
-    </Link>
   </Card>
 );
 
@@ -44,11 +49,14 @@ export const CoursesPreview = () => {
   return (
     <section className="bg-surface-muted py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 text-center">
-          <h2 className="mb-3 text-3xl font-bold tracking-tight text-text sm:text-4xl">
-            Our courses
-          </h2>
-          <p className="text-base text-text-muted">
+        <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-widest text-accent">Popular programs</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-text sm:text-4xl">
+              Our courses
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-6 text-text-muted sm:text-right">
             Practical training in high-demand skills.
           </p>
         </div>

@@ -25,12 +25,21 @@ const FAQ_ITEMS = [
 
 export const FAQ = () => {
   return (
-    <section className="bg-surface-muted py-16 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <h2 className="mb-10 text-center text-3xl font-bold tracking-tight text-text sm:text-4xl">
-          Frequently asked questions
-        </h2>
-        <Accordion items={FAQ_ITEMS} />
+    <section className="bg-surface py-16 sm:py-24">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 text-center">
+          <p className="text-sm font-semibold uppercase tracking-widest text-accent">Need to know</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-text sm:text-4xl">
+            Frequently asked questions
+          </h2>
+          <p className="mt-3 text-sm text-text-muted">Quick answers to help you choose your next step.</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface-muted p-3 shadow-sm sm:p-5">
+          <Accordion
+            items={FAQ_ITEMS}
+            className="overflow-hidden rounded-xl border-border bg-surface shadow-sm"
+          />
+        </div>
       </div>
     </section>
   );
