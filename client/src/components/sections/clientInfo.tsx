@@ -1,13 +1,20 @@
-import { Card } from '@/components/ui';
+import { useNavigate } from 'react-router-dom';
+import { Button, Card } from '@/components/ui';
 import { useSchool } from '@/hooks/useSchool';
 import { formatMoney } from '@/utils/formatMoney';
+import { ROUTES } from '@/utils/constants';
 
 export default function ClientInfo() {
   const { school } = useSchool();
+  const navigate = useNavigate();
   const packages = school?.sponsorPackages || [];
   const operations = school?.operations;
 
   if (!packages.length && !operations) return null;
+
+  const openSponsorPage = (index: number) => {
+    navigate(`${ROUTES.SPONSOR}?package=${encodeURIComponent(String(index))}`);
+  };
 
   return (
     <section className="bg-surface-muted py-12 sm:py-16">
@@ -28,6 +35,9 @@ export default function ClientInfo() {
                     {item.minimumContribution ? '+' : ''}
                   </p>
                   <p className="mt-2 text-sm text-text-muted">{item.description}</p>
+                  <Button className="mt-5 w-full" onClick={() => openSponsorPage(index)}>
+                    Sponsor this package
+                  </Button>
                 </Card>
               ))}
             </div>

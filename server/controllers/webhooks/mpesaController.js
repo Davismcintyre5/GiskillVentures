@@ -3,6 +3,7 @@ import ServiceRequest from '../../models/ServiceRequest.js';
 import CareerRequest from '../../models/CareerRequest.js';
 import Applicant from '../../models/Applicant.js';
 import Trainee from '../../models/Trainee.js';
+import Sponsorship from '../../models/Sponsorship.js';
 import School from '../../models/School.js';
 import Enrollment from '../../models/Enrollment.js';
 import asyncHandler from '../../utils/asyncHandler.js';
@@ -30,6 +31,66 @@ export const handleCallback = asyncHandler(async (req, res) => {
   if (!parsed || typeof parsed.checkoutRequestId !== 'string' || !parsed.checkoutRequestId.trim()) {
     logger.warn({ body: req.body }, 'Invalid M-Pesa callback format');
     return success(res, null, 'Ignored');
+  }
+
+  const sponsorship = await Sponsorship.findOne({
+    checkoutRequestId: parsed.checkoutRequestId,
+  });
+  if (sponsorship) {
+    if (parsed.success) {
+      const amountMinor = Number(parsed.amount) * 100;
+      if (amountMinor !== sponsorship.amountCents) {
+        logger.warn(
+          { sponsorshipId: sponsorship._id, expectedAmountCents: sponsorship.amountCents, receivedAmount: parsed.amount },
+          'Sponsorship M-Pesa callback amount did not match',
+        );
+        return success(res, null, 'Ignored');
+      }
+      if (sponsorship.status !== 'paid') {
+        sponsorship.status = 'paid';
+        sponsorship.receipt = parsed.mpesaReceiptNo;
+        sponsorship.paidAt = new Date();
+        sponsorship.failureMessage = '';
+        await sponsorship.save();
+        dispatch(async () => {
+          const brand = await getBrand();
+          const amountFormatted = formatMoney(sponsorship.amountCents, sponsorship.currency);
+          await Promise.all([
+            emailService.sponsorshipPaymentReceived({
+              to: sponsorship.donor.email,
+              brand,
+              name: sponsorship.donor.name,
+              packageTitle: sponsorship.packageTitle,
+              reference: sponsorship.reference,
+              amountFormatted,
+              receipt: sponsorship.receipt,
+            }),
+            emailService.adminSponsorshipPaymentReceived({
+              brand,
+              name: sponsorship.donor.name,
+              email: sponsorship.donor.email,
+              phone: sponsorship.donor.phone,
+              country: sponsorship.donor.country,
+              packageTitle: sponsorship.packageTitle,
+              reference: sponsorship.reference,
+              amountFormatted,
+              paymentProvider: sponsorship.paymentProvider,
+              receipt: sponsorship.receipt,
+              notes: sponsorship.notes || '',
+              adminUrl: `${process.env.APP_URL?.replace(/\/+$/, '') || ''}/school/sponsorships`,
+            }),
+          ]);
+        }, {
+          occasion: 'sponsorshipPaymentReceived',
+          sponsorshipId: String(sponsorship._id),
+        });
+      }
+    } else if (sponsorship.status !== 'paid') {
+      sponsorship.status = 'failed';
+      sponsorship.failureMessage = parsed.resultDesc || 'M-Pesa payment failed';
+      await sponsorship.save();
+    }
+    return success(res, null, 'Sponsorship payment callback processed');
   }
 
   const careerRequest = await CareerRequest.findOne({

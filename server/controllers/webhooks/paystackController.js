@@ -5,6 +5,7 @@ import logger from '../../utils/logger.js';
 import paystackService from '../../services/paystackService.js';
 import { settlePaystackWebhookPayment } from '../public/servicesController.js';
 import { settleCareerRequestPaystackPayment } from '../../services/careerRequestPaymentService.js';
+import { settlePaystackSponsorship } from '../public/sponsorshipsController.js';
 
 export const handlePaystackWebhook = asyncHandler(async (req, res) => {
   const signature = req.headers['x-paystack-signature'];
@@ -18,10 +19,13 @@ export const handlePaystackWebhook = asyncHandler(async (req, res) => {
   }
 
   const serviceSettled = await settlePaystackWebhookPayment(event.data, { quiet: true });
-  const careerSettled = serviceSettled
+  const sponsorshipSettled = serviceSettled
+    ? false
+    : await settlePaystackSponsorship(event.data);
+  const careerSettled = serviceSettled || sponsorshipSettled
     ? false
     : await settleCareerRequestPaystackPayment(event.data);
-  if (!serviceSettled && !careerSettled) {
+  if (!serviceSettled && !sponsorshipSettled && !careerSettled) {
     logger.warn({ reference: event.data.reference }, 'Paystack webhook was not applied');
   }
   return success(res, null, 'Webhook received');

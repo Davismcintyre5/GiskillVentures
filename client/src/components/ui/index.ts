@@ -12,6 +12,7 @@ export { default as Drawer } from './drawer';
 export { default as Dropdown } from './dropdown';
 export { default as Tooltip } from './tooltip';
 export { default as Badge } from './badge';
+export type { BadgeVariant } from './badge';
 export { default as Avatar } from './avatar';
 export { default as Card } from './card';
 export { default as Table } from './table';

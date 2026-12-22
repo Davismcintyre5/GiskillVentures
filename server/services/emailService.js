@@ -166,6 +166,24 @@ export const adminOnlineAdmissionCompleted = ({ brand, ...rest }) =>
 export const adminPaymentRecorded = ({ brand, ...rest }) =>
   sendToSuperAdmins(templates.adminPaymentRecorded({ brand, ...rest }), { occasion: 'adminPaymentRecorded' });
 
+export const sponsorshipSubmitted = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.sponsorshipSubmitted({ brand, ...rest }) });
+
+export const adminSponsorshipSubmitted = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminSponsorshipSubmitted({ brand, ...rest }),
+    { occasion: 'adminSponsorshipSubmitted' },
+  );
+
+export const sponsorshipPaymentReceived = ({ to, brand, ...rest }) =>
+  send({ to, tpl: templates.sponsorshipPaymentReceived({ brand, ...rest }) });
+
+export const adminSponsorshipPaymentReceived = ({ brand, ...rest }) =>
+  sendToServiceAdmins(
+    templates.adminSponsorshipPaymentReceived({ brand, ...rest }),
+    { occasion: 'adminSponsorshipPaymentReceived' },
+  );
+
 export const paymentOverdue = ({ to, brand, ...rest }) =>
   send({ to, tpl: templates.paymentOverdue({ brand, ...rest }) });
 
@@ -319,6 +337,10 @@ export default {
   adminServiceWorkSubmitted,
   adminOnlineAdmissionCompleted,
   adminPaymentRecorded,
+  sponsorshipSubmitted,
+  adminSponsorshipSubmitted,
+  sponsorshipPaymentReceived,
+  adminSponsorshipPaymentReceived,
   paymentOverdue,
   instalmentDueSoon,
   paymentVoided,

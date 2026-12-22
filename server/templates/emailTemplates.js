@@ -648,6 +648,116 @@ export const adminPaymentRecorded = ({
     (reference ? kv('Reference', reference) : ''),
   });
 
+export const sponsorshipSubmitted = ({
+  brand,
+  name,
+  packageTitle,
+  reference,
+  amountFormatted,
+  paymentProvider,
+}) =>
+  build({
+    brand,
+    title: 'Sponsorship submitted',
+    preheader: `Thank you for choosing ${packageTitle}.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`Thank you for submitting a sponsorship for ${strong(packageTitle)}.`) +
+      p('Complete the selected payment process, or keep the reference below for your records.'),
+    infoBox:
+      kv('Sponsorship reference', reference) +
+      kv('Amount', amountFormatted) +
+      kv('Payment method', paymentProvider),
+  });
+
+export const adminSponsorshipSubmitted = ({
+  brand,
+  name,
+  email,
+  phone,
+  country,
+  packageTitle,
+  reference,
+  amountFormatted,
+  paymentProvider,
+  notes,
+  adminUrl,
+}) =>
+  build({
+    brand,
+    title: 'New sponsorship submission',
+    preheader: `${name} submitted a scholarship sponsorship.`,
+    bodyHtml: p('A public sponsorship submission has been received.'),
+    infoBox:
+      kv('Sponsor', name) +
+      kv('Email', email) +
+      (phone ? kv('Phone', phone) : '') +
+      kv('Country', country) +
+      kv('Package', packageTitle) +
+      kv('Amount', amountFormatted) +
+      kv('Payment method', paymentProvider) +
+      kv('Reference', reference) +
+      (notes ? kv('Notes', notes) : ''),
+    ctaLabel: 'View sponsorship',
+    ctaUrl: adminUrl,
+  });
+
+export const sponsorshipPaymentReceived = ({
+  brand,
+  name,
+  packageTitle,
+  reference,
+  amountFormatted,
+  receipt,
+}) =>
+  build({
+    brand,
+    title: 'Sponsorship payment confirmed',
+    preheader: `Your sponsorship payment of ${amountFormatted} was confirmed.`,
+    bodyHtml:
+      p(`Hi ${escapeHtml(name)},`) +
+      p(`We have confirmed your payment for ${strong(packageTitle)}. Thank you for supporting a learner.`) +
+      p('Our team will review the allocation and share updates on learner support.'),
+    infoBox:
+      kv('Sponsorship reference', reference) +
+      kv('Amount paid', amountFormatted) +
+      (receipt ? kv('Payment receipt', receipt) : ''),
+  });
+
+export const adminSponsorshipPaymentReceived = ({
+  brand,
+  name,
+  email,
+  phone,
+  country,
+  packageTitle,
+  reference,
+  amountFormatted,
+  paymentProvider,
+  receipt,
+  notes,
+  adminUrl,
+}) =>
+  build({
+    brand,
+    title: 'Sponsorship payment received',
+    preheader: `${name} paid ${amountFormatted} for ${packageTitle}.`,
+    bodyHtml: p('A public sponsorship payment has been confirmed.'),
+    infoBox:
+      kv('Sponsor', name) +
+      kv('Email', email) +
+      (phone ? kv('Phone', phone) : '') +
+      kv('Country', country) +
+      kv('Package', packageTitle) +
+      kv('Amount paid', amountFormatted) +
+      kv('Payment method', paymentProvider) +
+      kv('Reference', reference) +
+      (receipt ? kv('Payment receipt', receipt) : '') +
+      (notes ? kv('Notes', notes) : ''),
+    ctaLabel: 'View sponsorship',
+    ctaUrl: adminUrl,
+  });
+
 export const paymentOverdue = ({ brand, name, balanceFormatted, dueDateFormatted }) =>
   build({
     brand,
@@ -1254,6 +1364,10 @@ export default {
   adminServiceWorkSubmitted,
   adminOnlineAdmissionCompleted,
   adminPaymentRecorded,
+  sponsorshipSubmitted,
+  adminSponsorshipSubmitted,
+  sponsorshipPaymentReceived,
+  adminSponsorshipPaymentReceived,
   paymentOverdue,
   instalmentDueSoon,
   paymentVoided,

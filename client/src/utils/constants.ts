@@ -14,6 +14,7 @@ export const ROLE_VALUES: Role[] = Object.values(ROLES);
 export const ROUTES = {
   HOME: '/',
   ABOUT: '/about',
+  SPONSOR: '/sponsor',
   COURSES: '/courses',
   COURSE_DETAIL: (slug: string) => `/courses/${slug}`,
   STUDY_ABROAD: '/study-abroad',
@@ -45,6 +46,7 @@ export const ROUTES = {
   SCHOOL_FEES: '/school/fees',
   SCHOOL_PAYMENTS: '/school/payments',
   SCHOOL_PAYMENT_METHODS: '/school/payment-methods',
+  SCHOOL_SPONSORSHIPS: '/school/sponsorships',
   SCHOOL_SERVICES: '/school/services',
   SCHOOL_SERVICE_REQUESTS: '/school/service-requests',
   SCHOOL_SERVICE_EARNINGS: '/school/service-earnings',
@@ -144,6 +146,7 @@ export const QUERY_KEYS = {
   PAYMENT_METHODS: ['payment-methods'] as const,
   PUBLIC_PAYMENT_METHODS: ['public-payment-methods'] as const,
   SCHOOL_PAYMENT_METHODS: ['school-payment-methods'] as const,
+  SPONSORSHIPS: ['sponsorships'] as const,
   SERVICES: ['services'] as const,
   SERVICE_REQUESTS: ['service-requests'] as const,
   SERVICE_PRICING: ['service-pricing'] as const,

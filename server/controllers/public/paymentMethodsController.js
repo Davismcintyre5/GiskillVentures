@@ -23,7 +23,9 @@ export const listPublicPaymentMethods = asyncHandler(async (req, res) => {
     .lean();
   const result = methods
     .filter((method) => !RETIRED_PAYMENT_METHOD_CODES.includes(method.code))
-    .filter((method) => isConfiguredManualMethod(method))
+    .filter((method) => method.mode === 'online'
+      ? ['mpesa_stk', 'paystack'].includes(method.code)
+      : isConfiguredManualMethod(method))
     .map((method) => {
       const allowedFields = method.code === 'bank'
         ? ['bankName', 'accountName', 'accountNumber', 'branch', 'swiftCode']

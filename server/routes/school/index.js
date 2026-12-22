@@ -22,6 +22,7 @@ import notificationsRoutes from './notificationsRoutes.js';
 import servicesRoutes from './servicesRoutes.js';
 import careerRoutes from './careerRoutes.js';
 import studyAbroadRoutes from './studyAbroadRoutes.js';
+import sponsorshipsRoutes from './sponsorshipsRoutes.js';
 
 const router = Router();
 
@@ -36,6 +37,7 @@ router.use(requireAdminOrAbove);
 
 router.use('/career', careerRoutes);
 router.use('/study-abroad', studyAbroadRoutes);
+router.use('/sponsorships', sponsorshipsRoutes);
 router.use('/school', schoolRoutes);
 router.use('/settings', systemSettingsRoutes);
 router.use('/users', usersRoutes);

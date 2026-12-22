@@ -132,7 +132,17 @@ const fetchPublishedCourses = async () => {
     throw new Error(`VITE_API_URL must be an absolute URL (${error.message})`);
   }
 
-  const response = await fetch(endpoint);
+  let response;
+  try {
+    response = await fetch(endpoint);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    console.warn(
+      `Published course API is unavailable at ${endpoint.origin}; continuing without course-specific SEO pages. ` +
+      'Start the API or set VITE_API_URL during the build to include published courses in the sitemap.',
+    );
+    return [];
+  }
   if (!response.ok) {
     throw new Error(`Published course request failed with HTTP ${response.status}`);
   }

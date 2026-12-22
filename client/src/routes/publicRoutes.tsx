@@ -21,6 +21,7 @@ import VerifyCertificatePage from '@/pages/public/verifyCertificate/VerifyCertif
 import ServicesPage from '@/pages/public/services/ServicesPage';
 import ServiceRequestStatusPage from '@/pages/public/services/ServiceRequestStatusPage';
 import CareerLandingPage from '@/pages/career/CareerLandingPage';
+import SponsorPage from '@/pages/public/sponsor/SponsorPage';
 
 const LiveSessionRoomPage = lazy(() => import('@/pages/liveSessions/LiveSessionRoomPage'));
 
@@ -44,6 +45,7 @@ export const publicRoutes = (
   <Route element={<PublicLayout />}>
     <Route path="/" element={<HomePage />} />
     <Route path="/about" element={<AboutPage />} />
+    <Route path="/sponsor" element={<SponsorPage />} />
     <Route path="/courses" element={<CoursesPage />} />
     <Route path="/courses/:slug" element={<CourseDetailPage />} />
     <Route path="/study-abroad" element={<StudyAbroadPage />} />

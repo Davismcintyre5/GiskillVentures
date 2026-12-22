@@ -71,6 +71,15 @@ export const Hero = () => {
                   Study Abroad
                 </Button>
               </Link>
+              <Link to={ROUTES.SPONSOR} className="w-full sm:w-auto">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full border-primary-fg/30 text-primary-fg hover:bg-primary-fg/10 sm:w-auto"
+                >
+                  Sponsor a Learner
+                </Button>
+              </Link>
             </div>
           </div>
 

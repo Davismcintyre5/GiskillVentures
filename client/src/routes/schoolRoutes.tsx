@@ -33,6 +33,7 @@ import AssignedServiceWorkPage from '@/pages/school/services/AssignedServiceWork
 import CareerRequestsPage from '@/pages/school/career/CareerRequestsPage';
 import CareerBidsPage from '@/pages/school/career/CareerBidsPage';
 import StudyAbroadMessagesPage from '@/pages/school/studyAbroad/StudyAbroadMessagesPage';
+import SponsorshipsPage from '@/pages/school/sponsorships/SponsorshipsPage';
 
 export const schoolRoutes = (
   <>
@@ -80,6 +81,7 @@ export const schoolRoutes = (
           <Route path="career-requests" element={<CareerRequestsPage />} />
           <Route path="career-bids" element={<CareerBidsPage />} />
           <Route path="study-abroad" element={<StudyAbroadMessagesPage />} />
+          <Route path="sponsorships" element={<SponsorshipsPage />} />
         </Route>
       </Route>
     </Route>
