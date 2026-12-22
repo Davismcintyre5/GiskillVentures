@@ -50,6 +50,7 @@ const NAV_GROUPS = [
     items: [
       { label: 'Staff', to: ROUTES.SCHOOL_STAFF, roles: ['super_admin', 'admin'] },
       { label: 'Settings', to: ROUTES.SCHOOL_SETTINGS, roles: ['super_admin', 'admin'] },
+      { label: 'Website Content', to: ROUTES.SCHOOL_WEBSITE_CONTENT, roles: ['super_admin', 'admin'] },
       { label: 'Legal', to: ROUTES.SCHOOL_LEGAL, roles: ['super_admin', 'admin'] },
       { label: 'Backups', to: ROUTES.SCHOOL_BACKUP, roles: ['super_admin'] },
       { label: 'Analytics', to: ROUTES.SCHOOL_ANALYTICS, roles: ['super_admin', 'admin'] },
@@ -74,7 +75,7 @@ export default function AppSidebar() {
       <div className="flex-1 overflow-y-auto py-4">
         {NAV_GROUPS.map((group) => {
           const visibleItems = group.items.filter((item) => item.roles.includes(user.role));
-          
+
           if (visibleItems.length === 0) return null;
 
           return (
